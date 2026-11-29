@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.woka.app.AppDependencies
 import com.woka.core.data.MediaItem
+import com.woka.core.system.AwakeLevel
+import com.woka.core.system.keepAwakeWhile
 import com.woka.feature.viewer.shell.MediaViewerPlaylist
 import com.woka.feature.viewer.video.engine.VideoPlayerState
 import com.woka.feature.viewer.video.engine.setPlaybackSpeed
@@ -52,6 +54,10 @@ object AudioSession {
         current = player
         AppDependencies.nowPlaying.claim(AudioNowPlaying(player, scope))
         scope.launch(Dispatchers.Main) { followEnd(player) }
+        // The machine stays up while a track plays, the screen may go dark (RD-802).
+        scope.launch(Dispatchers.Main) {
+            keepAwakeWhile(AwakeLevel.System, playing = { player.isPlaying }, alive = { current === player })
+        }
         return player
     }
 

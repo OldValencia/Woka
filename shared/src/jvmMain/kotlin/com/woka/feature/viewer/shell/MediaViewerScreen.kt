@@ -5,6 +5,8 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.focus.FocusRequester
 import com.woka.app.AppDependencies
 import com.woka.core.data.MediaItem
+import com.woka.core.system.AwakeLevel
+import com.woka.core.system.KeepAwakeWhile
 import com.woka.feature.editor.EditorTarget
 import com.woka.feature.viewer.shell.frames.rememberFrameExportEntry
 import com.woka.feature.viewer.shell.frames.rememberFrameStrip
@@ -57,6 +59,10 @@ fun MediaViewerScreen(
     val videoState = rememberViewerVideoState(
         playedItem, itemReady, mediaVolume, state, settings, mediaItems
     )
+
+    // A film keeps the screen on; a track's hold is `AudioSession`'s, which outlives the viewer (RD-802).
+    val filmPlayer = videoState.takeIf { activeItem !is MediaItem.Audio }
+    KeepAwakeWhile(AwakeLevel.Display, filmPlayer) { filmPlayer?.isPlaying == true }
 
     val focusRequester = remember { FocusRequester() }
     MediaViewerAmbientEffects(state, videoState, mediaVolume, settingsRepo, focusRequester)

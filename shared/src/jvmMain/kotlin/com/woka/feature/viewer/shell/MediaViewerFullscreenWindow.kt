@@ -8,6 +8,8 @@ import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.rememberWindowState
 import com.woka.core.data.MediaItem
 import com.woka.core.data.SettingsRepository
+import com.woka.core.system.AwakeLevel
+import com.woka.core.system.KeepAwakeWhile
 import com.woka.core.ui.icons.appWindowIcon
 import com.woka.feature.viewer.pip.PipManager
 import com.woka.feature.viewer.video.engine.VideoPlayerState
@@ -26,6 +28,8 @@ fun MediaViewerFullscreenWindow(
     // parameter, so anything it touches has to exist before the content lambda.
     val fsSettings by settingsRepo.settings.collectAsState()
     val fsZoomHud = remember { ViewerEvent() }
+    // A film in fullscreen or PiP keeps the screen on while it plays (RD-802).
+    KeepAwakeWhile(AwakeLevel.Display, videoState) { videoState?.isPlaying == true }
     // Lasts while this film is up; nothing is written back (RD-701).
     val onFsSizeModeChange: (SizeMode) -> Unit = { mode -> PipManager.sizeMode = mode }
 
