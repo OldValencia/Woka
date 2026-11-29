@@ -2,14 +2,8 @@
 
 Blocks are promoted into ticket files when they are next, re-cut against the tree as it then is
 (`tickets.md` §1, §4). No file lists here. The feature doc's questions were answered on
-2026-11-25; RD-101…RD-601 are tickets, RD-701 is the next block. Each block is promoted and built
+2026-11-25; RD-101…RD-701 are tickets, RD-801 is the next block. Each block is promoted and built
 whole — the author's call, 2026-11-25 (`tickets.md` §4a waived).
-
-## Size
-
-### RD-701 — Size remembered per kind
-Waits on its own plan, discussed when it is reached (answer 5): the kinds, the short-video/film boundary, what is remembered;
-then the size menu names the kind it remembers for, in the prototype (PT-104) and in the app.
 
 ## Release tail
 

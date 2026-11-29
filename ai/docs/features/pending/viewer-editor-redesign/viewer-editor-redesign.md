@@ -27,7 +27,8 @@ the tree as it is (`tickets.md` §1). The prototype itself is finished —
 | [RD-501 — One transport and the GIF](tickets/RD-501-one-transport-gif.md) | **done** 2026-11-27 |
 | [RD-502 — Carousel badges and Original](tickets/RD-502-carousel-badges-original.md) | **done** 2026-11-28 |
 | [RD-601 — Fullscreen pill and the compact PiP](tickets/RD-601-fullscreen-pill-compact-pip.md) | **done** 2026-11-29 |
-| RD-701…RD-802 | [backlog](tickets/backlog.md) |
+| [RD-701 — Opening size per kind, and one Viewer in Settings](tickets/RD-701-opening-size-viewer-settings.md) | written 2026-11-29, prototype done |
+| RD-801…RD-802 | [backlog](tickets/backlog.md) |
 
 ## The spec, scene by scene
 
@@ -103,7 +104,9 @@ subtitles or settings), resizes from its free corner at the film's proportions a
 3. **A separate `Create a copy…` button**, no `Done ▾` menu — a drop-down menu is bad UX.
 4. **Order in 1.0.9:** the editors, then the viewer (it ships in 1.0.9), then the zoom/size block.
    The keep-awake fix for fullscreen ships in the same release.
-5. **Per-kind size:** discussed when it is reached.
+5. **Per-kind size:** discussed 2026-11-29 — nothing remembered between files, Pictures and Videos
+   each `Fit | Fill` (Fit), small pictures at actual size unless `Enlarge small pictures`, one
+   `Viewer` category in Settings. See RD-701.
 6. **Primary button in dialogs:** by context — the editor's orange with dark text in the editor
    (as `Done`), the app's accent over the viewer and the library. The prototype already draws it so;
    the `#FFB34C` noted in PT-001 is never drawn (checked 2026-11-25) and its tokens are removed.
@@ -171,4 +174,8 @@ pill with HDR met `Original` at 960 px, measured 2026-11-25), so the window's mi
 | 2026-11-28 | An animation's carousel badge | The file's format, from its extension (`GIF`, `WEBP`) | The author |
 | 2026-11-28 | A cut film's carousel length | The result's length, as the transport reads it | The author |
 | 2026-11-28 | PiP resize | All four corners and sides, the opposite one anchored; the film's ratio, Alt frees it; no setting | The author |
+| 2026-11-29 | Size between files | Nothing remembered; each file opens at its kind's default; `Remember zoom & size` and the default zoom % removed | The author: a 300 % zoom or a film's Fill leaking onto unrelated files is unacceptable; Photos and others always open whole |
+| 2026-11-29 | Opening defaults | Pictures and Videos, each Fit or Fill, default Fit; no Actual; no short-video/film boundary | The author: Actual opens a large file at an absurd zoom |
+| 2026-11-29 | Small pictures | Actual size unless `Enlarge small pictures` (off) | The author: as Photos |
+| 2026-11-29 | Settings layout | One `Viewer` category for Media Viewer, Video Player and PiP | The author: two categories read as two windows for one |
 | 2026-11-28 | Windows' own resize on the fullscreen window | Off; Woka's handles in PiP only, into PiP by the button alone | The author: Windows keeps no ratio, and two mechanisms on one edge fight |
