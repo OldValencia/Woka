@@ -73,7 +73,7 @@ fun main(rawArgs: Array<String>) {
                 StartupPrewarm.windowShown()
             }
 
-            window.minimumSize = Dimension(800, 580)
+            window.minimumSize = Dimension(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
             val density = LocalDensity.current.density
 
             // The floating size must be remembered explicitly: while the window is
