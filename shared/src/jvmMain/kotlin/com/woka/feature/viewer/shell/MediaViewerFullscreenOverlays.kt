@@ -9,9 +9,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.woka.core.data.CarouselVisibility
 import com.woka.core.data.SettingsRepository
 import com.woka.feature.viewer.pip.PipManager
 import com.woka.feature.viewer.video.MediaViewerVideoControls
@@ -32,6 +32,8 @@ fun BoxScope.MediaViewerFullscreenOverlays(
     videoState: VideoPlayerState?,
     hover: PopoverHoverState,
     isUiVisible: Boolean,
+    /** PiP draws the compact bar (RD-601). */
+    isPipWindow: Boolean,
     bottomPadding: Dp,
     settingsRepo: SettingsRepository,
     onExitFullscreen: () -> Unit
@@ -40,12 +42,15 @@ fun BoxScope.MediaViewerFullscreenOverlays(
     // Read here rather than threaded down: this window already holds the repository,
     // and the level it shows is the player's own field rather than the screen's.
     val settings by settingsRepo.settings.collectAsState()
+    val windowHeight = with(LocalDensity.current) { PipManager.containerSize.height.toDp() }
 
     if (videoState != null) {
         VolumeVerticalOverlay(
             isVisible = hover.visibleTarget == HoverTarget.Volume,
             volume = videoState.volume,
-            bottomPadding = bottomPadding,
+            bottomPadding = if (isPipWindow && isUiVisible) COMPACT_POPOVER_BOTTOM else bottomPadding,
+            endPadding = if (isPipWindow) PopoverAnchor.CompactVolume else PopoverAnchor.Volume,
+            scale = if (isPipWindow) compactPopoverScale(windowHeight) else 1f,
             alignment = alignment,
             audioTracks = videoState.tracks.mediaTracks.audio,
             selectedAudioIndex = videoState.tracks.selectedAudioIndex,
@@ -92,7 +97,8 @@ fun BoxScope.MediaViewerFullscreenOverlays(
                 onSeekerHoverChange = { hover.setHovered(HoverTarget.Seeker, it) },
                 isFullscreen = true,
                 onToggleFullscreen = onExitFullscreen,
-                soundBoost = settings.soundBoost
+                soundBoost = settings.soundBoost,
+                compact = isPipWindow
             )
         }
     }
@@ -110,7 +116,8 @@ fun BoxScope.MediaViewerFullscreenTopControls(
         visible = isUiVisible,
         enter = fadeIn() + slideInVertically { -it },
         exit = fadeOut() + slideOutVertically { -it },
-        modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
+        // `.pip-view .viewer-pill`: 8 dp from the top and the right in PiP.
+        modifier = Modifier.align(Alignment.TopEnd).padding(if (isPipWindow) 8.dp else 16.dp)
     ) {
         // The controls container styles its own pill surface and border;
         // an outer scrim behind it produced a duplicate translucent background.
@@ -123,8 +130,6 @@ fun BoxScope.MediaViewerFullscreenTopControls(
                 PipManager.offsetX = 0f
                 PipManager.offsetY = 0f
             },
-            carouselMode = CarouselVisibility.HIDDEN,
-            onToggleCarousel = { },
             isPipWindow = isPipWindow,
             onTogglePipWindow = onTogglePipWindow
         )

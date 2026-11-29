@@ -5,23 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import com.woka.feature.editor.core.ActionParam
-import com.woka.feature.editor.core.BoolParam
 import com.woka.feature.editor.core.CanvasTool
-import com.woka.feature.editor.core.ChoiceParam
-import com.woka.feature.editor.core.ColorParam
 import com.woka.feature.editor.core.EditDocument
 import com.woka.feature.editor.core.EditorSession
 import com.woka.feature.editor.core.EditorTool
-import com.woka.feature.editor.core.FloatParam
-import com.woka.feature.editor.core.IntParam
-import com.woka.feature.editor.core.ObjectParam
-import com.woka.feature.editor.core.PadParam
-import com.woka.feature.editor.core.ParamSet
-import com.woka.feature.editor.core.ParamSpec
-import com.woka.feature.editor.core.PreviewChoiceParam
-import com.woka.feature.editor.core.ToggleSetParam
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.IntSize
 import com.woka.feature.editor.core.clipOpen
 import com.woka.feature.editor.core.panelDocument
 
@@ -70,80 +58,30 @@ internal fun ParamRows(
     val scoped = (tool as? CanvasTool)?.rows(params, picture.sourceSize, selectedId(), picture.timelineMs)
         ?: tool.rows(params, picture.sourceSize)
     val shown = scoped.filterNot { session.clipOpen && it.key in tool.manifest.filmOnly }
-    // A spec that rides inside another spec's popover gets **no control of its own**
-    // (ME-155). `rows` still names it, and must: it is still written, still folded and
-    // still saved — only the place it is reached from has moved.
-    val ridden = shown.flatMap { tool.folded(it, shown) }.toSet()
-    // And a spec the tool puts in the card's header gets no row either (ME-174) — the
-    // panel draws it beside the card's title, because it is *about* the other controls
-    // rather than one of them.
+    // A spec the tool puts above or under the rows gets no row of its own (ME-174, RD-202):
+    // it is *about* the other controls rather than one of them.
     val header = tool.header(shown)
-    val visible = shown.filterNot { it in ridden || it in header }
-    // Which of those the tool draws as one compact bar — none, for every tool but Markup.
-    val compact = tool.lines(visible)
+    val footer = tool.footer(shown)
+    val visible = shown.filterNot { it in header || it in footer }
+    // Air between groups, so a row's name does not sit on the well above it (the author,
+    // 2026-11-25: Look's name was all but touching Palette).
     Column(
-        verticalArrangement = Arrangement.spacedBy(EditorTokens.Inspector.rowGap)
+        verticalArrangement = Arrangement.spacedBy(EditorTokens.Panel.groupGap)
     ) {
-        groupRuns(visible, compact).forEach { run ->
+        // The tool's own actions about the rows: above them as well buttons, under them as
+        // quiet lines (RD-202) — `ParamWell.kt`.
+        header.filterIsInstance<ActionParam>().forEach { WellButton(it, writer, accentGlyph = true) }
+        groupRuns(visible).forEach { run ->
             key(run.first().key) {
                 ParamRun(
                     run = run,
                     params = params,
                     writer = writer,
                     toolId = tool.manifest.id,
-                    thumbnail = thumbnail,
-                    compact = run in compact,
-                    folded = { spec -> tool.folded(spec, shown) }
+                    thumbnail = thumbnail
                 )
             }
         }
+        footer.filterIsInstance<ActionParam>().forEach { TextAction(it, writer) }
     }
 }
-
-/**
- * One spec, one renderer.
- *
- * The `when` is **exhaustive with no `else`**, so a tenth `ParamSpec` subtype stops
- * this file compiling until it has a row. That is the same guard `EditorFixtureTest`
- * applies from the other side, and between them a spec type cannot reach a document
- * without a way to edit it.
- */
-@Composable
-internal fun ParamRow(
-    spec: ParamSpec<*>,
-    params: ParamSet,
-    writer: ParamWriter,
-    toolId: String = "",
-    thumbnail: @Composable (EditDocument, Modifier) -> Unit = { _, _ -> }
-) {
-    when (spec) {
-        is FloatParam -> FloatParamRow(spec, params, writer)
-        is IntParam -> IntParamRow(spec, params, writer)
-        is BoolParam -> BoolParamRow(spec, params, writer)
-        is ChoiceParam<*> -> ChoiceParamRow(spec, params, writer)
-        is ColorParam -> ColorParamRow(spec, params, writer)
-        is ActionParam -> ActionParamRow(spec, writer)
-
-        // The same chips as a choice row above four options, lighting any number of them
-        // (ME-147) — a set is what a choice cannot be, not a wider kind of one.
-        is ToggleSetParam<*> -> ToggleSetParamRow(spec, params, writer)
-
-        // Two numbers from one gesture (ME-141) — which is why it is one spec.
-        is PadParam -> PadParamRow(spec, params, writer)
-
-        // A strip of the picture through each option's own `stage()` (ME-112). The row
-        // draws no bitmap itself: it asks the engine, through `thumbnail`, for a picture
-        // of a document — which is what keeps the shell free of raster types (§3.3).
-        //
-        // A run of one: `ParamRun` sends neighbouring preview specs here together, and
-        // this branch is what a caller reaching for a single spec gets (ME-141).
-        is PreviewChoiceParam<*> ->
-            PreviewChoiceStrip(listOf(spec), params, writer, toolId, thumbnail)
-
-        // Draws nothing, by design (§3.4). The value belongs to a `CanvasTool`'s
-        // overlay, and a spec that cannot be drawn by a generic row says so in its
-        // type rather than arriving at a renderer that then has to guess.
-        is ObjectParam<*> -> Unit
-    }
-}
-

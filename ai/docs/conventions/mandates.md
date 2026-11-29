@@ -26,7 +26,7 @@ disagree, this file wins.
   mutate a list or object in place, always `.copy()`.
 - **Design: Apple HIG, never Material.** Minimalist, 1.dp borders, 8–12.dp radii, `#F2F2F7` (or its
   dark equivalent) surfaces, clean cards, smooth animations.
-  Ref: `ai/mockups/design/FINAL_design_mockup.html`.
+  Ref: `ai/mockups/design/woka.html` — the prototype of the whole app (`feature-docs.md` §6).
 - **Desktop-only APIs** (folder pickers, native dialogs) go through `jvmMain` `expect`/`actual` with
   AWT `FileDialog` — see `ui/components/dialogs/Dialogs.kt`.
 
@@ -35,7 +35,7 @@ disagree, this file wins.
 Plan (non-trivial → plan mode, explicit approval; persistent feature → `ai/docs/features/pending/`
 per `ai/docs/conventions/plans.md`) → code only once approved → build **and** the anti-FQN check,
 waiting for both → report what changed and the build outcome → **stop**.
-Ambiguous request → ask. Never guess, never build a second interpretation "just in case".
+Never build a second interpretation "just in case" (guessing: `CLAUDE.md`, Don't guess).
 
 ## Anti-FQN self-check — mandatory
 

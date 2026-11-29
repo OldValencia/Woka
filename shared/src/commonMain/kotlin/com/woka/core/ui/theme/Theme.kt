@@ -17,6 +17,9 @@ data class Colors(
     val surfaceElevated: Color,
     val surfaceHover: Color,
     val surfacePressed: Color,
+    val surfaceRaised: Color,
+    /** A translucent card over media in the viewer, e.g. the frame strip's (RD-204). */
+    val glass: Color,
     val textPrimary: Color,
     val textSecondary: Color,
     val textTertiary: Color,
@@ -40,6 +43,8 @@ data class Colors(
     val accentHome: Color,
     val accentFolders: Color,
     val accentEditor: Color,
+    /** The editor orange as a foreground on a themed surface; [accentEditor] is the fill. */
+    val accentEditorText: Color,
     val accentSearch: Color
 )
 
@@ -49,6 +54,8 @@ val LightColors = Colors(
     surfaceElevated = Color(0xFFFFFFFF),
     surfaceHover = Color(0x0A000000),
     surfacePressed = Color(0x14000000),
+    surfaceRaised = Color(0xFFF2F2F7),
+    glass = Color(0xDBFFFFFF), // rgba(255, 255, 255, 0.86)
     textPrimary = Color(0xFF1C1C1E),
     textSecondary = Color(0xFF6E6E76),
     textTertiary = Color(0xFF9A9AA1),
@@ -66,6 +73,7 @@ val LightColors = Colors(
     accentHome = Color(0xFF0A84FF),
     accentFolders = Color(0xFFFF9F0A),
     accentEditor = Color(0xFFFF9F0A),
+    accentEditorText = Color(0xFFAD6500),
     accentSearch = Color(0xFF30D158)
 )
 
@@ -73,12 +81,14 @@ val DarkColors = Colors(
     background = Color(0xFF0E1015),
     surface = Color(0xCC161A22), // rgba(22, 26, 34, 0.8)
     surfaceElevated = Color(0xFF161920), // card bg
-    surfaceHover = Color(0x05FFFFFF),
+    surfaceHover = Color(0x0EFFFFFF), // rgba(255, 255, 255, 0.055)
     surfacePressed = Color(0x08FFFFFF),
+    surfaceRaised = Color(0xFF1E232D),
+    glass = Color(0xD6161A22), // rgba(22, 26, 34, 0.84)
     textPrimary = Color(0xFFF4F4F6),
-    textSecondary = Color(0xFF515764),
+    textSecondary = Color(0xFF9A9FAA),
     textTertiary = Color(0xFF838893), // dock item text
-    border = Color(0x0AFFFFFF), // rgba(255, 255, 255, 0.04)
+    border = Color(0x12FFFFFF), // rgba(255, 255, 255, 0.07)
     borderGlow = Color(0x14FFFFFF), // rgba(255, 255, 255, 0.08)
     stackEdge = Color(0xFF1A1E27),
     stackEdgeFar = Color(0xFF141821),
@@ -92,10 +102,13 @@ val DarkColors = Colors(
     accentHome = Color(0xFF0A84FF),
     accentFolders = Color(0xFFFF9F0A),
     accentEditor = Color(0xFFFF9F0A),
+    accentEditorText = Color(0xFFFF9F0A),
     accentSearch = Color(0xFF30D158)
 )
 
 val LocalColors = staticCompositionLocalOf { LightColors }
+
+val LocalRoomColors = staticCompositionLocalOf { LightRoom }
 
 object Theme {
     val colors: Colors
@@ -106,6 +119,12 @@ object Theme {
     /** Tokens for chrome drawn over media; theme-independent, see [ViewerChrome]. */
     val viewer: ViewerChrome
         get() = ViewerChrome
+
+    /** The editor's room, which follows the theme; see [RoomColors]. */
+    val room: RoomColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalRoomColors.current
 }
 
 @Composable
@@ -124,6 +143,7 @@ fun Theme(
 
     CompositionLocalProvider(
         LocalColors provides colors,
+        LocalRoomColors provides if (darkTheme) DarkRoom else LightRoom,
         LocalScrollbarStyle provides scrollbarStyle,
         content = content
     )

@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -65,7 +66,7 @@ fun SizeControl(
     }
 
     fun applyPercent(value: Int) {
-        onSizeModeChange(sizeModeFor(clampPercent(value, range), containerSize, nativeSize))
+        onSizeModeChange(sizeModeFor(clampPercent(value, range), containerSize, nativeSize, sizeMode.enlarge))
     }
 
     /**
@@ -86,7 +87,7 @@ fun SizeControl(
         menuOpen = false
     }
 
-    Box(modifier = Modifier.onSizeChanged { anchorHeight = it.height }) {
+    Box(modifier = Modifier.onSizeChanged { anchorHeight = it.height }.testTag("viewer-size")) {
         SizeIndicatorButton(
             label = label,
             menuOpen = menuOpen,

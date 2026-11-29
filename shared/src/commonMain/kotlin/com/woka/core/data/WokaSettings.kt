@@ -3,16 +3,6 @@ package com.woka.core.data
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
 
-/**
- * The size-state schema this build writes. The field below still **defaults to 0**
- * on purpose: that default is what a `settings.json` written before the field
- * existed decodes to, and it is the only signal that such a file is genuinely old.
- * A state with no file behind it is not old, so `SettingsRepositoryImpl` starts
- * from this constant instead — otherwise the very first session's size defaults
- * were migrated away on the next launch (F8).
- */
-const val SIZE_SCHEMA_VERSION = 1
-
 @Immutable
 @Serializable
 data class PinnedSession(
@@ -52,19 +42,17 @@ data class WokaSettings(
     // and a first run with it hidden would show a window with no way to a folder.
     val sidebarVisible: Boolean = true,
     val nowPlayingCorner: WindowCorner = WindowCorner.BottomLeft,
-    val scalePreset: ScalePreset = ScalePreset.Fit,
+    // The size a picture (photo, GIF, any animated or multi-frame image) and a video or track open
+    // at (RD-701). Fit by default: the whole picture, nothing cropped. Nothing about size is carried
+    // between files — `Remember zoom & size` opened an unrelated photo at the last one's 300 %, and a
+    // Fill picked for a film opened photographs cropped.
+    val pictureSize: ScalePreset = ScalePreset.Fit,
+    val videoSize: ScalePreset = ScalePreset.Fit,
+    // Stretches a picture smaller than the window to [pictureSize] (RD-701). Off by default: a 64 px
+    // icon blown up to the whole window is a blur, and Photos shows it at actual size too.
+    val enlargeSmallPictures: Boolean = false,
     /** Overrides HDR *detection*, never the output — see [HdrViewMode] (ME-119). */
     val hdrViewMode: HdrViewMode = HdrViewMode.Auto,
-    // Default size state applied when a video opens. If [rememberSizeState] is on,
-    // adjusting zoom/preset inside a video writes back into these fields.
-    // [defaultZoomPercent] is a percentage of native 1:1 pixels (Step 8b);
-    // [sizeSchemaVersion] guards the one-off reset of records written under the
-    // old percent-of-fitted base, which cannot be converted (the fitted size
-    // depends on a panel that is not known when settings are read).
-    val rememberSizeState: Boolean = false,
-    val defaultUseZoom: Boolean = false,
-    val defaultZoomPercent: Int = 100,
-    val sizeSchemaVersion: Int = 0,
     // Last media-viewer volume, restored across files and app restarts. 0f–1f
     // ordinarily; up to [MAX_MEDIA_VOLUME] while [soundBoost] is on, and pulled
     // back to 1f the moment it is turned off.
@@ -139,5 +127,8 @@ data class WokaSettings(
     // `settings.json` would silently hide the new tool until the user found the
     // switch. The cost is that a removed tool leaves a dead id here, which the
     // registry ignores.
-    val editorDisabledTools: Set<String> = emptySet()
+    val editorDisabledTools: Set<String> = emptySet(),
+    // The video editor's timeline height, in dp (RD-301). Kept because it is set once for a
+    // screen; 220 is the prototype's `--timeline-height` for a film with no music.
+    val editorTimelineHeight: Int = 220
 )

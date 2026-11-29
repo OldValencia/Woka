@@ -96,11 +96,11 @@ fun SectionLabel(text: String) {
 /**
  * The one line of explanatory text a panel draws under its [SectionLabel].
  *
- * `private` to `VideoPlayerSettingsPanel` until ME-115 gave the package a second
- * panel that wants the same six lines. The rejected alternative was a second copy
- * of them in `EditorSettingsPanel`, which is how two panels on one card end up
- * drawing their hints at different sizes — the pair is only ever looked at one at a
- * time, so nothing would have caught the drift.
+ * `private` to `VideoPlayerSettingsPanel` (now [ViewerSettingsPanel], RD-701) until
+ * ME-115 gave the package a second panel that wants the same six lines. The
+ * rejected alternative was a second copy of them in `EditorSettingsPanel`, which is
+ * how two panels on one card end up drawing their hints at different sizes — the
+ * pair is only ever looked at one at a time, so nothing would have caught the drift.
  */
 @Composable
 fun PanelHint(text: String) {

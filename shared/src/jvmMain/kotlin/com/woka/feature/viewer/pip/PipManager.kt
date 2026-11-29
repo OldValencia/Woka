@@ -62,7 +62,7 @@ object PipManager {
     fun openPip(
         item: MediaItem,
         state: VideoPlayerState,
-        initialSizeMode: SizeMode = startSizeMode(AppDependencies.settingsRepository.settings.value),
+        initialSizeMode: SizeMode = startSizeMode(AppDependencies.settingsRepository.settings.value, item),
         initialOffsetX: Float = 0f,
         initialOffsetY: Float = 0f
     ) {

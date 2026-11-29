@@ -2,11 +2,12 @@ package com.woka.feature.viewer.shell
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import com.woka.app.AppDependencies
 import com.woka.core.data.MediaItem
-import com.woka.app.shell.LocalGlobalShortcuts
+import com.woka.core.system.AwakeLevel
+import com.woka.core.system.KeepAwakeWhile
+import com.woka.feature.editor.EditorTarget
 import com.woka.feature.viewer.shell.frames.rememberFrameExportEntry
 import com.woka.feature.viewer.shell.frames.rememberFrameStrip
 import com.woka.feature.viewer.video.engine.probe.toColour
@@ -17,7 +18,7 @@ fun MediaViewerScreen(
     initialMediaId: String,
     mediaItems: List<MediaItem>,
     onClose: (String) -> Unit,
-    onEdit: (String, Int) -> Unit,
+    onEdit: (EditorTarget) -> Unit,
     thumbnails: ViewerThumbnails,
     isFrozen: Boolean = false
 ) {
@@ -59,6 +60,10 @@ fun MediaViewerScreen(
         playedItem, itemReady, mediaVolume, state, settings, mediaItems
     )
 
+    // A film keeps the screen on; a track's hold is `AudioSession`'s, which outlives the viewer (RD-802).
+    val filmPlayer = videoState.takeIf { activeItem !is MediaItem.Audio }
+    KeepAwakeWhile(AwakeLevel.Display, filmPlayer) { filmPlayer?.isPlaying == true }
+
     val focusRequester = remember { FocusRequester() }
     MediaViewerAmbientEffects(state, videoState, mediaVolume, settingsRepo, focusRequester)
 
@@ -66,36 +71,13 @@ fun MediaViewerScreen(
     val copyAction = rememberCopyAction(activeItem, state.frameIndex)
     val infoAction = { if (activeItem != null) showInfoDialog = true }
     val editAction = viewerEditAction(videoState != null, activeItem, state, strip, onEdit)
-    val onSizeModeChange = sizeModeSetter(state, settings, settingsRepo)
+    val onSizeModeChange = sizeModeSetter(state, activeItem, settings)
     val toggleFullscreen = { enterFullscreen(state, videoState, activeItem, onClose) }
 
-    MediaViewerShortcutEffect(
-        state = state,
-        mediaItems = mediaItems,
-        videoState = videoState,
-        mediaVolume = mediaVolume,
-        globalShortcuts = LocalGlobalShortcuts.current,
-        onClose = onClose,
-        onVolumeChange = { mediaVolume = it },
-        onCopy = { copyAction() },
-        onInfo = { infoAction() },
-        onSizeModeChange = onSizeModeChange,
-        onToggleFullscreen = toggleFullscreen,
-        soundBoost = settings.soundBoost
-    )
-
-    val playerModifier = Modifier.mediaViewerPlayerModifier(
-        state = state,
-        videoState = videoState,
-        mediaItems = mediaItems,
-        mediaVolume = mediaVolume,
-        isFullscreen = isFullscreen,
-        focusRequester = focusRequester,
-        onClose = onClose,
-        copyAction = copyAction,
-        infoAction = infoAction,
-        onSizeModeChange = onSizeModeChange,
-        onVolumeChange = { vol -> mediaVolume = vol; state.volumeEvent.raise() },
+    val playerModifier = viewerKeyedModifier(
+        state, mediaItems, videoState, mediaVolume, isFullscreen, focusRequester,
+        onClose, copyAction, infoAction, onSizeModeChange,
+        setVolume = { mediaVolume = it },
         onToggleFullscreen = toggleFullscreen,
         soundBoost = settings.soundBoost
     )
@@ -106,27 +88,32 @@ fun MediaViewerScreen(
 
     val media = rememberViewerMedia(state.imageBitmap, videoState, state.sourceSize, state.stillColor)
 
+    ViewerOriginalEffect(state, activeItem)
+
+    // A still compares through its loader; a film's frame reads this (RD-502).
     val playerContent = @Composable {
-        MediaViewerPlayer(
-            modifier = playerModifier,
-            state = state,
-            media = media,
-            mediaItems = mediaItems,
-            activeItem = activeItem,
-            mediaVolume = mediaVolume,
-            chrome = ViewerChromeState(settings.mediaViewerCarouselMode, isFullscreen, settings.ambientFill),
-            actions = ViewerActions(editAction, copyAction, infoAction, extra = exportEntries),
-            showInfoDialog = showInfoDialog,
-            onShowInfoDialogChange = { showInfoDialog = it },
-            onVolumeChange = { mediaVolume = it },
-            soundBoost = settings.soundBoost,
-            onSoundBoostChange = soundBoostSetter(settingsRepo, { mediaVolume }) { mediaVolume = it },
-            onSizeModeChange = onSizeModeChange,
-            onToggleFullscreen = toggleFullscreen,
-            thumbnails = thumbnails,
-            strip = strip,
-            isFrozen = isFrozen
-        )
+        CompositionLocalProvider(LocalViewerOriginal provides state.original.active) {
+            MediaViewerPlayer(
+                modifier = playerModifier,
+                state = state,
+                media = media,
+                mediaItems = mediaItems,
+                activeItem = activeItem,
+                mediaVolume = mediaVolume,
+                chrome = ViewerChromeState(settings.mediaViewerCarouselMode, isFullscreen, settings.ambientFill),
+                actions = ViewerActions(editAction, copyAction, infoAction, extra = exportEntries),
+                showInfoDialog = showInfoDialog,
+                onShowInfoDialogChange = { showInfoDialog = it },
+                onVolumeChange = { mediaVolume = it },
+                soundBoost = settings.soundBoost,
+                onSoundBoostChange = soundBoostSetter(settingsRepo, { mediaVolume }) { mediaVolume = it },
+                onSizeModeChange = onSizeModeChange,
+                onToggleFullscreen = toggleFullscreen,
+                thumbnails = thumbnails,
+                strip = strip,
+                isFrozen = isFrozen
+            )
+        }
     }
 
     MediaViewerLayoutWrapper(
@@ -145,6 +132,7 @@ fun MediaViewerScreen(
         // On an HDR film or still, never a track — `hdrControlApplies` holds why (ME-303, ME-304).
         showHdrMode = activeItem !is MediaItem.Audio && hdrControlVisible(videoState?.streamHdrInfo?.toColour() ?: state.stillColor),
         showSizeControl = activeItem !is MediaItem.Audio,
+        original = state.offeredOriginal(),
         playerContent = playerContent
     )
 }

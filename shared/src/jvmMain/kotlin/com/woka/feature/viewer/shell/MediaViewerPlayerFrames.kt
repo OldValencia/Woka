@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.woka.core.data.MediaItem
+import com.woka.core.ui.components.frames.FrameTransport
 import com.woka.feature.viewer.shell.frames.FramePauseRequestEffect
 import com.woka.feature.viewer.shell.frames.FramePlaybackEffect
 import com.woka.core.ui.components.frames.FrameStrip
@@ -18,7 +19,7 @@ import com.woka.feature.viewer.shell.frames.FrameStripModel
 /**
  * Everything in the player that is about a file holding **more than one picture**: the
  * published frame count, the clock that plays an animation, the play/pause request the
- * clock answers, and the strip down the left edge.
+ * clock answers, and the strip at the top-left.
  *
  * Split out of [MediaViewerPlayer] when the clock arrived and pushed that file past the
  * size mandate — the same cut [MediaViewerPlayerOverlays] made before it, and for the
@@ -36,11 +37,20 @@ internal fun BoxScope.MediaViewerPlayerFrames(
     thumbnails: ViewerThumbnails,
     showStrip: Boolean,
     bottomPadding: Dp,
-    isFrozen: Boolean = false
+    isFrozen: Boolean = false,
+    /** An animation's clock (RD-501), published for the keys. */
+    transport: FrameTransport? = null
 ) {
     // Only for a file that has more than one picture in it, so an ordinary
     // photograph composes byte for byte the tree it always did.
-    LaunchedEffect(strip) { state.frameCount = strip.frames.size.coerceAtLeast(1) }
+    LaunchedEffect(transport) { state.frameTransport = transport }
+    LaunchedEffect(strip) {
+        state.frameCount = strip.frames.size.coerceAtLeast(1)
+        // The label's frame numbers last from one animation to the next and end with the first
+        // file of another kind — a film, a track, or a read strip that does not play (RD-501).
+        val otherKind = activeItem !is MediaItem.Image || (strip.frames.isNotEmpty() && !strip.isAnimated)
+        if (otherKind) state.showFrameNumbers = false
+    }
     FramePlaybackEffect(state, strip, isFrozen)
     FramePauseRequestEffect(state, strip)
 
@@ -62,8 +72,10 @@ internal fun BoxScope.MediaViewerPlayerFrames(
         // an edit can hide: five thumbnails, one of them following a rule of its own,
         // and nothing on screen saying which.
         editedFrames = rememberEditedFrames(activeItem.file.absolutePath),
+        // Top-left, 12 / 16 into the area under the bar — the editor's place too, so entering
+        // it does not move the strip (RD-204). It stops short of the transport and carousel.
         modifier = Modifier
-            .align(Alignment.CenterStart)
-            .padding(start = 12.dp, top = 72.dp, bottom = bottomPadding)
+            .align(Alignment.TopStart)
+            .padding(start = 12.dp, top = 16.dp, bottom = bottomPadding)
     )
 }

@@ -14,7 +14,6 @@ import com.woka.support.FixtureEngine
 import com.woka.support.MainDispatcherRule
 import com.woka.support.onEditor
 import com.woka.support.onUi
-import com.woka.support.toggleControl
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
@@ -53,7 +52,7 @@ class MarkupRestyleUiTest {
                         onDone = {}
                     )
                 }
-                onNodeWithTag("editor-tool-markup").performClick()
+                onNodeWithTag("editor-tab-markup").performClick()
                 waitForIdle()
 
                 // Drawn is selected, so the pen row is now describing this shape.
@@ -67,7 +66,6 @@ class MarkupRestyleUiTest {
                 val before = harness.session.document.value.markupShapes().single()
 
                 // The palette is inside the swatch button since ME-155.
-                toggleControl(MarkupTool.Color.key)
                 onNodeWithTag("param-color-swatch-$blueSwatch").performClick()
                 waitForIdle()
 
@@ -102,7 +100,7 @@ class MarkupRestyleUiTest {
                         onDone = {}
                     )
                 }
-                onNodeWithTag("editor-tool-markup").performClick()
+                onNodeWithTag("editor-tab-markup").performClick()
                 waitForIdle()
 
                 onNodeWithTag(MARKUP_OVERLAY_TAG).performMouseInput {
@@ -122,7 +120,6 @@ class MarkupRestyleUiTest {
                 }
                 waitForIdle()
 
-                toggleControl(MarkupTool.Color.key)
                 onNodeWithTag("param-color-swatch-$blueSwatch").performClick()
                 waitForIdle()
 

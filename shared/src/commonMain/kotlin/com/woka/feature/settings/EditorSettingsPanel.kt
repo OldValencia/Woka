@@ -12,11 +12,10 @@ import androidx.compose.runtime.Composable
  * list it draws. The seam is here rather than the registry being dragged into
  * common code to satisfy a settings card.
  *
- * No parameters — it resolves the repository itself, the newer of the two
- * conventions in this package and the one [VideoPlayerSettingsPanel] follows. The
- * older one, value + repository, is [PipSettingsPanel]; it does not fit here
- * because the tool list has no counterpart in `WokaSettings` for
- * `SettingsOverlayContent` to have collected already.
+ * No parameters — it resolves the repository itself. The other panels take value +
+ * repository, as [ViewerSettingsPanel] does; that does not fit here because the
+ * tool list has no counterpart in `WokaSettings` for `SettingsOverlayContent` to
+ * have collected already.
  *
  * **No per-tool code, now or ever** (§3.4). The panel iterates the registry and
  * reads `ToolManifest`, so a tool earns a switch by existing; a tool with an option

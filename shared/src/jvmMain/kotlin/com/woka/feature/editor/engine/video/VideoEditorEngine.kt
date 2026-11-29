@@ -11,7 +11,6 @@ import com.woka.core.data.applyTo
 import com.woka.feature.editor.core.EditCapability
 import com.woka.feature.editor.core.EditDocument
 import com.woka.feature.editor.core.EditorEngine
-import com.woka.feature.editor.core.EditorTimelineScope
 import com.woka.feature.editor.core.LocalClipLooks
 import com.woka.feature.editor.core.EditorToolRegistry
 import com.woka.feature.editor.engine.image.RasterRecipe
@@ -61,9 +60,6 @@ internal class VideoEditorEngine(
      * harmless, and exactly what measuring the bitmap would break.
      */
     override val sourceSize: IntSize by lazy { codedFrameSize(file) }
-
-    /** Owned here so `Surface` and `Thumbnail` share one decoder — see the holder. */
-    private val playback = VideoPlayerHolder()
 
     /** The picture as the canvas draws it — Resize left to the render (`previewFold`). */
     internal fun recipe(document: EditDocument): RasterRecipe =
@@ -130,14 +126,6 @@ internal class VideoEditorEngine(
         // covers a slider and a canvas tool alike (ME-207).
         VideoEditorCanvas(file, playback, sourceSize, recipe, document.pending != null, modifier)
     }
-
-    /**
-     * The band the shell makes room for (ME-206). It reads the same holder the canvas
-     * fills, so there is one decoder behind the picture, the strip and every thumbnail.
-     */
-    @Composable
-    override fun Timeline(document: EditDocument, edits: EditorTimelineScope, modifier: Modifier) =
-        VideoEditorBand(playback, document, edits, modifier, sourceSize)
 
     @Composable
     override fun Thumbnail(document: EditDocument, modifier: Modifier) {

@@ -27,6 +27,9 @@ import org.jetbrains.compose.resources.DrawableResource
  * | [interaction] | commit on change, on release, or hand to the overlay |
  * | [shortcut] | the keyboard table and the `?` popover |
  * | [multipliesShared] | where an open clip's panel starts (`panelDocument`) |
+ * | [tabbed], [joins] | whether the tool has an inspector tab, and whose it shares (RD-201) |
+ * | [foldsFirst] | applied before the rest of its domain, whatever order ops were made in |
+ * | [clipOnly] | whether the tab exists only while one clip of a film is selected (RD-302) |
  */
 @Immutable
 data class ToolManifest(
@@ -47,5 +50,16 @@ data class ToolManifest(
     // 1.0.7, F3): a clip's sound is the film's times its own, so its panel starts neutral.
     val multipliesShared: Boolean = false,
     // Rows only the whole film carries (ME-246): hidden while one clip is selected.
-    val filmOnly: Set<String> = emptySet()
+    val filmOnly: Set<String> = emptySet(),
+    // False: no tab — the tool's ops still fold, but nothing in the inspector opens it
+    // (Resize and HDR wait for `Create a copy`, Cover for the clip menu; RD-201).
+    val tabbed: Boolean = true,
+    // The id of the tool whose tab this one shares: Crop draws inside Transform's (RD-201).
+    val joins: String? = null,
+    // Applied before the rest of its domain whatever order the user made things in: a
+    // straighten levels the original, so a later flip mirrors a level picture (RD-205).
+    val foldsFirst: Boolean = false,
+    // The tab is there only while a clip is selected, first, and goes with the selection — Clip
+    // (RD-302, the prototype's `toolList`). Settings → Editor still lists the tool.
+    val clipOnly: Boolean = false
 )

@@ -14,6 +14,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.woka.core.ui.icons.Icons
 import com.woka.core.ui.theme.Theme
@@ -36,7 +37,8 @@ fun PlayerSettingsControl(
     SimpleTooltip("Settings") {
         Box(
             modifier = modifier
-                .size(32.dp)
+                .testTag("viewer-settings")
+                .size(TransportTokens.button)
                 .clip(RoundedCornerShape(6.dp))
                 // Opened by hover rather than by a click, but it reads as a button
                 // and has to feel like the rest of the pill.
@@ -48,7 +50,7 @@ fun PlayerSettingsControl(
             Image(
                 painter = painterResource(Icons.Static.Settings),
                 contentDescription = "Settings",
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(TransportTokens.glyph),
                 colorFilter = ColorFilter.tint(Theme.colors.textPrimary)
             )
         }

@@ -39,8 +39,9 @@ class WokaSettingsTest {
             lastSession = PinnedSession("D:/Films/Series", 3, 8),
             sidebarVisible = false,
             mediaFilter = "Videos",
-            scalePreset = ScalePreset.Fill,
-            defaultZoomPercent = 175,
+            pictureSize = ScalePreset.Fill,
+            videoSize = ScalePreset.Fill,
+            enlargeSmallPictures = true,
             mediaVolume = 0.42f,
             subtitleSize = SubtitleSize.Large,
             subtitleColorArgb = 0xFFFFCC00L,
@@ -64,9 +65,10 @@ class WokaSettingsTest {
         val defaults = WokaSettings()
         assertEquals(ResumeMode.Off, defaults.resumeMode)
         assertEquals(RepeatMode.Off, defaults.repeatMode)
-        assertEquals(ScalePreset.Fit, defaults.scalePreset)
+        assertEquals(ScalePreset.Fit, defaults.pictureSize)
+        assertEquals(ScalePreset.Fit, defaults.videoSize)
         assertFalse(defaults.shuffle)
-        assertFalse(defaults.defaultUseZoom)
+        assertFalse(defaults.enlargeSmallPictures)
         assertFalse(defaults.carryTracksAcrossFolder)
         assertTrue(defaults.systemMediaControls)
         // Not conservative on purpose: a PiP window that falls behind whatever you
@@ -86,6 +88,16 @@ class WokaSettingsTest {
         val settings = json.decodeFromString<WokaSettings>(text)
         assertEquals("Dark", settings.theme)
         assertTrue(settings.shuffle)
+    }
+
+    @Test
+    fun `a file carrying the size keys RD-701 removed still loads`() {
+        val text = """{"theme":"Dark","scalePreset":"Fill","rememberSizeState":true,""" +
+            """"defaultUseZoom":true,"defaultZoomPercent":300,"sizeSchemaVersion":1}"""
+        val settings = json.decodeFromString<WokaSettings>(text)
+        assertEquals("Dark", settings.theme)
+        assertEquals(ScalePreset.Fit, settings.pictureSize, "the old preset must not leak into the new field")
+        assertEquals(ScalePreset.Fit, settings.videoSize)
     }
 
     @Test

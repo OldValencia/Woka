@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.woka.app.shell.LocalCanvasOverride
 import com.woka.core.data.CarouselVisibility
+import com.woka.core.ui.components.OriginalCompare
 import com.woka.core.ui.theme.Theme
 import com.woka.feature.viewer.shell.zoom.SizeControl
 
@@ -28,11 +29,13 @@ fun MediaViewerControlsContainer(
     arrangement: Arrangement.Horizontal = Arrangement.spacedBy(PILL_GAP),
     content: @Composable RowScope.() -> Unit
 ) {
+    // In the editor's room the pill is a flat well — no hairline, no shadow (RD-201).
+    val editing = LocalCanvasOverride.current.editing
     Row(
         modifier = modifier
-            .shadow(12.dp, RoundedCornerShape(30.dp), spotColor = Color.Black.copy(alpha = 0.1f))
-            .background(Theme.colors.surface, RoundedCornerShape(30.dp))
-            .border(1.dp, Theme.colors.border, RoundedCornerShape(30.dp))
+            .shadow(if (editing) 0.dp else 12.dp, RoundedCornerShape(30.dp), spotColor = Color.Black.copy(alpha = 0.1f))
+            .background(if (editing) Theme.room.well else Theme.colors.surface, RoundedCornerShape(30.dp))
+            .border(1.dp, if (editing) Color.Transparent else Theme.colors.border, RoundedCornerShape(30.dp))
             .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalArrangement = arrangement,
         verticalAlignment = Alignment.CenterVertically
@@ -65,6 +68,8 @@ fun MediaViewerNormalControls(
     showHdrMode: Boolean = true,
     /** Fit/Fill and zoom; false for a track, whose cover is not a picture to size (AP-003). */
     showSizeControl: Boolean = true,
+    /** `Original` for a file that carries an edit; null hides it (RD-502). */
+    original: OriginalCompare? = null,
     modifier: Modifier = Modifier
 ) {
     val override = LocalCanvasOverride.current
@@ -110,6 +115,11 @@ fun MediaViewerNormalControls(
         AnimatedVisibility(visible = !override.editing) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PillGap()
+                // First in the group, as `.viewer-actions` orders it: Original, carousel, | Edit.
+                original?.let { compare ->
+                    ViewerOriginalButton(compare)
+                    PillGap()
+                }
                 ToggleCarouselButton(carouselMode, onToggleCarousel)
                 if (onEdit != null) EditGroup(onEdit)
             }

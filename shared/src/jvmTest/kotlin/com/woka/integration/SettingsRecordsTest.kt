@@ -2,6 +2,7 @@ package com.woka.integration
 
 import com.woka.core.data.MAX_MEDIA_VOLUME
 import com.woka.core.data.PinnedSession
+import com.woka.core.data.ScalePreset
 import com.woka.core.data.TrackPrefs
 import com.woka.core.data.TrackRef
 import com.woka.support.awaitSettingsWrite
@@ -14,20 +15,19 @@ import kotlin.test.assertTrue
 
 /**
  * What the repository does to a value on its way in, and what it does to the
- * records keyed by path. The disk round trip itself is `SettingsPersistenceTest`;
- * the size state is `SizeStatePersistenceTest`.
+ * records keyed by path. The disk round trip itself is `SettingsPersistenceTest`.
  */
 class SettingsRecordsTest {
 
     @Test
-    fun `the zoom percentage is held inside its range`() {
+    fun `actual size is stored as Fit, since no file opens at it`() {
         onSettingsDisk { repository ->
-            repository.setDefaultZoomPercent(5)
-            assertEquals(10, repository.settings.value.defaultZoomPercent)
-            repository.setDefaultZoomPercent(9000)
-            assertEquals(1600, repository.settings.value.defaultZoomPercent)
-            repository.setDefaultZoomPercent(175)
-            assertEquals(175, repository.settings.value.defaultZoomPercent)
+            repository.setPictureSize(ScalePreset.Fill)
+            repository.setPictureSize(ScalePreset.Original)
+            assertEquals(ScalePreset.Fit, repository.settings.value.pictureSize)
+            repository.setVideoSize(ScalePreset.Fill)
+            repository.setVideoSize(ScalePreset.Original)
+            assertEquals(ScalePreset.Fit, repository.settings.value.videoSize)
         }
     }
 

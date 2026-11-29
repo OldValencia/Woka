@@ -1,10 +1,11 @@
 package com.woka.feature.viewer.shell
 
 import com.woka.core.data.MediaItem
-import com.woka.core.data.SettingsRepository
 import com.woka.core.data.WokaSettings
 import com.woka.core.data.isReadOnlyMedia
 import com.woka.feature.editor.EditorNoticeStatus
+import com.woka.feature.editor.EditorTarget
+import com.woka.feature.editor.FrameClockStart
 import com.woka.feature.viewer.shell.frames.FrameStripModel
 import java.io.File
 
@@ -21,22 +22,28 @@ internal fun viewerEditAction(
     activeItem: MediaItem?,
     state: MediaViewerState,
     strip: FrameStripModel,
-    onEdit: (String, Int) -> Unit
+    onEdit: (EditorTarget) -> Unit
 ): (() -> Unit)? = if (activeItem is MediaItem.Audio) null else editActionOf(isVideo) {
     val file = activeItem?.file ?: File(state.currentId)
     if (file.isReadOnlyMedia) {
         EditorNoticeStatus.show()
     } else {
-        onEdit(state.currentId, strip.editableFrameOf(state.frameIndex))
+        // An animation's clock goes with it, all but its speed (RD-501).
+        val clock = FrameClockStart(state.isFramePlaying, state.isFrameLooping, state.showFrameNumbers)
+        // The editor opens on the edit, and the viewer comes back to it (`setViewer`, RD-502).
+        state.original.end()
+        onEdit(EditorTarget(state.currentId, strip.editableFrameOf(state.frameIndex), clock))
     }
 }
 
-/** Applies a size change, and writes it back as the default when "remember" is on. */
+/**
+ * Applies a size change to the file on screen and writes nothing (RD-701): it lasts
+ * while this file is shown, and the next one opens at its kind's default.
+ */
 internal fun sizeModeSetter(
     state: MediaViewerState,
-    settings: WokaSettings,
-    repo: SettingsRepository
+    item: MediaItem?,
+    settings: WokaSettings
 ): (SizeMode) -> Unit = { mode ->
-    state.sizeMode = mode
-    if (settings.rememberSizeState) persistSizeState(repo, mode)
+    state.sizeMode = mode.forItem(item, settings)
 }

@@ -13,6 +13,9 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import com.woka.app.shell.GlobalShortcutState
+import com.woka.core.system.layoutFreeKey
+import com.woka.core.ui.components.OriginalCompare
+import com.woka.core.ui.components.holdOnKey
 
 /**
  * The editor's keyboard, and the handler it has to give back.
@@ -50,7 +53,13 @@ internal fun EditorKeyEffect(
      * The open canvas tool's `Delete`, through the editor's one keyboard slot (ME-114).
      * Null when no such tool is open, which is every tool but Markup today.
      */
-    canvasKeys: CanvasKeys? = null
+    canvasKeys: CanvasKeys? = null,
+    /** F6 shows or hides the inspector (RD-201, `#focus` in the prototype). */
+    onTogglePanel: () -> Unit = {},
+    /** The timeline's keys — `S`, `Home`, `End`, a clip's `Delete` (RD-301); `false` leaves one unconsumed. */
+    onTimelineKey: (Key) -> Boolean = { false },
+    /** `Original` — `\` holds it, Esc ends it before anything else (RD-502). */
+    original: OriginalCompare = OriginalCompare()
 ) {
     val curCancel by rememberUpdatedState(onCancel)
     val curUndo by rememberUpdatedState(onUndo)
@@ -61,6 +70,9 @@ internal fun EditorKeyEffect(
     val curTogglePlayback by rememberUpdatedState(onTogglePlayback)
     val curStep by rememberUpdatedState(onStep)
     val curCanvasKeys by rememberUpdatedState(canvasKeys)
+    val curTogglePanel by rememberUpdatedState(onTogglePanel)
+    val curTimelineKey by rememberUpdatedState(onTimelineKey)
+    val curOriginal by rememberUpdatedState(original)
 
     DisposableEffect(globalShortcuts) {
         val previous = globalShortcuts.onPreviewKey
@@ -69,14 +81,19 @@ internal fun EditorKeyEffect(
         // keyboard while it is open, and a click on the picture leaves focus nowhere.
         globalShortcuts.ownsWindow = true
         globalShortcuts.onPreviewKey = handler@{ event ->
-            if (event.type != KeyEventType.KeyDown) return@handler false
             // **Everything through, while a tool is taking typed input** (ME-145). This
             // handler is previewed at the window root, before focus, so without this
             // `Backspace` deletes the shape being typed into and `Esc` closes the editor
             // out from under the field. The field handles both itself.
             if (curCanvasKeys?.yields(event.key) == true) return@handler false
+            // `\` is a hold, so its release counts as much as its press (RD-502).
+            if (curOriginal.holdOnKey(event)) return@handler true
+            if (event.type != KeyEventType.KeyDown) return@handler false
             when {
-                event.key == Key.Escape -> consume { curCancel() }
+                // The original first (RD-502); then a film's selection, as the prototype's Esc
+                // (RD-302); with neither, the editor.
+                event.key == Key.Escape ->
+                    consume { if (!curOriginal.endIfActive() && curCanvasKeys?.onBack?.invoke() != true) curCancel() }
                 event.isCtrlPressed && event.key == Key.S -> consume { curDone() }
                 // Both spellings of redo, because both are muscle memory and neither
                 // is wrong. Checked before undo: `Ctrl+Shift+Z` also matches the undo
@@ -88,8 +105,9 @@ internal fun EditorKeyEffect(
                 // Both spellings, and **consumed either way**: the editor owns the
                 // keyboard while it is open, including for a press the open tool had no
                 // shape selected to use it on.
+                // The canvas's shape first; with none to take it, the timeline's clip (RD-301).
                 event.key == Key.Delete || event.key == Key.Backspace ->
-                    consume { curCanvasKeys?.onDelete?.invoke() }
+                    consume { if (curCanvasKeys?.onDelete?.invoke() != true) curTimelineKey(Key.Delete) }
                 // **Consumed here, which is the whole point** (ME-207, found by hand):
                 // this handler is previewed at the window root, before focus, and a rail
                 // button keeps focus after it is clicked — so an unconsumed space
@@ -97,6 +115,9 @@ internal fun EditorKeyEffect(
                 event.key == Key.Spacebar -> consume { curTogglePlayback() }
                 event.key == Key.DirectionLeft -> curStep(-1, !event.isAltPressed)
                 event.key == Key.DirectionRight -> curStep(1, !event.isAltPressed)
+                event.key == Key.F6 -> consume { curTogglePanel() }
+                // `,` / `.` by the key, whatever the layout types on it (RD-501).
+                !event.isCtrlPressed && event.layoutFreeKey() in TIMELINE_KEYS -> curTimelineKey(event.layoutFreeKey())
                 else -> false
             }
         }
@@ -106,6 +127,12 @@ internal fun EditorKeyEffect(
         }
     }
 }
+
+/**
+ * Split at the play head, and the play head to either end (RD-301, the prototype's `S`, `Home`,
+ * `End`); one frame back or on (RD-501, `,` `.`) — a film's while paused, an animation's always.
+ */
+private val TIMELINE_KEYS = setOf(Key.S, Key.MoveHome, Key.MoveEnd, Key.Comma, Key.Period)
 
 private inline fun consume(action: () -> Unit): Boolean {
     action()

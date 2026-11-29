@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
  * real registry would rewrite this file every time a tool ships.
  *
  * `EditorToolSettings` rather than `EditorSettingsPanel` for the reason
- * `PipSettingsPanel`'s KDoc already records — a panel that resolves Koin itself
+ * `ViewerSettingsPanel`'s KDoc records — a panel that resolves Koin itself
  * cannot be composed over a throwaway repository. The `actual` above it is four
  * lines of wiring and nothing this file could fail on.
  *

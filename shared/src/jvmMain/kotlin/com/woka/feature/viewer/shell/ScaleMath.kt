@@ -11,6 +11,8 @@ import com.woka.core.data.ScalePreset
  * the un-rounded `fitScale` rather than going through the integer percentage —
  * "Actual" has to be pixel-exact, and at small fit percentages the rounding is
  * worth several percent.
+ *
+ * Without `enlarge` a preset stops at `1 / fitScale`, i.e. at actual size (RD-701).
  */
 internal fun computeGraphicsScale(sizeMode: SizeMode, container: IntSize, native: IntSize): Float {
     if (container == IntSize.Zero || native.width <= 0 || native.height <= 0) return 1f
@@ -23,11 +25,14 @@ internal fun computeGraphicsScale(sizeMode: SizeMode, container: IntSize, native
     return when (sizeMode) {
         // percent is of native, and the image already carries fitScale.
         is SizeMode.Zoom -> (sizeMode.percent / 100f) / fitScale
-        is SizeMode.Preset -> when (sizeMode.preset) {
-            ScalePreset.Fit -> 1f
-            ScalePreset.Fill -> maxOf(cw / nw, ch / nh) / fitScale
-            // "Actual" = native 1:1 pixels; the Fit image is native*fitScale, so undo it.
-            ScalePreset.Original -> 1f / fitScale
+        is SizeMode.Preset -> {
+            val scale = when (sizeMode.preset) {
+                ScalePreset.Fit -> 1f
+                ScalePreset.Fill -> maxOf(cw / nw, ch / nh) / fitScale
+                // "Actual" = native 1:1 pixels; the Fit image is native*fitScale, so undo it.
+                ScalePreset.Original -> 1f / fitScale
+            }
+            if (sizeMode.enlarge) scale else minOf(scale, 1f / fitScale)
         }
     }
 }

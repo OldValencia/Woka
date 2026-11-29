@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.unit.IntSize
 import com.woka.app.AppDependencies
+import com.woka.core.system.AwakeLevel
+import com.woka.core.system.KeepAwakeWhile
 import com.woka.feature.editor.engine.image.RasterRecipe
 import com.woka.feature.editor.engine.image.RasterSurface
 import com.woka.feature.viewer.video.engine.VideoPlayerState
@@ -61,6 +63,8 @@ internal fun VideoEditorCanvas(
         return
     }
     HoldWhileDragging(player, dragging)
+    // A film playing in the editor keeps the screen on, as in the viewer (RD-802).
+    KeepAwakeWhile(AwakeLevel.Display, player) { player.isPlaying }
     // Nothing is drawn until the decoder has presented something. Returning is invisible
     // for the frame or two an open takes; drawing a null bitmap is not an option.
     val frame = player.currentFrame ?: return

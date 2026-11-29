@@ -24,12 +24,14 @@ internal fun ZoomMenuSlider(
     bounds: IntRange,
     container: IntSize,
     native: IntSize,
+    /** `SizeMode.enlarge`: the detents sit where the capped presets land (RD-701). */
+    enlarge: Boolean,
     onPercent: (Int) -> Unit,
     /** The menu's own reset — Fit, offset cleared — on a right-click of the track. */
     onReset: () -> Unit
 ) {
     val detents = listOf(ScalePreset.Fit, ScalePreset.Fill, ScalePreset.Original).map { preset ->
-        sliderFraction(presetPercent(preset, container, native), bounds)
+        sliderFraction(presetPercent(preset, container, native, enlarge), bounds)
     }
 
     DetentSlider(

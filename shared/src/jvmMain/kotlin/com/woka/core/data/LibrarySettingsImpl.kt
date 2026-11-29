@@ -40,20 +40,17 @@ internal class LibrarySettingsImpl(private val mutator: SettingsMutator) : Libra
 
     override fun setAmbientFill(enabled: Boolean) = mutator.update { it.copy(ambientFill = enabled) }
 
-    override fun setScalePreset(preset: ScalePreset) =
-        mutator.update { it.copy(scalePreset = preset) }
+    override fun setPictureSize(preset: ScalePreset) =
+        mutator.update { it.copy(pictureSize = preset.asOpeningSize()) }
+
+    override fun setVideoSize(preset: ScalePreset) =
+        mutator.update { it.copy(videoSize = preset.asOpeningSize()) }
+
+    override fun setEnlargeSmallPictures(enabled: Boolean) =
+        mutator.update { it.copy(enlargeSmallPictures = enabled) }
 
     override fun setHdrViewMode(mode: HdrViewMode) =
         mutator.update { it.copy(hdrViewMode = mode) }
-
-    override fun setRememberSizeState(remember: Boolean) =
-        mutator.update { it.copy(rememberSizeState = remember) }
-
-    override fun setDefaultUseZoom(useZoom: Boolean) =
-        mutator.update { it.copy(defaultUseZoom = useZoom) }
-
-    override fun setDefaultZoomPercent(percent: Int) =
-        mutator.update { it.copy(defaultZoomPercent = percent.coerceIn(10, 1600)) }
 
     override fun setSubtitleSize(size: SubtitleSize) =
         mutator.update { it.copy(subtitleSize = size) }
@@ -95,3 +92,7 @@ internal class LibrarySettingsImpl(private val mutator: SettingsMutator) : Libra
     override fun restoreUnlinkedFolder(before: WokaSettings, path: String) =
         mutator.update { it.withFolderRestored(before, path, File.separatorChar) }
 }
+
+/** Actual size is no opening default: a large file would open at an absurd zoom (RD-701). */
+private fun ScalePreset.asOpeningSize(): ScalePreset =
+    if (this == ScalePreset.Original) ScalePreset.Fit else this

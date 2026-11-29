@@ -77,8 +77,8 @@ interface EditorEngine : EditorEngineSurface, EditorEnginePicture {
      */
     fun unavailableIn(scope: EditScope): Map<String, String> = emptyMap()
 
-    /** Clip [id]'s place in [document]'s cut, from 1, for the scope's caption (ME-221). */
-    fun clipNumberOf(document: EditDocument, id: String?): Int? = null
+    /** Clip [id] in [document]'s cut, for the scope line (ME-221, RD-204); null with none. */
+    fun clipScopeOf(document: EditDocument, id: String?): ClipScope? = null
 
     /**
      * Writes [document] into the file that was opened — the only save there is
@@ -119,7 +119,7 @@ interface EditorEngine : EditorEngineSurface, EditorEnginePicture {
      */
     fun toolNote(toolId: String): String? = null
 
-    /** What `Done ▾` offers beside `Done` (ME-291). Empty — a plain `Done` — for a still. */
+    /** What the editor exports besides `Done` — `Create a copy`, a film's frame (ME-291, RD-401). */
     val exports: List<EditorExport> get() = emptyList()
 
     /**

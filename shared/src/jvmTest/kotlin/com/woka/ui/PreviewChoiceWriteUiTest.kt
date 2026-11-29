@@ -3,7 +3,6 @@ package com.woka.ui
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import com.woka.feature.editor.core.EditDocument
 import com.woka.feature.editor.core.ToolOp
 import com.woka.feature.editor.shell.EditorScreen
@@ -52,16 +51,12 @@ class PreviewChoiceWriteUiTest {
                         onDone = {}
                     )
                 }
-                onNodeWithTag("editor-tool-filter").performClick()
+                onNodeWithTag("editor-tab-filter").performClick()
                 waitForIdle()
 
-                // Scrolled to first: since ME-141 the undertone and the look share
-                // one line, and Noir is the seventh look — well past the right edge
-                // of a 420 dp panel. A click on a node outside the viewport lands
-                // on whatever is drawn there instead.
-                onNodeWithTag("param-filter-${PhotoFilter.Noir.name}")
-                    .performScrollTo()
-                    .performClick()
+                // Noir is the seventh look: on the second page of four (RD-203).
+                onNodeWithTag("param-filter-next").performClick()
+                onNodeWithTag("param-filter-${PhotoFilter.Noir.name}").performClick()
                 waitForIdle()
 
                 val op = harness.session.document.value.ops
@@ -90,7 +85,7 @@ class PreviewChoiceWriteUiTest {
                         onDone = {}
                     )
                 }
-                onNodeWithTag("editor-tool-filter").performClick()
+                onNodeWithTag("editor-tab-filter").performClick()
                 waitForIdle()
 
                 assertEquals(

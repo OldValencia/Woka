@@ -45,13 +45,14 @@ actual fun EditorSettingsPanel() {
  * the write it makes, and nothing else.
  *
  * Split from [EditorSettingsPanel] because a panel that reaches for Koin itself
- * cannot be composed over a throwaway repository, which is what left
- * [VideoPlayerSettingsPanel] without a UI test (`PipSettingsPanel`'s KDoc records
- * that cost). Taking the tools as a list also means the assertions are written
- * against fixture tools and do not have to change every time a real tool ships.
+ * cannot be composed over a throwaway repository, which is what left the old
+ * `VideoPlayerSettingsPanel` without a UI test until [ViewerSettingsPanel] took its
+ * place with value + repository (RD-701). Taking the tools as a list also means the
+ * assertions are written against fixture tools and do not have to change every time
+ * a real tool ships.
  *
  * Scrolled, because six tools at 60-odd dp plus the header is already taller than
- * the Video Player panel the card was sized for.
+ * the card, which was sized for the shorter `Video Player` panel.
  */
 @Composable
 internal fun EditorToolSettings(

@@ -2,6 +2,8 @@ package com.woka.feature.editor.core
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import com.woka.core.ui.components.frames.FrameTransport
 
 /**
  * The half of the engine seam that **draws** — split out of [EditorEngine] when
@@ -53,6 +55,17 @@ interface EditorEngineSurface {
     fun Timeline(document: EditDocument, edits: EditorTimelineScope, modifier: Modifier) = Unit
 
     /**
+     * Whether the engine draws tool [toolId]'s panel itself, in place of the schema's rows
+     * (RD-302): a film's Clip, whose speed, split and delete act on the timeline's clips and
+     * play head. False for everything else, which every still answers.
+     */
+    fun drawsPanel(toolId: String): Boolean = false
+
+    /** That panel, for the clip [selectedClip] — the shell's selection, never its player. */
+    @Composable
+    fun ToolPanel(toolId: String, document: EditDocument, selectedClip: String?) = Unit
+
+    /**
      * "Start or stop whatever is moving on the canvas", raised by a click on it.
      *
      * Media-agnostic on purpose: an animated still runs a frame clock and the video
@@ -68,6 +81,20 @@ interface EditorEngineSurface {
      * arrows to whoever had them: defaulted to `false`, and a still is unchanged.
      */
     fun stepPlayHead(direction: Int, bySecond: Boolean): Boolean = false
+
+    /**
+     * A key the timeline owns (RD-301): `S` splits at the play head, `Home`/`End` move it to the
+     * ends, `Delete` removes the selected clip — reached only once the canvas has declined it.
+     * Answers whether it used the key; defaulted to `false`, so a still leaves every key alone.
+     */
+    fun timelineKey(key: Key): Boolean = false
+
+    /**
+     * An animation's transport (RD-501): the clock its bar, its strip and `,` / `.` move —
+     * a GIF or an animated WebP, whose edit stays whole (ME-138). Null for every other file,
+     * which draws neither.
+     */
+    val frameTransport: FrameTransport? get() = null
 
     /**
      * Where the play head stands in the result, in milliseconds — what `Cover`'s button

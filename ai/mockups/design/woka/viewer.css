@@ -1,0 +1,155 @@
+.viewer-actions span{font-size:12px}
+@media(max-width:620px){
+  .viewer-actions{gap:8px}
+  .viewer-actions span{display:none}
+}
+.viewer-actions{display:flex;gap:2px;align-items:center}
+.pill-edit{font-size:12px;min-height:26px;padding:3px 8px;display:flex;align-items:center;gap:5px}
+.pill-edit svg{width:13px;height:13px}
+.editor:not(.viewing) .window-buttons{display:none}
+.editor:not(.viewing) #show-library,.editor:not(.viewing) #folder-back{display:none}
+.viewer-layer{display:none;position:absolute;inset:0;pointer-events:none;z-index:4}
+.editor.viewing .viewer-layer{display:block}
+.editor.viewing .workspace{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+.viewer-bottom{position:absolute;left:32px;right:32px;bottom:20px;display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+.media-nav{position:absolute;top:calc(50% - 23px);width:46px;height:46px;border-radius:50%;padding:12px;color:var(--text-primary);background:color-mix(in srgb,var(--background) 45%,transparent);backdrop-filter:blur(16px);pointer-events:auto}
+.media-nav svg{width:22px;height:22px}
+.media-nav:hover{background:var(--glass)}
+.media-nav.previous{left:16px}
+.media-nav.next{right:16px}
+.media-nav:disabled{opacity:.2}
+.carousel-well{border-radius:12px;padding:0 12px;background:color-mix(in srgb,var(--background) 48%,transparent);backdrop-filter:blur(24px);border:1px solid var(--border);box-shadow:0 4px 24px var(--black-4p7);overflow:hidden}
+.media-carousel{height:80px;display:flex;align-items:center;justify-content:center;gap:8px;overflow-x:auto;scrollbar-width:none}
+.carousel-item{width:56px;height:56px;min-height:56px;flex-shrink:0;padding:0;border-radius:8px;overflow:hidden;position:relative;opacity:.6;border:0;transition:width 180ms ease,height 180ms ease,opacity 180ms ease,box-shadow 180ms ease}
+.carousel-item.selected{width:72px;height:72px;opacity:1;background:none;box-shadow:0 0 0 2px var(--accent) inset}
+.carousel-item:hover{opacity:1}
+.carousel-item svg{width:100%;height:100%;display:block;pointer-events:none}
+.carousel-item .media-badge{position:absolute;inset:calc(50% - 12px);width:24px;height:24px;padding:6px;background:var(--black-53p3);border-radius:50%;color:var(--white)}
+.carousel-item .media-badge svg{width:12px;height:12px}
+.viewer-playback{height:48px;border-radius:16px;background:var(--glass);backdrop-filter:blur(22px);padding:0 12px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 18px var(--black-6p7)}
+.viewer-playback .icon-button{min-height:28px;width:28px;padding:5px}
+.viewer-playback .icon-button svg{width:18px;height:18px}
+.playback-time{font-size:15px;font-variant-numeric:tabular-nums;min-height:24px;white-space:nowrap;padding:0}
+.skip{position:relative;font-size:24px;line-height:1}
+.seek-wrap{flex:1;min-width:30px;position:relative;display:flex;align-items:center}
+.seek-preview{position:absolute;bottom:38px;left:25%;transform:translateX(-50%);width:144px;padding:5px;border:1px solid var(--border);border-radius:9px;background:var(--glass);box-shadow:0 8px 25px var(--black-26p7);pointer-events:none;text-align:center;backdrop-filter:blur(20px)}
+.seek-preview #seek-image{height:76px;border-radius:5px;overflow:hidden}
+.seek-preview svg{width:100%;height:100%}
+.seek-preview span{font-size:11px;display:block;padding-top:4px}
+.chrome-popover{position:fixed;z-index:35;background:var(--glass);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 35px var(--black-20);padding:14px;width:244px;backdrop-filter:blur(24px);font-size:12px}
+.chrome-popover h2{font-size:13px;margin:0 0 12px;font-weight:600}
+.chrome-popover .segmented{margin:10px 0}
+.chrome-popover label{display:block;color:var(--text-secondary);font-size:11px}
+.chrome-popover .popover-value{display:flex;justify-content:space-between;margin-top:12px;gap:12px;align-items:center}
+.chrome-popover .popover-value input[type=number]{width:65px}
+.chrome-popover .info-line span:first-child{color:var(--text-secondary)}
+.folder-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.folder-grid svg{width:100%;height:100px;display:block}
+.folder-grid span{display:block;font-size:12px;padding:8px 9px 0}
+@media(max-width:1150px){
+  .viewer-bottom{left:24px;right:24px}
+  .viewer-playback{gap:7px}
+}
+@media(max-width:900px){
+  .viewer-bottom{left:16px;right:16px}
+  .media-carousel{justify-content:flex-start}
+  .viewer-playback{gap:5px;padding:0 8px}
+  .viewer-playback .skip{display:none}
+}
+@media(max-width:620px){
+  .editor:not(.viewing) .workspace{display:flex}
+  .editor:not(.viewing) .app-header{grid-template-columns:auto 1fr auto}
+  .editor:not(.viewing) .viewer-pill{justify-self:center;padding:4px}
+  .editor:not(.viewing) #media-info,.editor:not(.viewing) .viewer-pill .pill-divider{display:none}
+  .viewer-bottom{bottom:14px;left:12px;right:12px}
+  .viewer-playback .skip,.viewer-playback #viewer-settings{display:none}
+  .media-nav{width:36px;height:36px;padding:7px}
+  .media-nav.previous{left:10px}
+  .media-nav.next{right:10px}
+  .folder-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+  .carousel-item{transition:none!important}
+}
+.control.scrub input.scrub-input{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;-webkit-appearance:none;appearance:none}
+
+/* GIF slots and the HDR menu in the pill. */
+.viewer-playback #viewer-time{min-width:60px;text-align:left}
+.viewer-playback #viewer-loop{color:var(--text-secondary)}
+.viewer-playback #viewer-loop.selected{color:var(--accent);background:var(--accent-soft)}
+.hdr-option{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;min-height:0;padding:6px 8px;text-align:left}
+.hdr-option small{font-size:11px;color:var(--text-secondary)}
+.hdr-option.selected{background:var(--accent-soft);color:var(--text-primary)}
+.hdr-option.selected b{color:var(--accent)}
+
+/* A track's stage: the cover, title and artist where the picture would be (AudioStage.kt). */
+.audio-stage{position:absolute;inset:0 0 150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;container-type:size;pointer-events:none}
+.audio-cover{width:min(300px,46cqh);aspect-ratio:1;border-radius:12px;overflow:hidden;box-shadow:0 24px 48px var(--black-40)}
+.audio-cover svg{display:block;width:100%;height:100%}
+.audio-title{font-size:20px;font-weight:600;color:var(--text-primary);margin-top:-2px}
+.audio-artist{font-size:13px;color:var(--text-secondary);margin-top:-14px}
+
+/* Carousel badges: what a file is, and whether it carries an edit. */
+.media-chip{position:absolute;left:4px;bottom:4px;display:flex;align-items:center;gap:2px;height:16px;padding:0 4px;border-radius:5px;background:var(--black-50);color:var(--white);font-size:9px;font-weight:600;line-height:1}
+.media-chip svg{width:8px;height:8px}
+.media-edited{position:absolute;right:4px;top:4px;width:7px;height:7px;border-radius:50%;background:var(--accent-editor);box-shadow:0 0 0 1.5px var(--black-40)}
+#viewer-original[aria-pressed=true]{color:var(--accent)}
+
+/* Fullscreen and PiP: the video alone on black, the pill top-right as size | PiP, no folder around it. */
+.app-shell:not(.focus-view) .window-part{display:none}
+.focus-view :is(#media-info,.viewer-actions,.hdr-part,.media-nav){display:none!important}
+.focus-view .editor.viewing,.focus-view .editor.viewing :is(.workspace,.work-area){background:var(--black)}
+.focus-view #pip-toggle.selected{color:var(--accent-folders)}
+.focus-view .editor.viewing :is(.viewer-pill,.viewer-playback){transition:opacity .2s ease,transform .2s ease}
+.chrome-idle .editor.viewing .viewer-pill{opacity:0;transform:translateY(-8px);pointer-events:none}
+.chrome-idle .editor.viewing .viewer-playback{opacity:0;transform:translateY(12px);pointer-events:none}
+.chrome-idle .stage{cursor:none}
+/* PiP: the same window, 480 px wide and entered 24 px from the screen's bottom-right corner, over a
+   stand-in for whatever is behind it. It is placed by its left and top, so a resize keeps whichever
+   corner or side is opposite the grabbed one. */
+.pip-desktop,.pip-resize{display:none}
+.app-shell.pip-view{display:block;position:relative}
+.app-shell.pip-view .pip-desktop{display:block;position:absolute;inset:0;overflow:hidden}
+.pip-desktop svg{display:block;width:100%;height:100%;filter:blur(18px) brightness(.55);transform:scale(1.08)}
+.app-shell.pip-view .library-sidebar{display:none}
+.app-shell.pip-view .editor{position:absolute;left:var(--pip-left,0);top:var(--pip-top,0);width:var(--pip-width,480px);height:var(--pip-height,270px);border-radius:10px;overflow:hidden;border:1px solid var(--white-14);box-shadow:0 24px 60px var(--black-60)}
+.app-shell.pip-view .viewer-bottom{left:10px;right:10px;bottom:10px}
+.app-shell.pip-view .viewer-playback{height:40px;border-radius:12px;gap:6px}
+.app-shell.pip-view .viewer-playback :is(.skip,#viewer-subtitles,#viewer-settings){display:none}
+.app-shell.pip-view .editor.viewing .viewer-pill{top:8px;right:8px}
+.app-shell.pip-view .size-part{display:none!important}
+/* Eight resize zones inside the window: 16 px corners, 6 px sides between them. They lie under the
+   pill (the header, z-index 10) and the transport (.viewer-layer, 4), so a control wins where the
+   two overlap. The header's empty trailing box would otherwise take the top strip's pointer. */
+.app-shell.pip-view .pip-resize{display:block;position:absolute;z-index:3}
+.app-shell.pip-view .editor.viewing .header-trailing{visibility:hidden}
+.pip-resize[data-edge*=n]{top:0}.pip-resize[data-edge*=s]{bottom:0}.pip-resize[data-edge*=w]{left:0}.pip-resize[data-edge*=e]{right:0}
+.pip-resize:is([data-edge=nw],[data-edge=ne],[data-edge=se],[data-edge=sw]){width:16px;height:16px}
+.pip-resize:is([data-edge=n],[data-edge=s]){left:16px;right:16px;height:6px;cursor:ns-resize}
+.pip-resize:is([data-edge=e],[data-edge=w]){top:16px;bottom:16px;width:6px;cursor:ew-resize}
+.pip-resize:is([data-edge=nw],[data-edge=se]){cursor:nwse-resize}
+.pip-resize:is([data-edge=ne],[data-edge=sw]){cursor:nesw-resize}
+
+/* Dialogs over the viewer take the viewer's palette; over the editor they keep the dark room's. */
+body:has(.app-shell:not(.editing)) dialog{background:var(--surface-elevated);border-color:var(--border);color:var(--text-primary)}
+body:has(.app-shell:not(.editing)) dialog p{color:var(--text-secondary)}
+body:has(.app-shell:not(.editing)) dialog .primary{background:var(--accent);color:var(--on-accent)}
+body:has(.app-shell:not(.editing)) dialog .primary:hover{background:var(--accent);filter:brightness(1.08)}
+body:has(.app-shell:not(.editing)) dialog .secondary{background:var(--surface-hover)}
+dialog.dialog-narrow{width:min(360px,90vw)}
+/* File information: the meta block, then one card per stream (FileInfoStreamCards). */
+body:has(.app-shell:not(.editing)) .dialog-compact{--dialog-group-bg:var(--surface-hover);--dialog-group-line:var(--border);--dialog-muted:var(--text-secondary)}
+.info-meta{display:flex;flex-direction:column;gap:3px;margin-bottom:10px;font-size:13px;color:var(--dialog-muted);user-select:text;overflow-wrap:anywhere}
+.info-meta b{font-size:14px;font-weight:600;color:var(--text-primary)}
+.info-edited{margin-left:6px;padding:1px 6px;border-radius:5px;background:var(--accent-editor-soft);color:var(--accent-editor-text);font-size:11px;font-weight:600;vertical-align:1px}
+.info-sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(164px,100%),1fr));gap:8px}
+.info-section:first-child{grid-column:1/-1}
+.info-section h3{margin:0 0 6px;font-size:13px;font-weight:600}
+.info-section dl{display:grid;gap:4px;margin:0}
+.info-row{display:flex;justify-content:space-between;gap:8px;font-size:13px;user-select:text}
+.info-row dt{color:var(--dialog-muted)}
+.info-row dd{margin:0;text-align:right;font-weight:500;overflow-wrap:anywhere}
+#rename-input{width:100%}
+.rename-error{margin:8px 0 0;font-size:12px;color:var(--danger)}
+body:has(.app-shell:not(.editing)) #rename-input{background:var(--surface-hover);color:var(--text-primary);box-shadow:inset 0 0 0 1px var(--border)}
+body:has(.app-shell:not(.editing)) #rename-input:focus{outline:1.5px solid var(--accent);outline-offset:0}

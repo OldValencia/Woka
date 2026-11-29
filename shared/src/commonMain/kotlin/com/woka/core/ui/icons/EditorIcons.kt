@@ -40,7 +40,34 @@ abstract class EditorIcons {
     /** Held down, the editor draws the picture as shot (ME-173). */
     val PeekOriginal = Res.drawable.paintbrush_slash
 
+    // The editor's header (RD-201): undo, redo, and the inspector's show/hide (F6).
+    val Undo = Res.drawable.arrow_uturn_backward
+    val Redo = Res.drawable.arrow_uturn_forward
+    val PanelToggle = Res.drawable.sidebar_left
+
+    // Transform's four presses and Crop's shapes, drawn as tiles (RD-203).
+    val RotateLeft = Res.drawable.rotate_left
+    val RotateRight = Res.drawable.rotate_right
+    val FlipHorizontal = Res.drawable.flip_horizontal
+    val FlipVertical = Res.drawable.flip_vertical
+    // A spirit level for Straighten (RD-205): Settings → Editor, and its own tab with Transform off.
+    val Straighten = Res.drawable.level
+    val AspectFree = Res.drawable.aspect_free
+    val AspectSquare = Res.drawable.aspect_square
+    val AspectFourThree = Res.drawable.aspect_4_3
+    val AspectThreeTwo = Res.drawable.aspect_3_2
+    val AspectSixteenNine = Res.drawable.aspect_16_9
+
     // Crop's orientation, as a pair — a tall frame and a wide one (ME-144).
     val Portrait = Res.drawable.rectangle_portrait
     val Landscape = Res.drawable.rectangle
+
+    // The Clip and Sound panels' rows and buttons (RD-302), the prototype's Phosphor glyphs.
+    val Speed = Res.drawable.gauge
+    val Volume = Res.drawable.speaker_high
+    val Mute = Res.drawable.speaker_slash
+    val FadeIn = Res.drawable.fade_in
+    val FadeOut = Res.drawable.fade_out
+    val Delete = Res.drawable.trash
+    val More = Res.drawable.dots_three
 }

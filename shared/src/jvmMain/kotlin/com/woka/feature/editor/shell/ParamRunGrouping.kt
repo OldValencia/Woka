@@ -1,6 +1,7 @@
 package com.woka.feature.editor.shell
 
 import com.woka.feature.editor.core.ActionParam
+import com.woka.feature.editor.core.BoolParam
 import com.woka.feature.editor.core.FloatParam
 import com.woka.feature.editor.core.PadParam
 import com.woka.feature.editor.core.ParamSpec
@@ -15,47 +16,13 @@ import com.woka.feature.editor.core.PreviewChoiceParam
  */
 
 /**
- * Splits a tool's specs into runs of the same *shape*: consecutive actions in one
- * run, consecutive preview strips in another, everything else alone.
+ * Splits a tool's specs into runs of the same *shape*: consecutive actions in one run,
+ * consecutive preview rows in another, levels and pads in a well, everything else alone.
  *
- * An action is a button and buttons sit beside each other; a preview strip is a line
- * of squares and two of them read as one line; a slider is a labelled row and rows
- * stack.
- *
- * **The tool is asked first** (ME-155). A [compact] line it declared is emitted whole at
- * the position of its first spec, and the adjacency rules below are not applied inside it
- * — those rules are about shapes that happen to be alike, and a compact line is about
- * controls the tool has said belong to one bar.
+ * Grouping is by adjacency, never by sorting: a tool's declared order is the order its
+ * inspector reads in (§3.4).
  */
-internal fun groupRuns(
-    specs: List<ParamSpec<*>>,
-    compact: List<List<ParamSpec<*>>> = emptyList()
-): List<List<ParamSpec<*>>> {
-    val leads = compact.associateBy { it.first() }
-    val claimed = compact.flatten().toSet()
-    val out = mutableListOf<List<ParamSpec<*>>>()
-    // Specs the tool left alone are handed to the adjacency rules *together*, or a run of
-    // actions would be split into one button per line by the walk itself.
-    val loose = mutableListOf<ParamSpec<*>>()
-    fun flush() {
-        if (loose.isNotEmpty()) out += adjacentRuns(loose.toList())
-        loose.clear()
-    }
-    specs.forEach { spec ->
-        val line = leads[spec]
-        when {
-            line != null -> {
-                flush()
-                out += line
-            }
-            // Already emitted as part of the line its first spec led.
-            spec in claimed -> Unit
-            else -> loose += spec
-        }
-    }
-    flush()
-    return out
-}
+internal fun groupRuns(specs: List<ParamSpec<*>>): List<List<ParamSpec<*>>> = adjacentRuns(specs)
 
 /** Consecutive specs of the same shape, folded into one run each. */
 private fun adjacentRuns(specs: List<ParamSpec<*>>): List<List<ParamSpec<*>>> {
@@ -77,25 +44,26 @@ private fun adjacentRuns(specs: List<ParamSpec<*>>): List<List<ParamSpec<*>>> {
  */
 private fun joins(head: ParamSpec<*>, next: ParamSpec<*>): Boolean =
     (head is ActionParam && next is ActionParam) ||
-        (head is PreviewChoiceParam<*> && (next is PreviewChoiceParam<*> || next is PadParam)) ||
-        (head is FloatParam && next is FloatParam && head.range == next.range)
+        (head is PreviewChoiceParam<*> && next is PreviewChoiceParam<*>) ||
+        (inWell(head) && (inWell(next) || next is PadParam))
+
+/** A level or a toggle: both are rows of a well (RD-302, Sound's `Mute` beside `Volume`). */
+private fun inWell(spec: ParamSpec<*>): Boolean = spec is FloatParam || spec is BoolParam
+
+/** Which group [spec] heads its rows under — a level's `section`; null for everything else. */
+internal fun sectionOf(spec: ParamSpec<*>): String? = (spec as? FloatParam)?.section
 
 /**
- * Whether a run of like sliders is long enough to become a chooser (ME-161).
- *
- * **Four, and the number is a measurement rather than a taste.** A labelled row is 36 dp
- * and the chooser's own furniture — a strip of chips over a slider, a field and `Reset` —
- * is about three rows' worth, so below four the strip trades a click for nothing. At four
- * it breaks even and from there it stops growing at all, which is the point: fifteen
- * adjustments cost the same 115 dp as six.
- *
- * **Derived from the schema, not declared by the tool**, like every other rule in this
- * file. §3.4's claim is that a tool contributes a schema and gets its layout; a
- * `strips()` hook beside `lines()` would have made Adjust ask for a shape instead. Checked
- * 2026-09-01: Adjust is the only tool this catches — Filter declares two floats, Resize
- * one, and Markup's are claimed by the compact line it declares.
+ * A well run cut where its rows change group (RD-302): Sound's `[Mute, Volume] · Fades [Fade in,
+ * Fade out] · [Even loudness]`, one well each, a named block headed by its name. Only for a run
+ * with at most one named section — more than one is a choice between them, which the segmented
+ * control above one well makes (Adjust's Light, Colour, Detail; ME-164).
  */
-internal fun isStrip(run: List<ParamSpec<*>>): Boolean =
-    run.size >= STRIP_MIN && run.first() is FloatParam
-
-private const val STRIP_MIN = 4
+internal fun wellBlocks(run: List<ParamSpec<*>>): List<Pair<String?, List<ParamSpec<*>>>> {
+    val blocks = mutableListOf<Pair<String?, MutableList<ParamSpec<*>>>>()
+    run.forEach { spec ->
+        val last = blocks.lastOrNull()
+        if (last != null && last.first == sectionOf(spec)) last.second += spec else blocks += sectionOf(spec) to mutableListOf(spec)
+    }
+    return blocks
+}
