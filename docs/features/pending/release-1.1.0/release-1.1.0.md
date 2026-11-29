@@ -2,7 +2,7 @@
 
 ## Scope
 
-The implementation tickets cover saved GIF timing, releasing the viewer's video resources while editing, exporting a short edited video as a GIF, and bringing the revised viewer and Settings prototype to the desktop app. Further candidates stay in the release planning backlog until selected.
+The release tickets cover saved GIF timing, viewer resource release during editing, GIF and audio export, editor lane acceleration, external audio tracks, optional timeline snapping, and the viewer and Settings redesign. Chapter editing has a draft ticket for discussion.
 
 ## Status
 
@@ -11,9 +11,20 @@ The implementation tickets cover saved GIF timing, releasing the viewer's video 
 | [R110-001](tickets/R110-001-save-gif-speed.md) | Save and replay an animated GIF's edited speed | Specified |
 | [R110-002](tickets/R110-002-release-viewer-player-under-editor.md) | Release the viewer's video resources and restore playback on return | Specified, measurement first |
 | [ME-296](tickets/ME-296-render-gif.md) | Export a short edited video as an animated GIF | Specified |
+| [ME-245](tickets/ME-245-export-edited-audio.md) | Export the current video's edited audio in a user-selected format | Draft, format research first |
+| [ME-236](tickets/ME-236-hardware-decode-for-lanes.md) | Reduce editor lane pre-roll with hardware HEVC decoding | Specified, editor benchmark before enabling |
+| [ME-244](tickets/ME-244-external-audio-tracks.md) | Add and mix external audio on tracks below the video | Specified, playback and export parity first |
+| [ME-220](tickets/ME-220-optional-timeline-snapping.md) | Optionally snap the playhead and trim edges to timeline boundaries | Specified, shortcut or checkbox decision at implementation |
 | [R110-003](tickets/R110-003-viewer-settings-and-video-menus.md) | Show file identity and opening-size zoom, reorganize Settings and shorten the video drop-ups | Prototype complete, desktop implementation pending |
+| [R110-004](tickets/R110-004-edit-chapters-as-clips.md) | Import embedded chapters as named clips, edit them and write standard chapters to finished video | Draft, commit workflow open |
 
 Suggested order is R110-001, R110-002, then ME-296. The GIF tickets share an encoder and can be verified in either order.
+
+## Remaining planning
+
+| Item | Next decision |
+|---|---|
+| [F5](../video-editor/review-1.0.7.md#f5--the-test-jvm-dies-in-native-ffmpeg-inside-a-renders-decode--open-intermittent) | Recheck the intermittent Windows render crash on the current build before adding export routes. |
 
 ## Decisions
 
@@ -24,3 +35,4 @@ Suggested order is R110-001, R110-002, then ME-296. The GIF tickets share an enc
 | 2026-11-29 | Use the current copy dialog as the entry point for ME-296 | RD-401 moved secondary exports out of the old `Done ▾` menu |
 | 2026-11-29 | Group window options under Viewer and playback options under Playback | The prototype keeps opening size and filmstrip separate from viewing progress and stream preferences |
 | 2026-11-29 | Snap the zoom track to the file kind's opening preset | Each kind already has a Fit/Fill default, and Actual remains a selectable preset |
+| 2026-11-29 | Use the existing source-audio row as the first audio track and retire the standalone ME-242 detach action | Audio editing belongs on the audio rows, and adding tracks can start from ME-241 |

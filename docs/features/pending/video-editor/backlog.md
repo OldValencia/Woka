@@ -85,10 +85,7 @@ change file; the ±5 s and ‹ › buttons name their keys in a tooltip.
 — the selected clip is the scope; the `All Clips` / `This Clip` switch goes for a film.
 
 ### ME-220 — Snapping
-The play head, and a dragged clip or sound edge, snap within a few pixels to: clip joins, the ends of
-the whole timeline, a markup shape's span, and a sound entry's edges. A snap draws a one-pixel accent
-line so it is visible rather than merely felt. Held modifier suppresses it.
-*Depends on ME-214, ME-242.*
+[ME-220 release ticket](../release-1.1.0/tickets/ME-220-optional-timeline-snapping.md) — optional snapping for the playhead and trim edges. Choose a shortcut or checkbox at implementation. ME-244 provides editable external audio edges.
 
 ---
 
@@ -129,15 +126,7 @@ that waits on a lane already part way there, never longer than a seek. Idle lane
 3 s instead of 10.
 
 ### ME-236 — Hardware decoding for the lanes
-**Probe done 2026-11-10; not implemented.** Native HEVC + CUDA preserves pixels and HDR/DV metadata
-and reduces the worst measured pre-roll under playback from 3467 to 460 ms on RTX 5080. D3D11VA
-on the integrated AMD is much less useful; `hevc_cuvid` loses frame side data. Full evidence and
-limits: [`playback/playback.md` — Measured ME-236](playback/playback.md#measured--me-236-2026-11-10).
-The only thing measured to move the pre-roll bound. Needs a hardware device context JavaCV does
-not set up for a grabber, and a way past the D3D11VA scaling bugs that made the player decode in
-software (`openVideoGrabber`). Probe first: GPU HEVC pre-roll time and memory on S02E01, and
-whether frames come back whole.
-*Depends on ME-232.*
+[ME-236 release ticket](../release-1.1.0/tickets/ME-236-hardware-decode-for-lanes.md) — integrate and benchmark CUDA on the editor's lane pool. The [November 10 probe](playback/playback.md#measured--me-236-2026-11-10) measured the pre-roll improvement and trade-offs on the RTX 5080.
 
 ### ME-234 — folded, id retained
 Speed half into ME-216, freeze half into ME-217, the rest — pace and holds owned by the engine — into
@@ -159,28 +148,16 @@ before the row itself.
 *Depends on ME-206.*
 
 ### ME-242 — Detach audio
-The clip's sound stops following its picture and becomes an entry on a second row, trimmable and
-draggable on its own. The row exists only while it holds something. The clip's volume op has to
-travel with the sound, and that rule has to be written down.
-*Depends on ME-240, ME-241.*
+**Superseded as a standalone action.** ME-241 already shows source audio on its own row. Independent source-audio edits such as splitting and speed changes belong on that row. Scope those edits directly when ready. ME-244 uses the existing row and adds rows for external audio.
 
 ### ME-243 — folded into ME-244 2026-11-05, id retained
 The author merged the two: adding a file and laying tracks over the film are one feature.
 
 ### ME-244 — Insert external audio tracks
-Re-scoped by the author 2026-11-05, with ME-243 folded in: **one or several outside audio files
-laid over the film**. Each comes in through an AWT `FileDialog` via `jvmMain`, is stored by a path
-relative to the video's folder when they share one, and becomes an entry on a sound row —
-trimmable and movable — mixed with the film's own sound at a gain each before the one sound line.
-A file that has moved shows an honest **missing audio** state: the first thing in the editor that
-can break because of something outside the file. It lands in the code ME-232 and ME-233 changed —
-the spliced sound — so it is written after them.
-*Depends on ME-233, ME-242.*
+[ME-244 release ticket](../release-1.1.0/tickets/ME-244-external-audio-tracks.md) — add one or more external audio tracks, edit their placement, trim and gain, and apply the same mix in playback and export. Builds on ME-233 and ME-241.
 
 ### ME-245 — Extract the audio to a file
-An `Output` tool: the edited audio as `m4a`, stream-copied when the codec fits the container and
-encoded when it does not. It respects the cuts, because everything does.
-*Depends on ME-240.*
+[ME-245 release ticket](../release-1.1.0/tickets/ME-245-export-edited-audio.md) — export the edited audio from `Create a copy…` → `Audio only…`. Research the initial format choices and default.
 
 ### ME-246 — Loudness in one switch — done 2026-11-10, checked by the author
 **Changed from the block below:** the render applies the **same stored gain** the preview does, not
