@@ -14,6 +14,7 @@ Umbrella: [`../video-editor.md`](../video-editor.md) §3.5 and §4.5. Ticket ids
 |---|---|---|
 | ME-290 | Probe: can JavaCV copy packets? | **done 2026-11-01** — yes, in process; `libopenh264` for encoding. Measured at the end of this file; probe `jvmTest/probe/PacketCopyProbe.kt` |
 | [ME-291](tickets/ME-291-render-video.md) | Render video… — folds in ME-292, ME-293's progress and cancel, and VF-104 | **done 2026-11-01**, build and tests green; **not yet looked at on screen** |
+| [ME-296](../../release-1.1.0/tickets/ME-296-render-gif.md) | Render GIF… | Specified for 1.1.0 |
 
 Every other block is in [the shared backlog](../backlog.md) §290.
 
@@ -53,11 +54,10 @@ Author's decision, 2026-09-03. One click, then a progress bar. Concretely:
 
 ### 3.1a A GIF is a third entry, and deliberately the quieter one
 
-Accepted 2026-09-03 with a condition attached: *only for short videos, and as an extra option rather
-than the main one.* So `Done ▾` grows a third entry, `Render GIF…`, which
+Accepted 2026-09-03 for short videos as a secondary export. In the current editor,
+[`Render GIF…`](../../release-1.1.0/tickets/ME-296-render-gif.md) appears in `Create a copy…` and
 
-- **appears only when the result is short** — 30 s is the starting threshold and it is a number to
-  set when ME-296 is promoted, not one to guess here;
+- **appears only when the result is short** — ME-296 starts at 30 s of edited result;
 - **says what it costs.** A GIF has no sound, is limited to 256 colours per frame, and for the same
   clip is usually *larger* than a muted `mp4` that also looks better. The honest framing of the
   choice is "a GIF, or just a video with no sound", and the menu should put it that way rather than

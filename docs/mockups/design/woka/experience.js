@@ -58,7 +58,7 @@ function setViewer(viewing,animate=true){
   closeChromePopover();gifSpeed=1;
   hideTooltip();playing=false;const picture=$('#picture');
   picture.getAnimations().forEach(animation=>animation.cancel());
-  state.zoom=1;pan={x:0,y:0};updatePicture();const before=picture.getBoundingClientRect();
+  state.zoom=1;editorZoomPreset='Fit';pan={x:0,y:0};updatePicture();const before=picture.getBoundingClientRect();
   const panels=[$('.inspector'),...state.mode==='video'?[$('#timeline')]:[]];
   const ghosts=[];
   if(viewing&&animate&&!reducedMotion())panels.forEach(panel=>{
@@ -71,7 +71,6 @@ function setViewer(viewing,animate=true){
   });
   viewerMode=viewing;$('#editor').classList.toggle('viewing',viewing);$('#editor').classList.remove('focus');
   $('.header-actions').hidden=viewing;$('.viewer-actions').hidden=!viewing;
-  $('#viewer-status').textContent=history.length?'Edited in this preview':'Viewer';
   compareOriginal=false;updatePicture();applyComparison();
   syncWokaChrome();syncIndicators();
   const after=picture.getBoundingClientRect();

@@ -138,6 +138,12 @@
   --on-scrim-border:rgba(255,255,255,0.08);
   --on-scrim-hover:rgba(255,255,255,0.08);
   --on-scrim-selected:rgba(255,255,255,0.14);
+  --subtitle-yellow:#fff04d;
+  --subtitle-cyan:#4dd2ff;
+  --subtitle-green:#6ee86e;
+  --subtitle-pink:#ff7ab2;
+  --subtitle-red:#ff5a4d;
+  --volume-boost-max:#ff3b30;
   --black:#000;
   --white:#fff;
   --black-6p7:#0001;
@@ -151,6 +157,7 @@
   --black-46p7:#0007;
   --black-53p3:#0008;
   --black-60:#0009;
+  --black-88:rgba(0,0,0,.88);
   --black-35:rgba(0,0,0,.35);
   --black-6:rgba(0,0,0,.06);
   --black-22:rgba(0,0,0,.22);

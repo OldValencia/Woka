@@ -28,9 +28,9 @@
   <main class="editor" id="editor">
     <div class="pip-resize" data-edge="nw" role="separator" aria-label="Resize; hold Alt to change the proportions"></div><div class="pip-resize" data-edge="n" role="separator" aria-label="Resize; hold Alt to change the proportions"></div><div class="pip-resize" data-edge="ne" role="separator" aria-label="Resize; hold Alt to change the proportions"></div><div class="pip-resize" data-edge="e" role="separator" aria-label="Resize; hold Alt to change the proportions"></div><div class="pip-resize" data-edge="se" role="separator" aria-label="Resize; hold Alt to change the proportions"></div><div class="pip-resize" data-edge="s" role="separator" aria-label="Resize; hold Alt to change the proportions"></div><div class="pip-resize" data-edge="sw" role="separator" aria-label="Resize; hold Alt to change the proportions"></div><div class="pip-resize" data-edge="w" role="separator" aria-label="Resize; hold Alt to change the proportions"></div>
     <header class="app-header">
-      <div class="header-leading"><button id="show-library" class="icon-button" aria-label="Show sidebar"></button><button id="folder-back" class="icon-button" aria-label="Back to folder"></button><button id="back-viewer" class="quiet" data-tip="Return to the viewer. You can keep or discard any new changes.">Cancel</button><span class="edit-history"><button id="undo" class="icon-button" aria-label="Undo (Ctrl+Z)" disabled></button><button id="redo" class="icon-button" aria-label="Redo (Ctrl+Shift+Z)" disabled></button></span></div>
+      <div class="header-leading"><button id="show-library" class="icon-button" aria-label="Show sidebar"></button><button id="folder-back" class="icon-button" aria-label="Back to folder"></button><span id="viewer-filename" class="viewer-filename"><span id="viewer-name"></span><span id="viewer-extension"></span></span><button id="back-viewer" class="quiet" data-tip="Return to the viewer. You can keep or discard any new changes.">Cancel</button><span class="edit-history"><button id="undo" class="icon-button" aria-label="Undo (Ctrl+Z)" disabled></button><button id="redo" class="icon-button" aria-label="Redo (Ctrl+Shift+Z)" disabled></button></span></div>
       <div class="viewer-pill" aria-label="Viewing controls">
-        <button id="pill-minus" class="icon-button size-part" aria-label="Zoom out">−</button><button id="size-menu" class="size-label size-part" aria-haspopup="dialog" aria-expanded="false">Fit · <span id="size-percent">42%</span><span class="down-chevron">⌄</span></button><button id="pill-plus" class="icon-button size-part" aria-label="Zoom in">+</button>
+        <button id="pill-minus" class="icon-button size-part" aria-label="Zoom out">−</button><button id="size-menu" class="size-label size-part" aria-haspopup="dialog" aria-expanded="false"><span id="size-percent"></span><span class="down-chevron">⌄</span></button><button id="pill-plus" class="icon-button size-part" aria-label="Zoom in">+</button>
         <span class="pill-divider hdr-part" hidden></span><button id="hdr-mode" class="size-label hdr-part" aria-haspopup="dialog" aria-expanded="false" data-tip="How the picture's colour is read" hidden>Auto<span class="down-chevron">⌄</span></button>
         <span class="pill-divider size-part"></span><button id="pip-toggle" class="icon-button window-part" aria-pressed="false"></button><button id="media-info" class="icon-button" aria-label="File information"></button>
         <div class="viewer-actions" hidden><button id="viewer-original" class="pill-edit" aria-pressed="false" data-tip="Show the original. Click again to return, or press and hold. Shortcut: hold \" hidden></button><button id="toggle-carousel" class="icon-button" aria-label="Hide filmstrip" aria-pressed="true"></button><span class="pill-divider edit-part"></span><button id="enter-editor" class="pill-edit edit-part" data-tip="Open the editor. The picture stays in view while panels change around it.">Edit</button></div>
@@ -54,7 +54,6 @@
           <div class="viewer-bottom" id="viewer-bottom">
             <div class="viewer-playback" id="viewer-playback" hidden></div>
             <div class="carousel-well" id="carousel-well"><div id="media-carousel" class="media-carousel" role="list" aria-label="Files in the current folder"></div></div>
-            <div class="viewer-caption"><span id="viewer-status">Seaside.jpg</span><span id="viewer-index">1 of 7</span></div>
           </div>
         </div>
         <div id="frame-column" class="frame-column" role="list" aria-label="Frames in this file" hidden></div>
@@ -97,6 +96,7 @@
   <script src="woka/timeline.js"></script>
   <script src="woka/experience.js"></script>
   <script src="woka/woka.js"></script>
+  <script src="woka/zoom.js"></script>
   <script src="woka/refine.js"></script>
   <script src="woka/instruments.js"></script>
   <script src="woka/frames.js"></script>
@@ -106,6 +106,8 @@
   <script src="woka/library.js"></script>
   <script src="woka/library-actions.js"></script>
   <script src="woka/settings.js"></script>
+  <script src="woka/player-subtitles.js"></script>
+  <script src="woka/player-menus.js"></script>
   <script src="woka/transport.js"></script>
   <script src="woka/app.js"></script>
   <script src="woka/sections.js"></script>

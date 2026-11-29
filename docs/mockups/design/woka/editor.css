@@ -151,9 +151,6 @@ dialog[open]::backdrop{animation:hint-in 150ms ease}
 .timeline input[type=range]{accent-color:var(--accent)}
 .editor.viewing .stage{padding:0;overflow:hidden}
 .editor.viewing .picture{max-width:100%;height:100%;box-shadow:none}
-.viewer-caption{display:flex;justify-content:center;align-items:center;gap:12px;font-size:11px;color:var(--text-primary);text-shadow:0 1px 4px var(--background)}
-.viewer-caption #viewer-index{color:var(--text-secondary)}
-.viewer-caption span{padding:2px 7px;border-radius:5px;background:var(--glass)}
 .skip small{font-size:9px;position:absolute;top:10px;left:12px}
 .media-range::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(to right,var(--accent) 0 var(--range-fill,25%),var(--text-secondary) var(--range-fill,25%) 100%)}
 .media-range::-moz-range-track{background:var(--text-secondary);height:3px}
@@ -165,7 +162,7 @@ dialog[open]::backdrop{animation:hint-in 150ms ease}
 .focus-view .editor.viewing .viewer-pill{position:absolute;right:16px;top:10px}
 .focus-view .editor.viewing .window-buttons,.focus-view .editor.viewing .header-leading{visibility:hidden}
 .focus-view .editor.viewing .app-header{height:0}
-.focus-view .editor.viewing .carousel-well,.focus-view .editor.viewing .viewer-caption{display:none}
+.focus-view .editor.viewing .carousel-well{display:none}
 .folder-grid button{white-space:normal;padding:0 0 8px;overflow:hidden;text-align:left;background:var(--surface-raised)}
 @media(min-width:1550px){
   .panel{padding:22px}
@@ -187,7 +184,6 @@ dialog[open]::backdrop{animation:hint-in 150ms ease}
   .header-actions #output:after{content:'↗';font-size:17px}
   .header-actions #undo,.header-actions #redo{display:none}
   .viewer-pill .icon-button{width:24px}
-  .viewer-caption{font-size:10px}
   .tools{grid-template-columns:repeat(6,1fr)}
   .inspector{height:590px}
 }
@@ -325,7 +321,7 @@ button.crumb:hover{color:var(--e-text);background:var(--e-hover-strong)}
 .inspector .scope{flex-wrap:wrap}
 /* A GIF in the editor: the viewer's transport on the room's panel, under the picture; the strip stops above it */
 .editor.gif-media:not(.viewing) .viewer-layer{display:block}
-.editor.gif-media:not(.viewing) :is(.media-nav,.carousel-well,.viewer-caption){display:none}
+.editor.gif-media:not(.viewing) :is(.media-nav,.carousel-well){display:none}
 .app-shell.editing .editor.gif-media .stage{padding-bottom:94px}
 .app-shell.editing .viewer-playback{background:var(--e-panel);border:1px solid var(--e-line);backdrop-filter:none;box-shadow:none}
 .app-shell.editing .editor.gif-media .frame-column{max-height:calc(100% - 100px)}

@@ -328,13 +328,6 @@ tweak on one clip out of five leaves the other four bit-identical. It needs a pr
 splicing a copied and an encoded segment means a parameter-set change some players refuse.
 *Depends on ME-292.*
 
-### ME-296 — Render GIF
-A third entry in `Done ▾`, and **secondary to the video one on purpose**: it appears only when the
-result is short — 30 s is the starting threshold, to be set when this is promoted — and it says what
-it costs, because a muted `mp4` of the same clip is smaller and looks better. ffmpeg's
-palettegen/paletteuse over the same document, so it is a render *target* and not a second mechanism.
-*Depends on ME-292.*
-
 ### F5 — the render's intermittent native crash (from the 1.0.7 review)
 `avcodec_send_packet` jumps through a null pointer in `avutil-60.dll` during a cut render, about
 320 tests into a full `:shared:jvmTest` and not every run (2026-11-10, twice in ~8; 2026-11-21,
