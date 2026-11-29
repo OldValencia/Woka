@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import com.woka.core.ui.icons.Icons
 import com.woka.feature.viewer.shell.slider.MediaSlider
 import com.woka.feature.viewer.shell.slider.SliderPreview
@@ -29,7 +30,9 @@ fun MediaViewerTimeSlider(
     modifier: Modifier = Modifier,
     // True while the pointer is on the bar, hovering or dragging. The chrome uses it
     // to stay put: a pointer parked on the seek bar is the UI being read, not idle.
-    onHoverChange: (Boolean) -> Unit = {}
+    onHoverChange: (Boolean) -> Unit = {},
+    // False in PiP's compact bar (RD-601): the arrow keys still skip.
+    showSkip: Boolean = true
 ) {
     // The result's time when `Done` cut the film (ME-285) — see `ResultClock`.
     val sourceMs = durationMs
@@ -58,13 +61,14 @@ fun MediaViewerTimeSlider(
         // scrubbing the label holds and the tooltip shows where the release lands.
         TimeLabel(withHours = withHours, position = shown, modifier = Modifier.widthIn(min = TransportTokens.timeMinWidth))
 
-        if (shownMs >= 6000L) {
+        if (showSkip && shownMs >= 6000L) {
             SkipButton(
                 icon = Icons.Static.SkipBackward5,
                 contentDescription = "Skip back 5s",
                 shortcut = "←",
                 enabled = videoState != null,
-                onClick = { videoState?.skipBy(-5000) }
+                onClick = { videoState?.skipBy(-5000) },
+                modifier = Modifier.testTag("viewer-skip-back")
             )
         }
 
@@ -111,16 +115,17 @@ fun MediaViewerTimeSlider(
                 if (clock == null) chapterSegments(chapters, sourceMs) else chapterSegmentsOnResult(chapters, clock.ranges)
             },
             style = defaultMediaSliderStyle(),
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).testTag("viewer-seek")
         )
 
-        if (shownMs >= 6000L) {
+        if (showSkip && shownMs >= 6000L) {
             SkipButton(
                 icon = Icons.Static.SkipForward5,
                 contentDescription = "Skip forward 5s",
                 shortcut = "→",
                 enabled = videoState != null,
-                onClick = { videoState?.skipBy(5000) }
+                onClick = { videoState?.skipBy(5000) },
+                modifier = Modifier.testTag("viewer-skip-forward")
             )
         }
 

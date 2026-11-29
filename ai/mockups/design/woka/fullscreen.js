@@ -7,7 +7,7 @@ Object.assign(icons,{
   pip:'<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor" stroke="none"/>',
   collapse:'<path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>'
 });
-const CHROME_IDLE_MS=2500,PIP_WIDTH=480,PIP_MIN_WIDTH=320,PIP_MIN_HEIGHT=180;
+const CHROME_IDLE_MS=2500,PIP_WIDTH=480,PIP_MIN_WIDTH=434,PIP_MIN_HEIGHT=244;
 let windowMode='window',chromeTimer=null;
 function setWindowMode(mode){
   if(mode!=='window'&&!currentMedia().video)mode='window';
@@ -41,7 +41,7 @@ function placePip(box){
 }
 /* One resize per the RD-601 table (PipResize.resizedBounds): the grabbed corner moves both sides, a
    side moves its axis; locked, the other axis follows the ratio, down for a side's height and right
-   for a side's width. The opposite corner or side stays. Only the minimum is enforced, 320 × 180 at
+   for a side's width. The opposite corner or side stays. Only the minimum is enforced, 434 × 244 at
    any ratio, so the compact transport always fits; the window may grow onto another screen. A null
    ratio is free (Alt). */
 function resizedPip(start,edge,dx,dy,ratio){

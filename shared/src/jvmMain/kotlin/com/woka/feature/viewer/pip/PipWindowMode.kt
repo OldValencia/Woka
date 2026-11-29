@@ -18,6 +18,7 @@ import java.awt.Rectangle
 import java.awt.Toolkit
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
+import kotlin.math.roundToInt
 
 /** Width the shrink button gives the PiP window; the height follows the media. */
 private const val PIP_WIDTH_DP = 480
@@ -49,9 +50,10 @@ class PipWindowMode(val isPip: Boolean, val toggle: () -> Unit)
  * [PipWindowMode] for the fullscreen/PiP window.
  *
  * `isPip` follows the **frame**, through its own resize listener, rather than
- * [state]: dragging the edge of a maximised window un-maximises it without Compose
- * noticing, so `state.placement` goes stale and everything derived from it is
- * wrong until something else happens to change it.
+ * [state]: the OS shortcuts resize the frame without Compose noticing, so
+ * `state.placement` would go stale. The frame's edge is no longer a route into PiP —
+ * the window is not resizable by Windows since RD-601, and PiP's own handles resize
+ * a window that is already PiP.
  */
 @Composable
 fun rememberPipWindowMode(
@@ -61,8 +63,8 @@ fun rememberPipWindowMode(
 ): PipWindowMode {
     var isPip by remember(window) { mutableStateOf(isPipSized(window)) }
     DisposableEffect(window) {
-        // Covers every route into the other mode — the edge drag, the button, the
-        // OS shortcuts — because all of them resize the frame.
+        // Covers every route into the other mode — the button and the OS
+        // shortcuts — because both resize the frame.
         val listener = object : ComponentAdapter() {
             override fun componentResized(e: ComponentEvent) {
                 isPip = isPipSized(window)
@@ -97,13 +99,8 @@ private fun workArea(window: Frame): Rectangle {
 private fun pipBounds(window: Frame, nativeSize: IntSize): Rectangle {
     val area = workArea(window)
     val scale = scaleOf(window)
-    val ratio = if (nativeSize.width > 0 && nativeSize.height > 0) {
-        nativeSize.height.toFloat() / nativeSize.width
-    } else {
-        9f / 16f
-    }
     val width = (PIP_WIDTH_DP * scale).toInt()
-    val height = (width * ratio).toInt()
+    val height = (width / pipAspect(nativeSize)).roundToInt()
     val margin = (PIP_MARGIN_DP * scale).toInt()
     return Rectangle(
         area.x + area.width - width - margin,
@@ -127,14 +124,20 @@ private fun pipBounds(window: Frame, nativeSize: IntSize): Rectangle {
  * on the window manager agreeing about a flag it may already believe is set.
  */
 private fun applyBounds(window: Frame, state: WindowState, bounds: Rectangle) {
-    val scale = scaleOf(window)
     window.extendedState = Frame.NORMAL
     window.setBounds(bounds.x, bounds.y, bounds.width, bounds.height)
+    syncState(window, state)
+}
+
+/** Writes the frame's current bounds into [state] — after [applyBounds], and after a PiP handle lets go. */
+internal fun syncState(window: Frame, state: WindowState) {
+    val bounds = window.bounds
+    val scale = scaleOf(window)
     state.placement = WindowPlacement.Floating
     state.position = WindowPosition((bounds.x / scale).dp, (bounds.y / scale).dp)
     state.size = DpSize((bounds.width / scale).dp, (bounds.height / scale).dp)
 }
 
 /** Device pixels per dp — screen bounds are the former, window placement the latter. */
-private fun scaleOf(window: Frame): Float =
+internal fun scaleOf(window: Frame): Float =
     window.graphicsConfiguration.defaultTransform.scaleX.toFloat().coerceAtLeast(1f)

@@ -42,11 +42,15 @@ fun VolumeVerticalOverlay(
     soundBoost: Boolean = false,
     onSoundBoostChange: (Boolean) -> Unit = {},
     onVolumeChange: (Float) -> Unit,
-    onHover: (Boolean) -> Unit
+    onHover: (Boolean) -> Unit,
+    /** `PopoverAnchor.CompactVolume` and `compactPopoverScale` over PiP's bar (RD-601). */
+    endPadding: Dp = PopoverAnchor.Volume,
+    scale: Float = 1f
 ) {
     ToolbarPopover(
         isVisible = isVisible,
-        endPadding = PopoverAnchor.Volume,
+        endPadding = endPadding,
+        scale = scale,
         bottomPadding = bottomPadding,
         alignment = alignment,
         onHover = onHover,

@@ -15,6 +15,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.woka.core.ui.icons.Icons
 import com.woka.core.ui.theme.Theme
@@ -40,7 +41,7 @@ fun SubtitleControl(
     val external = videoState.tracks.externalSubtitles
     val selection = videoState.tracks.subtitleSelection
 
-    Box(modifier = modifier) {
+    Box(modifier = modifier.testTag("viewer-subtitles")) {
         val isOff = selection == SubtitleSelection.Off
         val icon = if (isOff) Icons.Static.SubtitlesOff else Icons.Static.Subtitles
         val tint = if (isOff) Theme.colors.textPrimary.copy(alpha = 0.5f) else Theme.colors.textPrimary

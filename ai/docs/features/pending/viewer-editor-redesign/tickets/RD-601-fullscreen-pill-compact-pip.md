@@ -38,6 +38,9 @@ to a square leaves two black bands it did not ask for.
   transport needs about 290 px of window width (measured in the prototype), so a shorter-side-180
   rule would clip it at 180 × 180 with Alt or 180 × 320 for a portrait film. Locked, the minimum is
   the smallest size at the film's ratio that covers 320 × 180 (9:16 → 320 × 569).
+  **Raised to 434 × 244 after the author's check (2026-11-29)**: at 320 × 180 the seek bar's
+  frame preview — title and time — covered the bar's own time labels, and the chapter sections
+  no longer read. 434 × 244 is the author's pick on a 100 % display; locked 9:16 → 434 × 772.
 
 ## Taken from the prototype as drawn (not asked)
 
@@ -48,7 +51,8 @@ to a square leaves two black bands it did not ask for.
 - **Compact transport** (`.pip-view .viewer-playback`): 40 dp high, radius 12, gap 6, 10 dp from
   the window's sides and bottom. It drops ±5 s, subtitles and settings. Play, time, seek, length,
   volume and the exit button stay.
-- **Minimum PiP** (`PIP_MIN_WIDTH`, `PIP_MIN_HEIGHT`): 320 × 180 dp, see the decisions above.
+- **Minimum PiP** (`PIP_MIN_WIDTH`, `PIP_MIN_HEIGHT`): 434 × 244 dp (320 × 180 until the
+  author's check), see the decisions above.
 
 ## Resizing, specified
 
@@ -154,3 +158,34 @@ file is measured with `wc -l` before it is touched.
   - the pill's button still goes both ways.
 - The anti-FQN grep is clean on every edited `.kt`. No `.kt` is over 150 lines.
 - `./gradlew.bat :shared:build` is green.
+
+## As built (2026-11-29)
+
+Steps 2–7 in code. Where the build left the steps, and why:
+- **`PipResizeHandles(window, state, ratio)`**: the step's signature had no `WindowState`, and a
+  handle's release has to call `syncState(window, state)`. `syncState` reads `window.bounds`
+  rather than taking a rectangle, so it serves both `applyBounds` and a release.
+- **The ratio is `pipAspect(nativeSize)`** (width / height, 16:9 when unknown), in `PipResize.kt`,
+  and `pipBounds` reads it too, so entering PiP and resizing it cannot disagree. `pipBounds`'
+  height is now `roundToInt()` rather than `toInt()`: a float division by the aspect can land
+  just under a whole number, and truncating would take a pixel off.
+- **The minimum is converted with `scaleOf(window)`** (made `internal`), the factor `pipBounds`
+  uses for `PIP_WIDTH_DP`. On the author's 100 % display (96 DPI, read 2026-11-29) it is 1, so the
+  by-hand check does not exercise a HiDPI screen.
+- **`MediaViewerFullscreenBody` is a `FrameWindowScope` extension** and takes the hover and
+  chrome-visibility state with it — nothing left in the window read either, and passing them in
+  would have given it nine parameters.
+- **One tag over step 7: `viewer-seek`** on the time slider's `MediaSlider`, for
+  `CompactTransportUiTest`'s "has seek". Volume is found by its existing content description.
+- `CompactTransportUiTest` plays `textsubs.mkv`: the only corpus film with subtitles that runs past
+  the 6 s below which the skip buttons never show.
+
+After the author's check (2026-11-29), over the steps:
+- **The volume popover over the compact bar.** It sat where the full bar's speaker is
+  (`PopoverAnchor.Volume`, 32 dp inset and settings to its right) and drew at full size, so in
+  a 480 × 270 window it reached the top over a seek bar a fraction of its height. In PiP it is
+  now anchored by `PopoverAnchor.CompactVolume` (32 dp) and `COMPACT_POPOVER_BOTTOM` (58 dp:
+  the bar's top and 8 dp), and `compactPopoverScale` shrinks it toward the speaker: full size
+  from a 480 dp-high window, 0.65 at 180 dp. Test: `unit/CompactPopoverScaleTest`.
+- **`PipCornerFlash` only in PiP**: the corners show what to grab, so they flash on each entry
+  into PiP and no longer on opening fullscreen (the author's call).

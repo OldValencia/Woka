@@ -44,11 +44,12 @@ internal fun SkipButton(
     /** The key that does the same — `←` — shown on hover, since nothing else says it. */
     shortcut: String,
     enabled: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     ViewerTooltip("$contentDescription   ·   $shortcut") {
         Box(
-            modifier = Modifier
+            modifier = modifier
                 .clip(RoundedCornerShape(6.dp))
                 .pointerHoverIcon(PointerIcon.Hand)
                 .clickable(enabled = enabled, onClick = onClick),

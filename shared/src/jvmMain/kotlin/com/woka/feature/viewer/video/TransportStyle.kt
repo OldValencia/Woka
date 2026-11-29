@@ -29,6 +29,11 @@ object TransportTokens {
     val timeMinWidth = 60.dp
     /** `box-shadow: 0 2px 18px` at 6.7 %. */
     val shadow = 9.dp
+    /** `.pip-view .viewer-playback` (RD-601): lower, tighter, 10 dp off the window's sides and bottom. */
+    val compactHeight = 40.dp
+    val compactRadius = 12.dp
+    val compactGap = 6.dp
+    val compactInset = 10.dp
 }
 
 /**
@@ -72,9 +77,9 @@ fun roomTransport(): TransportColors = TransportColors(
     slider = defaultMediaSliderStyle().copy(activeColor = Theme.room.accent, thumbColor = Theme.room.accent)
 )
 
-/** The bar's own box: height, shape, fill, and a shadow or an outline. */
-fun Modifier.transportBar(colors: TransportColors): Modifier {
-    val shape = RoundedCornerShape(TransportTokens.barRadius)
+/** The bar's own box: height, shape, fill, and a shadow or an outline; [compact] in PiP. */
+fun Modifier.transportBar(colors: TransportColors, compact: Boolean = false): Modifier {
+    val shape = RoundedCornerShape(if (compact) TransportTokens.compactRadius else TransportTokens.barRadius)
     val outlined = colors.border?.let { Modifier.border(1.dp, it, shape) } ?: Modifier.shadow(
         TransportTokens.shadow,
         shape,
@@ -82,7 +87,7 @@ fun Modifier.transportBar(colors: TransportColors): Modifier {
         spotColor = Color.Black.copy(alpha = 0.067f)
     )
     return this
-        .height(TransportTokens.barHeight)
+        .height(if (compact) TransportTokens.compactHeight else TransportTokens.barHeight)
         .then(outlined)
         .clip(shape)
         .background(colors.bar)

@@ -26,7 +26,7 @@ the tree as it is (`tickets.md` §1). The prototype itself is finished —
 | [RD-401 — Ways out](tickets/RD-401-ways-out.md) | **done** 2026-11-27 |
 | [RD-501 — One transport and the GIF](tickets/RD-501-one-transport-gif.md) | **done** 2026-11-27 |
 | [RD-502 — Carousel badges and Original](tickets/RD-502-carousel-badges-original.md) | **done** 2026-11-28 |
-| [RD-601 — Fullscreen pill and the compact PiP](tickets/RD-601-fullscreen-pill-compact-pip.md) | written 2026-11-28 |
+| [RD-601 — Fullscreen pill and the compact PiP](tickets/RD-601-fullscreen-pill-compact-pip.md) | **done** 2026-11-29 |
 | RD-701…RD-802 | [backlog](tickets/backlog.md) |
 
 ## The spec, scene by scene

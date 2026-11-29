@@ -13,6 +13,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,32 +45,24 @@ fun InfoButton(isInfoOpen: Boolean, onInfo: () -> Unit) {
 @Composable
 fun ToggleCarouselButton(
     carouselMode: CarouselVisibility,
-    onToggleCarousel: () -> Unit,
-    isFullscreen: Boolean = false
+    onToggleCarousel: () -> Unit
 ) {
-    ViewerTooltip(if (isFullscreen) "Dock auto-hides in fullscreen mode" else "Toggle Carousel") {
+    ViewerTooltip("Toggle Carousel") {
         Box(
             modifier = Modifier
                 .size(24.dp)
                 .clip(CircleShape)
-                .then(
-                    if (isFullscreen) Modifier
-                    else Modifier
-                        .pointerHoverIcon(PointerIcon.Hand)
-                        .clickable { onToggleCarousel() }
-                ),
+                .pointerHoverIcon(PointerIcon.Hand)
+                .clickable { onToggleCarousel() },
             contentAlignment = Alignment.Center
         ) {
-            val tint = if (isFullscreen) {
-                Theme.colors.textSecondary
-            } else when (carouselMode) {
+            val tint = when (carouselMode) {
                 CarouselVisibility.ALWAYS_ON -> Theme.colors.accentFolders
                 else -> Theme.colors.textPrimary
             }
             Image(
                 painter = painterResource(
-                    if (isFullscreen) Icons.Static.EyeSlash
-                    else when (carouselMode) {
+                    when (carouselMode) {
                         CarouselVisibility.HIDDEN -> Icons.Static.EyeSlash
                         else -> Icons.Static.Eye
                     }
@@ -95,7 +88,8 @@ fun PipWindowButton(isPipWindow: Boolean, onToggle: () -> Unit) {
     ViewerTooltip(label) {
         Box(
             modifier = Modifier.size(24.dp).clip(CircleShape).pointerHoverIcon(PointerIcon.Hand)
-                .clickable { onToggle() },
+                .clickable { onToggle() }
+                .testTag("viewer-pip"),
             contentAlignment = Alignment.Center
         ) {
             val tint = if (isPipWindow) Theme.colors.accentFolders else Theme.colors.textPrimary
