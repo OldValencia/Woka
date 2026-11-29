@@ -64,6 +64,17 @@ and asserted row by row by `StartupRouteTest`:
   (`conventions/feature-docs.md` §7). Found and fixed on the way: a PiP drag that
   panned the video and then registered as a click, no CLI routing at all, and a grid "Copy" that
   meant copy-into-a-folder.
+- **Viewer and editor redesign (done 2026-11-29, release 1.0.9):**
+  `features/implemented/viewer-editor-redesign/`, built to the prototype `ai/mockups/design/woka.html`
+  (`features/implemented/app-prototype/`, PT-001…PT-301), which stays the visual truth.
+  - Both editors get a header, an inspector with tabs, scrub rows and the room's own colours.
+  - The video editor gets a timeline with a wave in every clip, and Clip and Sound tabs.
+  - The way out is `Done`, `Create a copy…` and `Save frame as photo…`.
+  - Film, track and GIF share one transport. Carousel badges and `Original` are added.
+  - Fullscreen gets a pill. PiP gets a compact transport and resizes from every edge.
+  - Each kind opens at its own size, and Settings has one `Viewer` category.
+  - The window has a 1024 × 700 minimum, and Windows stays awake while something plays.
+  - Thirteen tickets, RD-101…RD-701, plus RD-801/802 built from their backlog blocks.
 
 ### Phase 4: The Viewer (Preview & Carousel) — **verified**
 Verified end to end by `features/implemented/viewer-verification-pass.md`: the four-layer test pyramid

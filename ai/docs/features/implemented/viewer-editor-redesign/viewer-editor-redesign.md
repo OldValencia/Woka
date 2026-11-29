@@ -7,9 +7,10 @@ Build in the app what `ai/mockups/design/woka.html` draws for the viewer and bot
 in UX terms — with the viewer brought in line so the two stop diverging. The prototype is the spec
 (`feature-docs.md` §6); a disagreement found while building changes the prototype first.
 
-**Status, 2026-11-25:** planned, nothing built. The open questions below are the author's to answer
-were answered on 2026-11-25 (below); the first ticket, RD-101, is promoted from the backlog against
-the tree as it is (`tickets.md` §1). The prototype itself is finished —
+**Status, 2026-11-29: shipped in 1.0.9, moved to `implemented/`.** Every ticket below is done and
+checked by the author on screen; RD-801 and RD-802 were small enough to build from their backlog
+blocks without a ticket (author, 2026-11-29). The open questions were answered on 2026-11-25
+(below). The prototype it was built from —
 [`app-prototype`](../app-prototype/app-prototype.md), PT-001…PT-301.
 
 | Part | Status |
@@ -27,8 +28,8 @@ the tree as it is (`tickets.md` §1). The prototype itself is finished —
 | [RD-501 — One transport and the GIF](tickets/RD-501-one-transport-gif.md) | **done** 2026-11-27 |
 | [RD-502 — Carousel badges and Original](tickets/RD-502-carousel-badges-original.md) | **done** 2026-11-28 |
 | [RD-601 — Fullscreen pill and the compact PiP](tickets/RD-601-fullscreen-pill-compact-pip.md) | **done** 2026-11-29 |
-| [RD-701 — Opening size per kind, and one Viewer in Settings](tickets/RD-701-opening-size-viewer-settings.md) | written 2026-11-29, prototype done |
-| RD-801…RD-802 | [backlog](tickets/backlog.md) |
+| [RD-701 — Opening size per kind, and one Viewer in Settings](tickets/RD-701-opening-size-viewer-settings.md) | **done** 2026-11-29 |
+| RD-801 — Minimum window size, RD-802 — Keep the system awake ([backlog](tickets/backlog.md), no ticket) | **done** 2026-11-29 |
 
 ## The spec, scene by scene
 

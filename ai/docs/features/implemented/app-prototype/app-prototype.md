@@ -19,6 +19,10 @@ against this prototype once its viewer and editor scenes are settled.
 
 Plan agreed with the author 2026-11-25, in conversation.
 
+**Status, 2026-11-29: done, moved to `implemented/`.** Every ticket is done; PT-104 was dropped. The
+redesign it drew shipped in 1.0.9 — [`viewer-editor-redesign`](../viewer-editor-redesign/viewer-editor-redesign.md).
+`woka.html` stays the visual truth: a later proposal still changes it before the code.
+
 | Ticket | Status |
 |---|---|
 | [PT-001 — rename, one token file, sections and links](tickets/PT-001-structure.md) | done 2026-11-25, accepted by the author |
@@ -30,7 +34,7 @@ Plan agreed with the author 2026-11-25, in conversation.
 | [PT-201 — sidebar, toolbar, grid](tickets/PT-201-library-grid.md) | done 2026-11-25, accepted by the author |
 | [PT-202 — search, Info, Settings, Quick Look, selection](tickets/PT-202-library-panels.md) | done 2026-11-25, accepted by the author |
 | [PT-301 — visual truth switches to woka.html](tickets/PT-301-visual-truth.md) | done 2026-11-25 |
-| PT-104 | [backlog](tickets/backlog.md) — waits on the 1.0.9 per-kind size plan |
+| PT-104 — size remembered per kind ([backlog](tickets/backlog.md)) | **dropped** 2026-11-29: RD-701 remembers no size between files |
 
 ## Starting point (read 2026-11-25)
 
