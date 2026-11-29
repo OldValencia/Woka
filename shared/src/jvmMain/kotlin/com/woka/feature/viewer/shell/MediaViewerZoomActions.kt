@@ -46,7 +46,7 @@ internal fun zoomTo(
     offsetY: Float
 ): ZoomResult {
     val bounds = zoomBounds(container, native)
-    val target = sizeModeFor(clampPercent(percent, bounds), container, native)
+    val target = sizeModeFor(clampPercent(percent, bounds), container, native, mode.enlarge)
     val from = computeGraphicsScale(mode, container, native)
     val to = computeGraphicsScale(target, container, native)
     val moved = if (anchor != null) {

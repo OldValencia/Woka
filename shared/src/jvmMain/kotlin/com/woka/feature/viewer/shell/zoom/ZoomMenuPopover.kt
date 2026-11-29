@@ -54,7 +54,7 @@ internal fun ZoomMenuPopover(
         listOf(ScalePreset.Fit, ScalePreset.Fill, ScalePreset.Original).forEach { preset ->
             ZoomPresetRow(
                 preset = preset,
-                percent = presetPercent(preset, container, native),
+                percent = presetPercent(preset, container, native, sizeMode.enlarge),
                 selected = sizeMode is SizeMode.Preset && sizeMode.preset == preset,
                 onClick = { onPreset(preset) }
             )
@@ -73,6 +73,7 @@ internal fun ZoomMenuPopover(
             bounds = bounds,
             container = container,
             native = native,
+            enlarge = sizeMode.enlarge,
             onPercent = onPercent,
             onReset = onReset
         )

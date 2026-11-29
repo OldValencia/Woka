@@ -148,3 +148,30 @@ before it is touched.
 - The tests of step 6 pass. The anti-FQN grep is clean on every edited `.kt`; no `.kt` is over
   150 lines.
 - `./gradlew.bat :shared:build` is green.
+
+## As built (2026-11-29)
+
+Steps 2–6 in code. Where the build left the steps, and why:
+- **`enlarge` is on the whole `SizeMode`** — `Zoom(percent, enlarge)` as well as
+  `Preset(preset, enlarge)` — and `presetPercent`, `snapToPreset` and `sizeModeFor` take it
+  (default `true`). Step 3 put the flag on `Preset` alone and left the snap points uncapped, so on
+  a 64 px icon with the switch off the wheel, `Ctrl +`, the slider and the pill's stepper snapped
+  onto the uncapped Fit (~1560 %), the cap threw the picture back to 100 %, and it could be zoomed
+  no further; the menu read `Fit · 1563%` while a click on it gave 100 %. Fixed by the author's
+  decision (2026-11-29): four files over the step — `SizeControl` and `MediaViewerZoomActions`
+  pass the current mode's flag into `sizeModeFor`, `ZoomMenuPopover` and `ZoomMenuSlider` label
+  and place the presets at their capped percentages. On a small picture with the switch off, Fit,
+  Fill and Actual all read 100 %, and a percentage there snaps to Actual.
+- **`forItem` sets the flag on both variants** and on everything: a picture takes the switch,
+  anything else `true`. `startSizeMode(settings, item)` is `Preset(<kind's default>).forItem(…)`.
+- **`SettingsPickRow`'s modifier goes on the row**, not the 160 dp box: `code-style/composable.md`
+  puts `modifier` on the outermost node. The test tag on the row still holds only that row's
+  segments.
+- **`ViewerSettingsPanelUiTest` is a new file** rather than more cases in `SettingsOverlayUiTest`,
+  which was already at 163 lines (author, 2026-11-29). The overlay test only had its category
+  names changed and did not grow. The panel's own cases compose `ViewerOpeningSection` alone
+  for the clicks; the switch is found as the one clickable without text.
+- **`SettingsStore`'s comment** gave "zoom steps while "remember" is on" as its example of a
+  burst of writes; it now says the volume slider.
+- The Done-when grep has one intended hit: `WokaSettingsTest`'s fixture of a file carrying the
+  removed keys.

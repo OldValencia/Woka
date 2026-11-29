@@ -56,7 +56,7 @@ internal fun MediaViewerActiveItemEffects(
         state.isFrameLooping = true
         state.frameSpeed = 1f
         // Returning from fullscreen (PiP) is the same file: carry the size state
-        // back instead of resetting it to the global preset.
+        // back instead of resetting it to its kind's default (RD-701).
         val fromPip = PipManager.isTransitioningToMain &&
             PipManager.activeItem?.file?.absolutePath == path
         if (fromPip) {
@@ -64,7 +64,7 @@ internal fun MediaViewerActiveItemEffects(
             state.offsetX = PipManager.offsetX
             state.offsetY = PipManager.offsetY
         } else {
-            state.sizeMode = startSizeMode(settings)
+            state.sizeMode = startSizeMode(settings, activeItem)
             state.offsetX = 0f
             state.offsetY = 0f
         }
@@ -84,7 +84,7 @@ internal fun MediaViewerActiveItemEffects(
                 onConflictChange(false)
                 if (activeItem != null) {
                     state.activeItemPath = activeItem.file.absolutePath
-                    state.sizeMode = startSizeMode(settings)
+                    state.sizeMode = startSizeMode(settings, activeItem)
                     state.offsetX = 0f
                     state.offsetY = 0f
                 }

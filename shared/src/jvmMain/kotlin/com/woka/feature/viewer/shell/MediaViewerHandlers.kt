@@ -1,7 +1,6 @@
 package com.woka.feature.viewer.shell
 
 import com.woka.core.data.MediaItem
-import com.woka.core.data.SettingsRepository
 import com.woka.core.data.WokaSettings
 import com.woka.core.data.isReadOnlyMedia
 import com.woka.feature.editor.EditorNoticeStatus
@@ -37,12 +36,14 @@ internal fun viewerEditAction(
     }
 }
 
-/** Applies a size change, and writes it back as the default when "remember" is on. */
+/**
+ * Applies a size change to the file on screen and writes nothing (RD-701): it lasts
+ * while this file is shown, and the next one opens at its kind's default.
+ */
 internal fun sizeModeSetter(
     state: MediaViewerState,
-    settings: WokaSettings,
-    repo: SettingsRepository
+    item: MediaItem?,
+    settings: WokaSettings
 ): (SizeMode) -> Unit = { mode ->
-    state.sizeMode = mode
-    if (settings.rememberSizeState) persistSizeState(repo, mode)
+    state.sizeMode = mode.forItem(item, settings)
 }

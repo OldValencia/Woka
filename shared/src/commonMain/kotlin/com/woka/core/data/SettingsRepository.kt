@@ -24,11 +24,14 @@ interface LibrarySettings {
     fun setTheme(theme: String)
     fun setCarouselMode(mode: CarouselVisibility)
     fun setAmbientFill(enabled: Boolean)
-    fun setScalePreset(preset: ScalePreset)
+
+    /** The size a picture opens at (RD-701). `Original` is stored as `Fit` — Settings never offers it. */
+    fun setPictureSize(preset: ScalePreset)
+
+    /** The size a video or track opens at (RD-701). `Original` is stored as `Fit`, as above. */
+    fun setVideoSize(preset: ScalePreset)
+    fun setEnlargeSmallPictures(enabled: Boolean)
     fun setHdrViewMode(mode: HdrViewMode)
-    fun setRememberSizeState(remember: Boolean)
-    fun setDefaultUseZoom(useZoom: Boolean)
-    fun setDefaultZoomPercent(percent: Int)
     fun setSubtitleSize(size: SubtitleSize)
     fun setSubtitleFont(font: SubtitleFont)
     fun setSubtitleColor(argb: Long)

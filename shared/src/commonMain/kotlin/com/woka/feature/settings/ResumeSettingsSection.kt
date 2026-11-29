@@ -15,9 +15,10 @@ import com.woka.core.ui.components.SegmentedControl
  * Playback resume (§4) and everything fed by it: where "watched" begins, the
  * dimming of started videos, and the way back out of both.
  *
- * Its own file because `VideoPlayerSettingsPanel` was at 125 lines and the watched
- * threshold could not fit inside the mandate — the same move `AmbientSettingsSection`
- * made before it.
+ * Its own file because `VideoPlayerSettingsPanel` — since RD-701 part of
+ * [ViewerSettingsPanel] — was at 125 lines and the watched threshold could not fit
+ * inside the mandate, the same move the ambient-fill switch (now
+ * [FullscreenPipSettingsSection]) made before it.
  */
 @Composable
 fun ResumeSettingsSection(settings: WokaSettings, repo: SettingsRepository) {

@@ -76,10 +76,13 @@ class SettingsOverlayUiTest {
         onNodeWithText("Settings").assertIsDisplayed()
         onNodeWithText("Appearance").assertIsDisplayed()
         onNodeWithText("Library").assertIsDisplayed()
-        onNodeWithText("Media Viewer").assertIsDisplayed()
-        onNodeWithText("Video Player").assertIsDisplayed()
+        onNodeWithText("Viewer").assertIsDisplayed()
         onNodeWithText("Editor").assertIsDisplayed()
-        onNodeWithText("PiP").assertIsDisplayed()
+        onNodeWithText("OS Integration").assertIsDisplayed()
+        onNodeWithText("About").assertIsDisplayed()
+        onNodeWithText("Media Viewer").assertDoesNotExist()
+        onNodeWithText("Video Player").assertDoesNotExist()
+        onNodeWithText("PiP").assertDoesNotExist()
     }
 
     @Test
@@ -110,13 +113,10 @@ class SettingsOverlayUiTest {
         onNodeWithText("Show Item Titles").assertIsDisplayed()
         onNodeWithText("System").assertDoesNotExist()
 
-        // The sidebar label is short because the column is 140.dp; the panel is
-        // what carries the full name, and that pairing is the thing to hold.
         // `SectionLabel` upper-cases what it is given, so that is what is on screen.
-        onNodeWithText("PiP").performClick()
+        onNodeWithText("Viewer").performClick()
         waitForIdle()
-        onNodeWithText("PICTURE IN PICTURE").assertIsDisplayed()
-        onNodeWithText("Always on Top").assertIsDisplayed()
+        onNodeWithText("OPENING").assertIsDisplayed()
         onNodeWithText("Show Item Titles").assertDoesNotExist()
     }
 

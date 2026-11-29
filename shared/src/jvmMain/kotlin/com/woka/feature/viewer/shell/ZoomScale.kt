@@ -41,17 +41,23 @@ fun fillPercent(container: IntSize, native: IntSize): Int {
     return (scale * 100f).roundToInt().coerceAtLeast(1)
 }
 
-/** The percentage a preset currently resolves to. Actual is panel-independent. */
-fun presetPercent(preset: ScalePreset, container: IntSize, native: IntSize): Int = when (preset) {
-    ScalePreset.Fit -> fitPercent(container, native)
-    ScalePreset.Fill -> fillPercent(container, native)
-    ScalePreset.Original -> 100
+/**
+ * The percentage a preset currently resolves to. Actual is panel-independent; without
+ * [enlarge], Fit and Fill stop at actual size (`SizeMode.enlarge`, RD-701).
+ */
+fun presetPercent(preset: ScalePreset, container: IntSize, native: IntSize, enlarge: Boolean = true): Int {
+    val percent = when (preset) {
+        ScalePreset.Fit -> fitPercent(container, native)
+        ScalePreset.Fill -> fillPercent(container, native)
+        ScalePreset.Original -> SizeMode.ACTUAL_PERCENT
+    }
+    return if (enlarge) percent else min(percent, SizeMode.ACTUAL_PERCENT)
 }
 
 /** The percentage mode currently resolves to, preset or free zoom alike. */
 fun SizeMode.percentIn(container: IntSize, native: IntSize): Int = when (this) {
     is SizeMode.Zoom -> percent
-    is SizeMode.Preset -> presetPercent(preset, container, native)
+    is SizeMode.Preset -> presetPercent(preset, container, native, enlarge)
 }
 
 /**
@@ -82,18 +88,18 @@ fun stepDown(percent: Int, bounds: IntRange): Int =
     clampPercent(min(percent - 1, (percent / ZOOM_STEP_RATIO).roundToInt()), bounds)
 
 /** The preset [percent] currently sits on, or null when it sits between them. */
-fun snapToPreset(percent: Int, container: IntSize, native: IntSize): ScalePreset? {
+fun snapToPreset(percent: Int, container: IntSize, native: IntSize, enlarge: Boolean = true): ScalePreset? {
     val order = listOf(ScalePreset.Original, ScalePreset.Fit, ScalePreset.Fill)
     return order.firstOrNull { preset ->
-        val target = presetPercent(preset, container, native)
+        val target = presetPercent(preset, container, native, enlarge)
         abs(percent - target) <= max(1f, target * SNAP_TOLERANCE)
     }
 }
 
-/** Resolves a raw percentage to a snapped preset when it lands on one. */
-fun sizeModeFor(percent: Int, container: IntSize, native: IntSize): SizeMode {
-    val preset = snapToPreset(percent, container, native)
-    return if (preset != null) SizeMode.Preset(preset) else SizeMode.Zoom(percent)
+/** Resolves a raw percentage to a snapped preset when it lands on one; [enlarge] is kept. */
+fun sizeModeFor(percent: Int, container: IntSize, native: IntSize, enlarge: Boolean = true): SizeMode {
+    val preset = snapToPreset(percent, container, native, enlarge)
+    return if (preset != null) SizeMode.Preset(preset, enlarge) else SizeMode.Zoom(percent, enlarge)
 }
 
 /** Log mapping: a linear track would spend a tenth of its travel below 100%. */

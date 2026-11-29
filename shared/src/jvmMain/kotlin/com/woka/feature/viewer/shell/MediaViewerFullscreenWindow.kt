@@ -26,10 +26,8 @@ fun MediaViewerFullscreenWindow(
     // parameter, so anything it touches has to exist before the content lambda.
     val fsSettings by settingsRepo.settings.collectAsState()
     val fsZoomHud = remember { ViewerEvent() }
-    val onFsSizeModeChange: (SizeMode) -> Unit = { mode ->
-        PipManager.sizeMode = mode
-        if (fsSettings.rememberSizeState) persistSizeState(settingsRepo, mode)
-    }
+    // Lasts while this film is up; nothing is written back (RD-701).
+    val onFsSizeModeChange: (SizeMode) -> Unit = { mode -> PipManager.sizeMode = mode }
 
     Window(
         onCloseRequest = { PipManager.closePip() },

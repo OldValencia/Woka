@@ -66,7 +66,7 @@ fun SizeControl(
     }
 
     fun applyPercent(value: Int) {
-        onSizeModeChange(sizeModeFor(clampPercent(value, range), containerSize, nativeSize))
+        onSizeModeChange(sizeModeFor(clampPercent(value, range), containerSize, nativeSize, sizeMode.enlarge))
     }
 
     /**

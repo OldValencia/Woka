@@ -31,7 +31,8 @@ private const val MAX_MINUTES = 240
 
 /**
  * `[−]  20 min  [+]` in the settings-panel visual language. Split out of
- * [VideoPlayerSettingsPanel] per the §2 file-size mandate.
+ * `VideoPlayerSettingsPanel` (now [ViewerSettingsPanel], RD-701) per the §2
+ * file-size mandate.
  */
 @Composable
 internal fun MinutesStepper(minutes: Int, onChange: (Int) -> Unit) {

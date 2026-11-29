@@ -27,10 +27,7 @@ import kotlinx.coroutines.flow.update
  */
 internal class SettingsMutator(scope: CoroutineScope) {
 
-    // Seeded at the current schema version, not at the field's default: with no
-    // file behind it there is nothing to migrate, and leaving it at 0 made the
-    // next launch treat this session's own writes as pre-Step-8b records (F8).
-    private val _settings = MutableStateFlow(WokaSettings(sizeSchemaVersion = SIZE_SCHEMA_VERSION))
+    private val _settings = MutableStateFlow(WokaSettings())
 
     val settings: StateFlow<WokaSettings> = _settings.asStateFlow()
 
