@@ -25,5 +25,5 @@ All three need GraalVM: `woka.graalvm.home` in `~/.gradle/gradle.properties`, or
   whatever you do until you close it. Worth repeating when input handling or dialogs change.
 
 **A gap shows up as a hang or a silently failing feature, never at build time.** Why the rules
-exist and what each covers: `ai/docs/features/implemented/startup-and-background/startup-and-background.md`,
+exist and what each covers: `docs/features/implemented/startup-and-background/startup-and-background.md`,
 section "Native Image — what is known".

@@ -5,16 +5,17 @@ on:
     branches: [ "master", "main" ]
   workflow_dispatch:
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 # Windows only, and only the GraalVM native image (ST-005, the 1.0.8 product). The JVM build is
 # deprecated, and the macOS and Linux installers it produced were never verified — the author
 # turned them off on 2026-11-21 rather than ship them untested.
 jobs:
   package:
     name: Package (Windows)
+    # GitHub's contains() checks the pushed tip commit without regard to case.
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]') }}
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: windows-latest
     permissions:
       contents: read

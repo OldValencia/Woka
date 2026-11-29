@@ -10,8 +10,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * `Woka.exe [path]` — the routing table in `roadmap.md` § Architecture & CLI
- * Routing, exercised as TC-SYS-01 walks it.
+ * `Woka.exe [path]` — the routing table in `docs/launch.md`, as exercised by TC-SYS-01.
  *
  * The remembered folder a bare launch reopens has its own rows in
  * `StartupRestoreTest` (SIDE-002).

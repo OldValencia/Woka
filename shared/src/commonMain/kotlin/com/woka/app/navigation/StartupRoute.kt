@@ -7,7 +7,7 @@ import com.woka.core.data.isMedia
 import java.io.File
 
 /**
- * The launch route (roadmap § Architecture & CLI Routing): what `Woka.exe [path]`
+ * The launch route (`docs/launch.md`): what `Woka.exe [path]`
  * opens on.
  *
  * - a directory → its Folder View

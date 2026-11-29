@@ -1,7 +1,7 @@
 # Woka — Claude Code Entry Point
 
 Compose Multiplatform **Desktop** (JVM only) media viewer/editor. Apple HIG, minimalist.
-Working mandates — workflow, verification, the rules that gate a change: @./ai/docs/conventions/mandates.md
+Working mandates — workflow, verification, the rules that gate a change: @./docs/conventions/mandates.md
 
 ## Hard rules
 
@@ -16,17 +16,17 @@ logging, ask, or both. By the second unconfirmed hypothesis stop theorising: ins
 hand over the log lines, state which reading means what. Mark diagnostics `TEMPORARY (§ref)`; remove
 them once the cause is known and grep to prove it. Check your own test fixtures before blaming code.
 
-## `ai/` — design source of truth
+## `docs/` — design source of truth
 
 Read the relevant doc before planning or implementing; never invent behaviour that contradicts it.
 
-- `docs/general_idea.md` — vision, use cases · `docs/roadmap.md` — phases, CLI routing (`Woka.exe [path]`)
+- `docs/general_idea.md` — vision, use cases · `docs/roadmap.md` — phases · `docs/launch.md` for CLI routing
 - `docs/conventions/` — how to work here: `mandates.md` (gates) · `code-style/README.md` (**router** —
   open it, then the one file for what you are writing) · `layout.md` (package map) ·
   `feature-docs.md` · `plans.md` · `tickets.md` · `commits.md` (no attribution trailer)
 - `docs/features/pending/` — approved, unshipped; **work comes from here** · `implemented/` — shipped
-- `mockups/design/woka.html` — visual truth, a scene per screen, `#section/scene` links ·
-  `legacy/` — earlier mockups · `mockups/logos/` — branding
+- `docs/mockups/design/woka.html` — visual truth, a scene per screen, `#section/scene` links ·
+  `docs/mockups/design/legacy/` — earlier mockups · `docs/assets/brand/` — branding
 
 Small feature → `pending/<name>.md`. One outliving a sitting → `pending/<feature>/<feature>.md` plus
 `tickets/` (one file per specified ticket + `backlog.md`) — see `feature-docs.md`, `tickets.md`.
@@ -37,7 +37,7 @@ Fully shipped → **move** to `implemented/`. Phase state change → update `roa
 **Feature-first.** `app/` wires (DI, navigation, shell), `core/` is shared (data, system, ui, utils),
 `feature/<name>/` owns one thing; `desktopApp/` is the launcher. A file's package is its directory;
 nothing lives outside these roots. `expect` in `commonMain`, `actual` in `jvmMain`, **same package**.
-Full map: `ai/docs/conventions/layout.md` — open it before adding a file or package.
+Full map: `docs/conventions/layout.md` — open it before adding a file or package.
 
 ## Stack
 

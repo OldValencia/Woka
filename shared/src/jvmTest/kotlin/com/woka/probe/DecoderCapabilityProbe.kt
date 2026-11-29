@@ -18,7 +18,7 @@ import com.woka.fixtures.SampleMedia
 import kotlin.test.Test
 
 /**
- * Phase 0 of `ai/docs/features/pending/rare-image-formats-and-frame-sets.md`.
+ * Phase 0 of `docs/features/implemented/media-viewer/rare-image-formats-and-frame-sets.md`.
  *
  * **It reports, it does not assert.** The bundled decoder set is a fact to be
  * measured, not assumed — the tone-mapping work already paid for that lesson

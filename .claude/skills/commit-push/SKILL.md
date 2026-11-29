@@ -5,10 +5,10 @@ description: Use ONLY when the user explicitly asks to commit, or to commit and 
 
 # Commit and Push
 
-The rules live in the repository, not in this file — `ai/` is the single place project knowledge is
+The rules live in the repository, not in this file — `docs/` is the single place project knowledge is
 written and read. This skill exists because Claude Code only discovers skills under `.claude/skills/`.
 
-**Read `ai/docs/conventions/commits.md` now, and follow it.**
+**Read `docs/conventions/commits.md` now, and follow it.**
 
 **Never push unless the user asked for a push in those words.** Committing does not imply it,
 finishing a ticket does not imply it, and a branch far ahead of `origin` is the normal state of this

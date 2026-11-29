@@ -18,7 +18,7 @@ import androidx.compose.runtime.Immutable
  * skia describes a PNG carrying a valid PQ `cICP` chunk as "gamma close to
  * sRGB". `ColorSpace` exposes three booleans and no transfer function, so the
  * question cannot be asked there — see Phase 0 of
- * `ai/docs/features/pending/rare-image-formats-and-frame-sets.md`.
+ * `docs/features/implemented/media-viewer/rare-image-formats-and-frame-sets.md`.
  */
 @Immutable
 data class StillColorInfo(

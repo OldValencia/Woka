@@ -1,6 +1,6 @@
 # Deinterlace samples — for looking at, not for the build
 
-Hand-check material for VF-102 / VF-106 (`ai/docs/features/pending/video-formats/`). Nothing here is
+Hand-check material for VF-102 / VF-106 (`docs/features/pending/video-formats/`). Nothing here is
 read by Gradle or the tests; the committed test fixture is `shared/src/jvmTest/resources/media/interlaced.ts`.
 
 Each file is the **head** of a public sample from `https://samples.ffmpeg.org`, cut with `head -c` on a

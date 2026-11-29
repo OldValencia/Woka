@@ -110,7 +110,7 @@ are in `DV5-104-playback-performance.md`.
 
 `reference.ps1 -Ffmpeg <BtbN ffmpeg.exe> -Output <directory>` produces independent BT.2020 PQ
 frames, raw decode controls, logs and a manifest. The downloaded tool is research-only, not packaged.
-Provenance and results: `ai/docs/features/pending/dolby-vision-p5/tickets/DV5-001-reference.md`.
+Provenance and results: `docs/features/pending/dolby-vision-p5/tickets/DV5-001-reference.md`.
 
 ## Colour research (DV5-101, not packaged)
 

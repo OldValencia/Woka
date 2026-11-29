@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Every chrome measurement the editor draws with, mirroring
- * `ai/mockups/design/woka.html` (its `#editor` scenes) — which is the spec, not a proposal. A
+ * `docs/mockups/design/woka.html` (its `#editor` scenes) — which is the spec, not a proposal. A
  * disagreement is settled by changing the mockup first.
  *
  * **No colour is declared here.** The room the editor stands in — header, inspector,

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./logo/woka-logo.svg" alt="Woka Logo" width="460px"/>
+  <img src="./docs/assets/brand/woka-logo.svg" alt="Woka Logo" width="460px"/>
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 Fluid sidebar navigation with pinned shortcuts, smart folder stack previews, and responsive media grid.
 
 <p align="center">
-  <img src="./assets/screenshots/main-window.png" alt="Woka Main Window" width="100%"/>
+  <img src="./docs/assets/screenshots/main-window.png" alt="Woka Main Window" width="100%"/>
 </p>
 
 <br/>
@@ -31,7 +31,7 @@ Fluid sidebar navigation with pinned shortcuts, smart folder stack previews, and
 Hardware-accelerated Skia rendering with HDR tone-mapping, ambient background illumination, and quick frame strips.
 
 <p align="center">
-  <img src="./assets/screenshots/photo-viewer.png" alt="Woka Photo Viewer" width="100%"/>
+  <img src="./docs/assets/screenshots/photo-viewer.png" alt="Woka Photo Viewer" width="100%"/>
 </p>
 
 <br/>
@@ -40,7 +40,7 @@ Hardware-accelerated Skia rendering with HDR tone-mapping, ambient background il
 FFmpeg-powered playback engine with frame-accurate scrubbing, multi-track audio, subtitle rendering (SRT, ASS), and Picture-in-Picture.
 
 <p align="center">
-  <img src="./assets/screenshots/video-viewer.png" alt="Woka Video Player" width="100%"/>
+  <img src="./docs/assets/screenshots/video-viewer.png" alt="Woka Video Player" width="100%"/>
 </p>
 
 <br/>
@@ -49,7 +49,7 @@ FFmpeg-powered playback engine with frame-accurate scrubbing, multi-track audio,
 A minimalist player for the music already on your disk: cover art and tags read from the file, the folder played through or shuffled, and playback that carries on in **Now Playing** after the viewer closes. No library to build, no tags to edit.
 
 <p align="center">
-  <img src="./assets/screenshots/audio-player.png" alt="Woka Audio Player" width="100%"/>
+  <img src="./docs/assets/screenshots/audio-player.png" alt="Woka Audio Player" width="100%"/>
 </p>
 
 ---
@@ -195,6 +195,8 @@ just the runnable folder. Quote the `-P` arguments in PowerShell, which otherwis
 ---
 
 ## Contributing & Support
+
+See the [documentation index](docs/README.md) for the roadmap, feature specs, and development conventions.
 
 Contributions, feedback, and bug reports are welcome! Feel free to open an issue or submit a pull request on GitHub.
 

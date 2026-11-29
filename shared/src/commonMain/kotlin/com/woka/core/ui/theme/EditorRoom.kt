@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * The editor's room (RD-201): the colours the window takes while an editor is open, from the
- * prototype's `--e-*` tokens (`ai/mockups/design/woka/tokens.css`).
+ * prototype's `--e-*` tokens (`docs/mockups/design/woka/tokens.css`).
  *
  * **A room, not a scrim.** The inspector used to float over the photograph and read
  * [ViewerChrome]; it now stands beside the picture on its own panel, which follows the theme —
