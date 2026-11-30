@@ -8,7 +8,7 @@ The release tickets cover saved GIF timing, viewer resource release during editi
 
 | Ticket | Outcome | State |
 |---|---|---|
-| [R110-001](tickets/R110-001-save-gif-speed.md) | Save and replay an animated GIF's edited speed | Specified |
+| [R110-001](tickets/R110-001-save-gif-speed.md) | Save and replay an animated GIF's edited speed | Done (2026-11-30) |
 | [R110-002](tickets/R110-002-release-viewer-player-under-editor.md) | Release the viewer's video resources and restore playback on return | Specified, measurement first |
 | [ME-296](tickets/ME-296-render-gif.md) | Export a short edited video as an animated GIF | Specified |
 | [ME-245](tickets/ME-245-export-edited-audio.md) | Export the current video's edited audio in a user-selected format | Draft, format research first |

@@ -17,9 +17,6 @@ import java.nio.ByteBuffer
 /** GIF counts time in hundredths of a second; the recorder's clock matches it. */
 private const val GIF_CLOCK = 100.0
 
-/** The shortest delay GIF can say, and what keeps two frames off the same tick. */
-private const val MIN_DELAY_MS = 10
-
 /**
  * A palette per frame, chosen from that frame's own colours, transparency kept: what most
  * GIFs already carry, and a chain that answers one frame per frame — nothing waits for
@@ -49,6 +46,7 @@ internal class GifWriter(
     private val starts = mutableListOf<Long>()
     private var nextUs = 0L
     private var written = 0
+    private var finished = false
 
     private val filter = FFmpegFrameFilter(PALETTE_CHAIN, width, height).apply {
         pixelFormat = AV_PIX_FMT_RGBA
@@ -62,7 +60,7 @@ internal class GifWriter(
         pixelFormat = AV_PIX_FMT_PAL8
         frameRate = GIF_CLOCK
         setOption("loop", loopOption(repeatCount))
-        setOption("final_delay", (delayOf(delaysMs.lastIndex) / 10).toString())
+        setOption("final_delay", (delaysMs.last() / 10).toString())
         start()
     }
 
@@ -86,7 +84,7 @@ internal class GifWriter(
         buffer.rewind()
         starts += nextUs
         input.timestamp = nextUs
-        nextUs += delayOf(starts.lastIndex) * 1000L
+        nextUs += delaysMs[starts.lastIndex] * 1000L
         filter.push(input, AV_PIX_FMT_RGBA)
         drain()
     }
@@ -94,7 +92,9 @@ internal class GifWriter(
     /** Every frame that went in has come out; anything else is a broken GIF. */
     fun finish() {
         drain()
-        check(written == starts.size) { "the GIF encoder wrote $written of ${starts.size} frames" }
+        check(written == delaysMs.size) { "the GIF encoder wrote $written of ${delaysMs.size} frames" }
+        recorder.stop()
+        finished = true
     }
 
     private fun drain() {
@@ -105,12 +105,10 @@ internal class GifWriter(
         }
     }
 
-    private fun delayOf(index: Int): Int = maxOf(MIN_DELAY_MS, delaysMs.getOrElse(index) { 0 })
-
     override fun close() {
         runCatching { filter.stop() }
         runCatching { filter.release() }
-        runCatching { recorder.stop() }
+        if (!finished) runCatching { recorder.stop() }
         runCatching { recorder.release() }
         input.close()
         pixels.close()

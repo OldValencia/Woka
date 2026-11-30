@@ -1,90 +1,120 @@
 package com.woka.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.rightClick
 import com.woka.app.shell.TopBarAccessoriesState
 import com.woka.core.ui.components.frames.FrameTransport
+import com.woka.core.ui.components.frames.durationMs
 import com.woka.feature.editor.FrameClockStart
 import com.woka.feature.editor.core.EditCapability
 import com.woka.feature.editor.core.EditDocument
 import com.woka.feature.editor.core.ToolDomain
+import com.woka.feature.editor.core.gifSpeed
 import com.woka.feature.editor.engine.image.ImageEditorEngine
 import com.woka.fixtures.ANIM_GIF
+import com.woka.fixtures.ANIM_WEBP
 import com.woka.fixtures.SampleMedia
 import com.woka.support.EditorUnderShell
 import com.woka.support.FixtureTool
 import com.woka.support.MainDispatcherRule
 import com.woka.support.onEditor
 import com.woka.support.onUi
-import com.woka.support.startKoinOnce
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
-import java.io.File
 import java.nio.file.Files
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * A GIF in the editor (RD-501, `#editor/gif`): the strip and the viewer's transport, moving
- * the engine's own clock — never the document, and with no scope line (ME-138).
- *
- * Over a real copy of the corpus's animation and a real image engine, because the band
- * appears only once the engine has read the frames, and the clock it moves is the engine's.
- */
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTestApi::class)
 class EditorGifTransportUiTest {
 
     @get:Rule
     val mainDispatcher = MainDispatcherRule(UnconfinedTestDispatcher())
 
-    @BeforeTest
-    fun koin() = startKoinOnce()
-
     private val tool = FixtureTool(id = "adjust", domain = ToolDomain.Color)
 
-    private fun copy(): File {
-        val dir = Files.createTempDirectory("woka-editor-gif").toFile()
-        return File(dir, ANIM_GIF).apply { writeBytes(SampleMedia.file(ANIM_GIF).readBytes()) }
-    }
-
-    /** Opened as the viewer left it: paused on frame 5, Loop off. */
-    private fun onGif(block: ComposeUiTest.(FrameTransport, () -> EditDocument, ImageEditorEngine) -> Unit) {
-        val file = copy()
-        onEditor(listOf(tool), file = file) { harness ->
-            val clock = FrameClockStart(playing = false, loop = false)
-            val engine = ImageEditorEngine(file, 5, harness.registry, EditCapability.Recorded, clock)
-            onUi {
-                setContent {
-                    EditorUnderShell(harness = harness, accessories = TopBarAccessoriesState(), engine = engine)
+    private fun onGif(
+        name: String = ANIM_GIF,
+        block: ComposeUiTest.(FrameTransport, () -> EditDocument, ImageEditorEngine) -> Unit
+    ) {
+        val fixture = SampleMedia.file(name)
+        val file = Files.createTempFile("woka-editor", ".${fixture.extension}").toFile()
+        try {
+            fixture.copyTo(file, overwrite = true)
+            onEditor(listOf(tool), file = file) { harness ->
+                val clock = FrameClockStart(playing = false, loop = false)
+                val engine = ImageEditorEngine(file, 5, harness.registry, EditCapability.Recorded, clock)
+                onUi {
+                    setContent {
+                        EditorUnderShell(harness = harness, accessories = TopBarAccessoriesState(), engine = engine)
+                    }
+                    waitUntil(timeoutMillis = 10_000) {
+                        onAllNodesWithTag("frame-transport").fetchSemanticsNodes().isNotEmpty()
+                    }
+                    block(assertNotNull(engine.frameTransport), { harness.session.document.value }, engine)
                 }
-                waitUntil(timeoutMillis = 10_000) {
-                    onAllNodesWithTag("frame-transport").fetchSemanticsNodes().isNotEmpty()
-                }
-                block(assertNotNull(engine.frameTransport), { harness.session.document.value }, engine)
             }
+        } finally {
+            file.delete()
         }
     }
 
+    private fun ComposeUiTest.speedSlider() = onNodeWithTag("frame-speed-slider").also {
+        onNodeWithTag("frame-transport-speed").performMouseInput { moveTo(center) }
+        waitForIdle()
+    }
+
     @Test
-    fun `the editor opens on the viewer's clock, at 1x`() = onGif { transport, _, _ ->
-        assertEquals(5, transport.frameIndex)
-        assertFalse(transport.isPlaying, "a paused GIF started playing in the editor")
-        assertFalse(transport.loop, "Loop was not carried")
-        assertEquals(1f, transport.speed)
-        onAllNodesWithText("All frames").assertCountEquals(0)
+    fun `a speed drag is one undo and a right click clears the op`() = onGif { transport, document, _ ->
+        val originalDuration = transport.durationMs()
+        speedSlider().performMouseInput {
+            moveTo(center)
+            press()
+            moveTo(Offset(width * 0.75f, centerY))
+            moveTo(Offset(width - 1f, centerY))
+        }
+        waitForIdle()
+        assertEquals(5f, document().gifSpeed())
+        assertNotNull(document().pending)
+        assertTrue(transport.durationMs() < originalDuration)
+        onNodeWithTag("frame-speed-slider").performMouseInput { release() }
+        waitForIdle()
+        assertNull(document().pending)
+        onNodeWithTag("editor-undo").performClick()
+        waitForIdle()
+        assertTrue(document().isEmpty)
+        assertEquals(originalDuration, transport.durationMs())
+        onNodeWithTag("editor-redo").performClick()
+        waitForIdle()
+        assertEquals(5f, document().gifSpeed())
+        speedSlider().performMouseInput { rightClick(center) }
+        waitForIdle()
+        assertTrue(document().isEmpty)
+    }
+
+    @Test
+    fun `webp speed stays in the transport`() = onGif(ANIM_WEBP) { transport, document, _ ->
+        speedSlider().performMouseInput { click(Offset(width - 1f, centerY)) }
+        waitForIdle()
+        assertEquals(5f, transport.speed)
+        assertTrue(document().isEmpty)
     }
 
     @Test
@@ -103,7 +133,12 @@ class EditorGifTransportUiTest {
     }
 
     @Test
-    fun `the step buttons and the keys move one frame`() = onGif { transport, _, engine ->
+    fun `the editor inherits the viewer clock and steps one frame at a time`() = onGif { transport, _, engine ->
+        assertEquals(5, transport.frameIndex)
+        assertFalse(transport.isPlaying)
+        assertFalse(transport.loop)
+        assertEquals(1f, transport.speed)
+        onAllNodesWithText("All frames").assertCountEquals(0)
         onNodeWithTag("frame-transport-forward").performClick()
         waitForIdle()
         assertEquals(6, transport.frameIndex)

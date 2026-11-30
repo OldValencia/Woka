@@ -35,5 +35,7 @@ internal class ViewerFrameTransport(
 
 /** The transport for an animation, or null for anything the clock does not run. */
 @Composable
-internal fun rememberViewerFrameTransport(state: MediaViewerState, strip: FrameStripModel): FrameTransport? =
-    remember(state, strip) { if (strip.isAnimated) ViewerFrameTransport(state, strip.frames) else null }
+internal fun rememberViewerFrameTransport(state: MediaViewerState, strip: FrameStripModel): FrameTransport? {
+    val frames = strip.framesFor(state.original.active)
+    return remember(state, frames) { if (strip.isAnimated) ViewerFrameTransport(state, frames) else null }
+}

@@ -126,7 +126,7 @@ internal fun EditorScreen(
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 EditorCanvasLayer(engine, session, tools, activeTool, canvasDocument, perFrame, canvasKeys, selection, original)
-                EditorFrameBand(perFrame, engine.frameTransport, session.media.file)
+                EditorFrameBand(perFrame, engine.frameTransport, session.media.file, gifSpeedControl(session, document))
                 EditorBottomPanel(session, engine, registry, skipped)
             }
             engine.Timeline(document, timelineScopeOf(session, tools, clipSelection, tabs, selection), Modifier.fillMaxWidth())

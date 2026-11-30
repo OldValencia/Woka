@@ -57,9 +57,10 @@ internal fun ImageCanvas(
      * in — so the receiver keeps the first and ignores the rest. The first is always the
      * proxy, because the native one is not asked for until the canvas is zoomed past it.
      */
-    onProxy: suspend (ImageBitmap) -> Unit = {}
+    onProxy: suspend (ImageBitmap) -> Unit = {},
+    gifSpeed: Float? = null
 ) {
-    val source = rememberCanvasSource(file, frameIndex, playback, sourceSize, runsClock = !fill)
+    val source = rememberCanvasSource(file, frameIndex, playback, sourceSize, runsClock = !fill, gifSpeed = gifSpeed)
     if (source == null) {
         // Until the editor's own copy is decoded, the picture the viewer was showing — the
         // same file with the same stored edit, already in memory — rather than an empty room
@@ -106,9 +107,10 @@ internal fun rememberCanvasSource(
     playback: EditorPlayback,
     sourceSize: IntSize,
     /** False for a thumbnail, which shows the canvas's frame and runs no clock of its own. */
-    runsClock: Boolean = true
+    runsClock: Boolean = true,
+    gifSpeed: Float? = null
 ): ImageBitmap? {
-    val frame = rememberEditorFrame(file, frameIndex, playback, runsClock)
+    val frame = rememberEditorFrame(file, frameIndex, playback, runsClock, gifSpeed)
     val proxy = frame.bitmap
     val proxyScale = if (proxy != null && sourceSize.width > 0) {
         proxy.width.toFloat() / sourceSize.width

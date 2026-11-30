@@ -1,21 +1,33 @@
 package com.woka.integration
 
 import androidx.compose.ui.graphics.toPixelMap
+import com.woka.core.data.SettingsRepositoryImpl
+import com.woka.feature.editor.core.EditCapability
 import com.woka.feature.editor.core.EditDocument
+import com.woka.feature.editor.core.EditLayers
+import com.woka.feature.editor.core.EditSaveResult
+import com.woka.feature.editor.core.EditorToolRegistry
 import com.woka.feature.editor.core.IntValue
 import com.woka.feature.editor.core.ParamSet
 import com.woka.feature.editor.core.ToolOp
+import com.woka.feature.editor.core.gifSpeed
+import com.woka.feature.editor.core.gifSpeedOp
+import com.woka.feature.editor.engine.image.ImageEditorEngine
+import com.woka.feature.editor.engine.image.RecipeStillEdits
 import com.woka.feature.editor.recipe.EditRecipe
 import com.woka.feature.viewer.image.stillDecoderFor
 import com.woka.fixtures.ANIM_FRAME_COUNT
 import com.woka.fixtures.ANIM_GIF
 import com.woka.fixtures.SampleMedia
+import com.woka.support.withTempStorageRoot
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -52,6 +64,29 @@ class GifRecipeFramesTest {
 
     private fun File.pixels(frameIndex: Int) =
         stillDecoderFor(this).frame(this, frameIndex).toPixelMap().buffer
+
+    @Test
+    fun `saving only speed keeps the source frames and their delays`() = withTempStorageRoot {
+        onCopy(ANIM_GIF) { file ->
+            val decoder = stillDecoderFor(file)
+            val before = decoder.frameSet(file)
+            val document = EditDocument(listOf(gifSpeedOp(2f)))
+            val registry = EditorToolRegistry(emptyList(), SettingsRepositoryImpl())
+            val engine = ImageEditorEngine(file, 0, registry, EditCapability.Recorded)
+            val edits = RecipeStillEdits(registry)
+
+            assertEquals(engine.sourceSize, engine.drawnSize(document))
+            assertTrue(engine.recipe(document).skipped.isEmpty())
+            runBlocking {
+                assertTrue(engine.save(EditLayers(document)) is EditSaveResult.Saved)
+                assertEquals(2f, edits.gifSpeed(file))
+            }
+            assertEquals(2f, ImageEditorEngine(file, 0, registry, EditCapability.Recorded).storedDocument().gifSpeed())
+            assertEquals(before, decoder.frameSet(file))
+            val decoded = decoder.frame(file, 0)
+            assertSame(decoded, edits.apply(file, 0, decoded))
+        }
+    }
 
     @Test
     fun `a document round-trips through an animated gif`() = onCopy(ANIM_GIF) { file ->

@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.woka.core.ui.components.frames.FRAME_STRIP_CARD
 import com.woka.core.ui.components.frames.FrameTransport
+import com.woka.feature.viewer.video.FrameSpeedControl
 import java.io.File
 
 /**
@@ -24,9 +25,11 @@ import java.io.File
  * viewer's transport, in the room's colours ([EditorAnimationBand], RD-501).
  */
 @Composable
-internal fun BoxScope.EditorFrameBand(controls: EditorFrameControls?, transport: FrameTransport?, file: File) {
+internal fun BoxScope.EditorFrameBand(
+    controls: EditorFrameControls?, transport: FrameTransport?, file: File, speedControl: FrameSpeedControl?
+) {
     if (controls == null) {
-        transport?.takeIf { it.frames.isNotEmpty() }?.let { EditorAnimationBand(it, file) }
+        transport?.takeIf { it.frames.isNotEmpty() }?.let { EditorAnimationBand(it, file, speedControl) }
         return
     }
     // A film's clips are chosen on its own band, under the picture (ME-215).

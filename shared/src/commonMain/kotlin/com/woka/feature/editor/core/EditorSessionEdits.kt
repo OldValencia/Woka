@@ -46,10 +46,11 @@ fun EditorSession.commit(cardinality: ToolCardinality) {
  * none — `Original` in `Save your changes?` clearing a Resize (RD-401).
  */
 fun EditorSession.drop(toolId: String) {
-    val dropped = _document.value.without(toolId)
-    if (dropped == _document.value) return
+    val before = _document.value
+    val dropped = before.without(toolId)
+    if (dropped == before) return
     _document.value = dropped
-    record(dropped)
+    if (dropped.clearPending() != before.clearPending()) record(dropped)
 }
 
 /** Abandons the operation in flight — an aborted drag, not an undo. */

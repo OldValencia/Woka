@@ -8,6 +8,8 @@ import com.woka.core.ui.image.StillCopy
 import com.woka.core.ui.image.StillEdits
 import com.woka.core.ui.image.copiesAsFileOnly
 import com.woka.feature.editor.core.EditorToolRegistry
+import com.woka.feature.editor.core.GIF_SPEED_OP
+import com.woka.feature.editor.core.gifSpeed
 import com.woka.feature.editor.recipe.EditRecipe
 import com.woka.feature.editor.save.bakeGif
 import com.woka.feature.editor.save.renderAtNativeScale
@@ -40,7 +42,7 @@ internal class RecipeStillEdits(
         if (document.isEmpty) return StillCopy(file)
         val size = nativeFrameSize(file, frameIndex)
         val recipe = fold(document, registry, size)
-        if (file.copiesAsFileOnly) return StillCopy(bakeGif(file, size, recipe, directory))
+        if (file.copiesAsFileOnly) return StillCopy(bakeGif(file, size, recipe, document.gifSpeed(), directory))
         var picture: ImageBitmap? = null
         val target = renderStill(file, frameIndex, size, recipe, directory, onImage = {
             picture = it.toComposeImageBitmap()
@@ -52,6 +54,9 @@ internal class RecipeStillEdits(
         withContext(ImageBitmapCache.ioDispatcher) {
             runCatching { EditRecipe.carries(file) }.getOrDefault(false)
         }
+
+    override suspend fun gifSpeed(file: File): Float =
+        withContext(ImageBitmapCache.ioDispatcher) { storedBaseIn(file).gifSpeed() }
 
     /**
      * The payload's keys, and nothing derived from them (ME-157).
@@ -90,7 +95,7 @@ internal class RecipeStillEdits(
      */
     override fun apply(file: File, frameIndex: Int, decoded: ImageBitmap): ImageBitmap {
         val document = EditRecipe.documentIn(file, frameIndex) ?: return decoded
-        if (document.isEmpty) return decoded
+        if (document.without(GIF_SPEED_OP).isEmpty) return decoded
 
         return runCatching {
             val drawn = IntSize(decoded.width, decoded.height)

@@ -1,5 +1,6 @@
 package com.woka.feature.editor.engine.image
 
+import com.woka.core.ui.image.copiesAsFileOnly
 import com.woka.feature.editor.core.EditCapability
 import com.woka.feature.editor.core.EditDocument
 import com.woka.feature.editor.core.EditLayers
@@ -7,7 +8,9 @@ import com.woka.feature.editor.core.EditSaveResult
 import com.woka.feature.editor.core.EditScope
 import com.woka.feature.editor.core.EditorEngine
 import com.woka.feature.editor.core.EditorExport
+import com.woka.feature.editor.core.gifSpeed
 import com.woka.feature.editor.save.SourceStamp
+import com.woka.feature.editor.save.bakeGif
 import com.woka.feature.editor.save.evictCachesFor
 import com.woka.feature.editor.save.renderStill
 import com.woka.feature.editor.tools.resize.sizedFor
@@ -32,26 +35,35 @@ internal abstract class ImageEditorOutputs(
 
     override val exports = listOf(RenderPhoto)
 
-    override suspend fun export(export: EditorExport, layers: EditLayers, progress: (Float) -> Unit) =
-        withContext(Dispatchers.IO) {
-            try {
+    override suspend fun export(export: EditorExport, layers: EditLayers, progress: (Float) -> Unit): EditSaveResult {
+        var gifCopy: File? = null
+        try {
+            return withContext(Dispatchers.IO) {
                 require(export.id == RenderPhoto.id)
                 check(stamp.matches(file)) { "${file.name} changed since it was opened" }
                 // The copy's own size, not what `Done` saved (RD-401).
                 val document = EditDocument(layers.base.ops + layers.frames[frameIndex]?.ops.orEmpty()).sizedFor(export.size)
                 progress(0f)
                 coroutineContext.ensureActive()
-                val target = renderStill(file, frameIndex, sourceSize, recipe(document)) {
-                    coroutineContext.ensureActive()
+                val recipe = recipe(document)
+                val target = if (file.copiesAsFileOnly && frames.playsAsAnimation) {
+                    bakeGif(file, sourceSize, recipe, document.gifSpeed()) {
+                        coroutineContext.ensureActive()
+                    }.also { gifCopy = it }
+                } else {
+                    renderStill(file, frameIndex, sourceSize, recipe) { coroutineContext.ensureActive() }
                 }
                 progress(1f)
                 EditSaveResult.Saved(target.absolutePath)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                EditSaveResult.Failed("The photo could not be rendered: ${failure.message}. The original is untouched.")
             }
+        } catch (cancelled: CancellationException) {
+            gifCopy?.delete()
+            throw cancelled
+        } catch (failure: Exception) {
+            gifCopy?.delete()
+            return EditSaveResult.Failed("The photo could not be rendered: ${failure.message}. The original is untouched.")
         }
+    }
 
     /**
      * The stamp is taken **when the engine is built**, not when a save starts.

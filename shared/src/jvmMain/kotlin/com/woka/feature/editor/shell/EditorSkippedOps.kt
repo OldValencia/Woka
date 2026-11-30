@@ -3,6 +3,7 @@ package com.woka.feature.editor.shell
 import com.woka.core.data.MediaKind
 import com.woka.feature.editor.core.EditDocument
 import com.woka.feature.editor.core.EditorToolRegistry
+import com.woka.feature.editor.core.GIF_SPEED_OP
 import com.woka.feature.editor.core.ToolOp
 
 /**
@@ -33,7 +34,7 @@ internal fun skippedOps(
     val enabled = registry.tools(kind).value
     return (document.ops + listOfNotNull(document.pending)).filter { op ->
         val tool = registry.toolFor(op)
-        tool == null || tool !in enabled
+        op.toolId != GIF_SPEED_OP && (tool == null || tool !in enabled)
     }
 }
 

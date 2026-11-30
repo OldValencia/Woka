@@ -9,12 +9,14 @@ import com.woka.core.data.MediaKind
 import com.woka.core.data.StillColorInfo
 import com.woka.core.ui.components.frames.FrameTransport
 import com.woka.core.ui.components.frames.step
+import com.woka.core.ui.image.copiesAsFileOnly
 import com.woka.feature.editor.FrameClockStart
 import com.woka.feature.editor.core.EditCapability
 import com.woka.feature.editor.core.EditDocument
 import com.woka.feature.editor.core.EditorFrames
 import com.woka.feature.editor.core.EditorToolRegistry
 import com.woka.feature.editor.core.SourceStats
+import com.woka.feature.editor.core.gifSpeed
 import com.woka.feature.viewer.image.readStillColor
 import java.io.File
 
@@ -91,7 +93,8 @@ internal class ImageEditorEngine(
     override fun Surface(document: EditDocument, modifier: Modifier) =
         ImageCanvas(
             file, frameIndex, playback, sourceSize, recipe(document), modifier,
-            onProxy = measured::measureOnce
+            onProxy = measured::measureOnce,
+            gifSpeed = document.gifSpeed().takeIf { file.copiesAsFileOnly }
         )
 
     /**

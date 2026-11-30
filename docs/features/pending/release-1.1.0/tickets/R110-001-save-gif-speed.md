@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Status** | Done (2026-11-30). Manual verification confirmed by the author. |
 | **Order** | Suggested first in 1.1.0 |
 | **Depends on** | [RD-501](../../../implemented/viewer-editor-redesign/tickets/RD-501-one-transport-gif.md), [ME-138](../../../implemented/image-editor/tickets/implemented/ME-138-gif-carrier.md), [ME-184](../../../implemented/image-editor/tickets/implemented/ME-184-copy-edited-photo.md) |
 | **Feature** | [Woka 1.1.0](../release-1.1.0.md) |

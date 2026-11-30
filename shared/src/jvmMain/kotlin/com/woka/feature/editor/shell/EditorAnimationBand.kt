@@ -10,12 +10,20 @@ import androidx.compose.ui.unit.dp
 import com.woka.core.data.MediaItem
 import com.woka.core.ui.components.frames.FrameTransport
 import com.woka.core.ui.components.frames.seekTo
+import com.woka.core.ui.image.copiesAsFileOnly
+import com.woka.feature.editor.core.EditDocument
+import com.woka.feature.editor.core.EditorSession
+import com.woka.feature.editor.core.gifSpeed
+import com.woka.feature.editor.core.gifSpeedOp
+import com.woka.feature.editor.core.preview
+import com.woka.feature.editor.core.settleGifSpeed
 import com.woka.feature.viewer.shell.HoverTarget
 import com.woka.feature.viewer.shell.MediaThumbnails
 import com.woka.feature.viewer.shell.PopoverHoverEffect
 import com.woka.feature.viewer.shell.PopoverHoverState
 import com.woka.feature.viewer.shell.ViewerTooltip
 import com.woka.feature.viewer.video.FrameSpeedPopover
+import com.woka.feature.viewer.video.FrameSpeedControl
 import com.woka.feature.viewer.video.FrameTransportBar
 import com.woka.feature.viewer.video.roomTransport
 import java.io.File
@@ -39,7 +47,9 @@ private val STRIP_BOTTOM = 100.dp
  * keyed on that, and a strip click must not reopen it.
  */
 @Composable
-internal fun BoxScope.EditorAnimationBand(transport: FrameTransport, file: File) {
+internal fun BoxScope.EditorAnimationBand(
+    transport: FrameTransport, file: File, speedControl: FrameSpeedControl?
+) {
     val hover = remember { PopoverHoverState() }
     PopoverHoverEffect(hover)
     val item = remember(file) { MediaItem.Image(file) }
@@ -67,6 +77,16 @@ internal fun BoxScope.EditorAnimationBand(transport: FrameTransport, file: File)
         transport = transport,
         bottomPadding = SPEED_POPOVER_BOTTOM,
         alignment = Alignment.BottomEnd,
-        onHover = { hover.setHovered(HoverTarget.Speed, it) }
+        onHover = { hover.setHovered(HoverTarget.Speed, it) },
+        speedControl = speedControl
+    )
+}
+
+internal fun gifSpeedControl(session: EditorSession, document: EditDocument): FrameSpeedControl? {
+    if (!session.media.file.copiesAsFileOnly) return null
+    return FrameSpeedControl(
+        speed = document.gifSpeed(),
+        onPreview = { session.preview(gifSpeedOp(it)) },
+        onSettle = session::settleGifSpeed
     )
 }
