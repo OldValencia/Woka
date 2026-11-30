@@ -59,7 +59,14 @@
 .editor.focus .inspector{display:none}
 .audio-missing{border:1px dashed var(--danger)!important;background:var(--surface-raised)!important}
 .audio-missing .clip-name{color:var(--danger)!important;background:none!important}
-dialog::backdrop{background:var(--black-60)}
+body:has(>#dialog[open]){overflow:hidden}
+body:has(>#dialog[open])::before{
+  content:"";position:fixed;inset:var(--prototype-bar-height) 0 0;z-index:71;background:var(--black-60);
+}
+#dialog[open]{
+  position:fixed;inset:var(--prototype-bar-height) 0 0;z-index:72;
+  height:fit-content;margin:auto;max-height:min(var(--prototype-dialog-height,85dvh),calc(100dvh - var(--prototype-bar-height) - 24px));
+}
 .dialog-heading{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .dialog-heading h2{font-size:21px;font-weight:600;margin:0 0 12px}
 dialog p,dialog li{font-size:14px;line-height:1.7;color:var(--text-secondary)}
@@ -128,6 +135,7 @@ dialog[open]::backdrop{animation:hint-in 150ms ease}
 .app-shell.editing .library-sidebar,.app-shell.sidebar-hidden .library-sidebar{visibility:hidden;pointer-events:none}
 .sidebar-foot button{font-size:12px;min-height:32px}
 .header-actions button{min-height:30px;font-size:12px}
+.export-caret{display:inline-block;margin:0 0 2px 6px;width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)}
 .header-actions .icon-button{width:28px;color:var(--text-secondary)}
 .app-shell:not(.sidebar-hidden):not(.editing) #show-library{display:none}
 .work-area{position:relative;background:var(--background)}
@@ -180,8 +188,9 @@ dialog[open]::backdrop{animation:hint-in 150ms ease}
 @media(max-width:620px){
   .editor.viewing .work-area{height:calc(100dvh - 94px)}
   .editor:not(.viewing) .work-area{height:410px}
-  .header-actions #output{max-width:108px;white-space:normal;line-height:1.2;font-size:0;width:25px;padding:0}
+  .header-actions #output{position:relative;max-width:108px;white-space:normal;line-height:1.2;font-size:0;width:25px;padding:0}
   .header-actions #output:after{content:'↗';font-size:17px}
+  .header-actions #output .export-caret{position:absolute;right:1px;bottom:4px}
   .header-actions #undo,.header-actions #redo{display:none}
   .viewer-pill .icon-button{width:24px}
   .tools{grid-template-columns:repeat(6,1fr)}
@@ -253,14 +262,13 @@ dialog.dialog-compact{--dialog-group-bg:var(--e-well);--dialog-group-line:var(--
 .dialog-compact p{margin:0 0 10px;font-size:13px;line-height:1.45}
 .dialog-compact .dialog-actions{margin-top:14px;gap:6px}
 .dialog-compact .primary{padding:7px 15px}
-.dialog-compact .dialog-leading-action{margin-right:auto}
 .dialog-compact .dialog-group{min-width:0;margin:0;padding:9px 10px 10px;border:1px solid var(--dialog-group-line);border-radius:10px;background:var(--dialog-group-bg)}
 .output-size-group legend{padding:0 5px;font-size:13px;font-weight:600}
 .dialog-compact .output-size{margin:0 0 10px}
 .dialog-compact .output-size button{min-height:33px;padding:4px 3px;font-size:13px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
 .output-size-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .output-size-fields label{display:grid;gap:4px;font-size:13px;color:var(--dialog-muted)}
-.output-size-fields input{height:36px;border:1px solid var(--dialog-group-line);background:var(--e-panel);font-size:16px;line-height:1.2}
+.output-size-fields :is(input,select){height:36px;border:1px solid var(--dialog-group-line);background:var(--e-panel);font-size:16px;line-height:1.2}
 .output-size-lock{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:13px}
 .output-size-lock input{margin:0}
 .dialog-compact #output-size-error{margin:6px 0 0;color:var(--danger)}

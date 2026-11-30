@@ -24,7 +24,8 @@
 @media(max-width:620px){
   #back-viewer{font-size:11px;max-width:64px;white-space:normal;line-height:1.2}
 }
-.prototype-bar{display:flex;align-items:center;justify-content:space-between;font-size:12px;height:42px;background:var(--background);border-bottom:1px solid var(--border);padding:0 18px;gap:12px}
+:root{--prototype-bar-height:42px}
+.prototype-bar{position:sticky;top:0;z-index:75;display:flex;align-items:center;justify-content:space-between;font-size:12px;height:var(--prototype-bar-height);background:var(--background);border-bottom:1px solid var(--border);padding:0 18px;gap:12px}
 .scenarios button.selected{background:var(--accent-soft);color:var(--accent)}
 .scenarios button[aria-disabled=true]{opacity:.35;cursor:default;background:none}
 .scenarios .divider{height:16px;margin:0 6px;align-self:center}

@@ -13,7 +13,18 @@ function commit(change){const before=JSON.stringify(state);change();state.dirty=
 function undo(){if(!history.length)return;future.push(JSON.stringify(state));state=JSON.parse(history.pop());render();}
 function redo(){if(!future.length)return;history.push(JSON.stringify(state));state=JSON.parse(future.pop());render();}
 function toast(message,canUndo=false){$('#toast').innerHTML=`<span>${escapeHtml(message)}</span>${canUndo?button('toast-undo','Undo','quiet'):''}`;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,canUndo?7000:4500);}
-function modal(title,html,cls=''){$('#dialog').className=cls;$('#dialog-title').textContent=title;$('#dialog-content').innerHTML=html;$('#dialog').showModal();}
+let dialogReturnFocus=null;
+function modal(title,html,cls=''){
+  const dialog=$('#dialog');
+  dialog.className=cls;
+  $('#dialog-title').textContent=title;
+  $('#dialog-content').innerHTML=html;
+  // The scene bar belongs to the prototype. Only the app behind the dialog is inert.
+  if(dialog.open){$('#close-dialog').focus();return;}
+  dialogReturnFocus=document.activeElement;
+  dialog.show();
+  $('#app-shell').inert=true;
+}
 /* A scene's document as it opens. withKeptEdits=false is the file with nothing kept on it, which is
    what "is this file edited" compares against; Palms.jpg opens with the Warm style already kept, so
    the prototype has an edited file without a round trip through the editor. */
@@ -71,6 +82,7 @@ function updatePicture(){
 function render(){
   syncDirty();
   const video=state.mode==='video';$('#editor').classList.toggle('video',video);$('#timeline').hidden=!video;
+  syncExportButton();
   showDirty();
   $('#undo').disabled=!history.length;$('#redo').disabled=!future.length;
   renderFrameStrip();renderInspector();renderTimeline();updatePicture();
@@ -102,12 +114,30 @@ function setValue(key,value){
   else{settings()[key]=value;if(key==='caption')state.captionVisible=true;}
   normalizeTimeline();state.dirty=true;updatePicture();if(state.mode==='video')renderTimeline();showDirty();refreshControlStates();
 }
-function outputDialog(kind='copy'){
-  if(kind!=='copy'){
-    const frame=kind==='frame';
-    modal(frame?'Save frame as photo':'Save audio',`<div class="output-option"><div><strong>${frame?'Current frame · PNG':'Audio · M4A'}</strong><p>${frame?formatTime(state.time):'With your cuts, volume and fades.'}</p></div>${button('demo-export','Save','primary',`data-label="${frame?'Saving frame':'Saving audio'}"`)}</div>`);
-    return;
+function syncExportButton(){
+  const output=$('#output'),video=state.mode==='video';
+  $('#output-label').textContent=video?'Export':'Export…';
+  output.querySelector('.export-caret').hidden=!video;
+  if(video){
+    output.setAttribute('aria-haspopup','menu');
+    if(!output.hasAttribute('aria-expanded'))output.setAttribute('aria-expanded','false');
+  }else{
+    output.removeAttribute('aria-haspopup');
+    output.removeAttribute('aria-expanded');
   }
+}
+function openExport(){
+  const output=$('#output');
+  if(state.mode!=='video'){outputDialog();return;}
+  if(output.getAttribute('aria-expanded')==='true'){closeMenu(true);return;}
+  const media=currentMedia(),hasVideo=Boolean(media.video&&duration()>0);
+  openMenu(0,0,[
+    {label:'Export video…',action:'export-video',disabled:!hasVideo},
+    {label:'Export GIF…',action:'export-gif',disabled:!hasVideo},
+    {label:'Export audio…',action:'export-audio',disabled:!hasVideo||media.hasAudio===false}
+  ],output);
+}
+function outputDialog(){
   const intro='<p>A new file with your edits. The original stays as it is.</p>';
   // The copy is what the screen shows (2026-11-27): no SDR switch, a note when the colour mode retones it.
   const mode=$('#hdr-mode').firstChild.textContent,item=currentMedia();
@@ -162,8 +192,10 @@ function action(name,node){
     'mute-selected':()=>{const audio=selectedAudio();if(audio)commit(()=>audio.settings.mute=!audio.settings.mute);},
     relink:()=>{relinkId=state.selection;$('#audio-file').click();},
     cover:()=>{commit(()=>state.settings.coverTime=state.time);toast(`Frame ${formatTime(state.time)} is now the cover in this preview.`);},
-    'frame-photo':()=>outputDialog('frame'),
-    extract:()=>{},
+    'frame-photo':()=>modal('Save frame as photo',`<div class="output-option"><div><strong>Current frame · PNG</strong><p>${formatTime(state.time)}</p></div>${button('demo-export','Save','primary','data-label="Saving frame"')}</div>`),
+    'export-video':outputDialog,
+    'export-gif':gifExportDialog,
+    'export-audio':audioExportDialog,
     'demo-export':()=>{$('#dialog').close();startJob(node.dataset.label||'Creating copy');},
     'job-cancel':()=>{jobAnimation?.cancel();jobAnimation=null;toast('Cancelled. Nothing was saved.');},
     'toast-dismiss':hideToast,
@@ -217,16 +249,40 @@ $('#undo').innerHTML=icon('undo');$('#redo').innerHTML=icon('redo');$('#focus').
 $('#undo').onclick=undo;$('#redo').onclick=redo;$('#play').onclick=play;$('#split').onclick=splitClip;$('#add-audio').onclick=()=>action('add-audio');;
 $('#theme').onclick=()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';};
 $('#focus').onclick=()=>{$('#editor').classList.toggle('focus');updatePlayhead();};
-$('#output').onclick=()=>outputDialog();
+$('#output').onclick=openExport;
+$('#output').onkeydown=event=>{
+  if(state.mode==='video'&&(event.key==='ArrowDown'||event.key==='ArrowUp')){
+    event.preventDefault();
+    openExport();
+    if(event.key==='ArrowUp')$('#context-menu button:last-of-type:not(:disabled)')?.focus();
+  }
+};
 $('#reset').onclick=()=>modal('Revert to original?',`<p>All edits to ${state.mode==='video'?'the video, including cuts,':'the photo'} will be reset. This cannot be undone.</p>${button('confirm-reset','Revert to original','primary wide')}${button('close-modal','Cancel','quiet wide')}`);
 $('#close-dialog').onclick=()=>$('#dialog').close();
+$('#dialog').addEventListener('close',()=>{
+  if($('#dialog').open)return;
+  $('#app-shell').inert=false;
+  const active=document.activeElement;
+  if((active===document.body||$('#dialog').contains(active))&&dialogReturnFocus?.isConnected){
+    dialogReturnFocus.focus({preventScroll:true});
+  }
+  dialogReturnFocus=null;
+});
 $('#audio-file').onchange=event=>{
   const file=event.target.files[0];if(!file)return;
   if(relinkId){commit(()=>{const audio=state.audio.find(a=>a.id===relinkId);if(audio){audio.name=file.name;audio.missing=false;}});relinkId=null;event.target.value='';return;}
   readAudioFile(file);event.target.value='';
 };
 document.addEventListener('keydown',event=>{
-  if($('#dialog').open||document.activeElement.isContentEditable||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;
+  const dialog=$('#dialog');
+  if(dialog.open){
+    if(event.key==='Escape'&&!event.defaultPrevented){
+      event.preventDefault();
+      dialog.close();
+    }
+    return;
+  }
+  if(document.activeElement.isContentEditable||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;
   // Hold \ to see the original (RD-502): the editor always, the viewer for an edited file, never in fullscreen.
   if(event.key==='\\'&&!event.repeat&&(!viewerMode||editedIds.has(currentScene))&&!$('#app-shell').classList.contains('focus-view')){event.preventDefault();heldBackslash=compareOriginal;toggleComparison(true);}
   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?redo():undo();}

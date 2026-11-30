@@ -187,8 +187,8 @@ hours), filling from the start so a long film's wave grows; kept in memory for t
 
 ### 3.7 Export edited audio
 
-See [ME-245](../../release-1.1.0/tickets/ME-245-export-edited-audio.md) for `Create a copy…` →
-`Audio only…`, edited-audio timing, stream-copy eligibility and format research.
+See [ME-245](../../release-1.1.0/tickets/ME-245-export-edited-audio.md) for `Export` →
+`Export audio…`, edited-audio timing, stream-copy eligibility and format research.
 
 ---
 

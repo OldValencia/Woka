@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="woka/shell.css">
   <link rel="stylesheet" href="woka/viewer.css">
   <link rel="stylesheet" href="woka/editor.css">
+  <link rel="stylesheet" href="woka/gif-export.css">
   <link rel="stylesheet" href="woka/library.css">
 </head>
 <body>
@@ -35,7 +36,7 @@
         <span class="pill-divider size-part"></span><button id="pip-toggle" class="icon-button window-part" aria-pressed="false"></button><button id="media-info" class="icon-button" aria-label="File information"></button>
         <div class="viewer-actions" hidden><button id="viewer-original" class="pill-edit" aria-pressed="false" data-tip="Show the original. Click again to return, or press and hold. Shortcut: hold \" hidden></button><button id="toggle-carousel" class="icon-button" aria-label="Hide filmstrip" aria-pressed="true"></button><span class="pill-divider edit-part"></span><button id="enter-editor" class="pill-edit edit-part" data-tip="Open the editor. The picture stays in view while panels change around it.">Edit</button></div>
       </div>
-      <div class="header-trailing"><div class="header-actions"><button id="compare" class="quiet" aria-pressed="false" data-tip="Show the original. Click again to return, or press and hold. Shortcut: hold \"></button><button id="help" class="icon-button" aria-label="Tips for this task">?</button><button id="focus" class="icon-button" aria-label="Hide settings (F6)"></button><span class="divider"></span><button id="output" class="quiet" data-tip="Make a separate file with your edits applied, ready for other apps.">Create a copy…</button><button id="done" class="primary" data-tip="Keep your edits for Woka and return to the viewer. You can edit again later.">Done</button></div><div class="window-buttons" aria-hidden="true"><span>−</span><span>□</span><span>×</span></div></div>
+      <div class="header-trailing"><div class="header-actions"><button id="compare" class="quiet" aria-pressed="false" data-tip="Show the original. Click again to return, or press and hold. Shortcut: hold \"></button><button id="help" class="icon-button" aria-label="Tips for this task">?</button><button id="focus" class="icon-button" aria-label="Hide settings (F6)"></button><span class="divider"></span><button id="output" class="quiet" aria-label="Export" data-tip="Make a separate file with your edits applied."><span id="output-label">Export…</span><span class="export-caret" hidden aria-hidden="true"></span></button><button id="done" class="primary" data-tip="Keep your edits for Woka and return to the viewer. You can edit again later.">Done</button></div><div class="window-buttons" aria-hidden="true"><span>−</span><span>□</span><span>×</span></div></div>
     </header>
     <div class="workspace">
       <section class="work-area" aria-label="Canvas">
@@ -103,6 +104,7 @@
   <script src="woka/nowplaying.js"></script>
   <script src="woka/fullscreen.js"></script>
   <script src="woka/dialogs.js"></script>
+  <script src="woka/gif-export.js"></script>
   <script src="woka/library.js"></script>
   <script src="woka/library-actions.js"></script>
   <script src="woka/settings.js"></script>

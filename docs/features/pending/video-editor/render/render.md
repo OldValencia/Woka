@@ -14,7 +14,7 @@ Umbrella: [`../video-editor.md`](../video-editor.md) §3.5 and §4.5. Ticket ids
 |---|---|---|
 | ME-290 | Probe: can JavaCV copy packets? | **done 2026-11-01** — yes, in process; `libopenh264` for encoding. Measured at the end of this file; probe `jvmTest/probe/PacketCopyProbe.kt` |
 | [ME-291](tickets/ME-291-render-video.md) | Render video… — folds in ME-292, ME-293's progress and cancel, and VF-104 | **done 2026-11-01**, build and tests green; **not yet looked at on screen** |
-| [ME-296](../../release-1.1.0/tickets/ME-296-render-gif.md) | Render GIF… | Specified for 1.1.0 |
+| [ME-296](../../release-1.1.0/tickets/ME-296-render-gif.md) | Export GIF… | Prototype available for 1.1.0 |
 
 Every other block is in [the shared backlog](../backlog.md) §290.
 
@@ -25,7 +25,7 @@ Every other block is in [the shared backlog](../backlog.md) §290.
 **In.** `Render video…` over the whole document: cuts, per-clip speed, freezes, colour, crop, markup
 with its timing, audio including a detached or external track. A progress banner that outlives the
 editor. A new file, never an overwrite. Also **"this frame as a photo"** and
-**`Render GIF…`** (§3.1a), both of which are outputs and have nowhere better to live.
+**`Export GIF…`** (§3.1a), both of which are outputs and have nowhere better to live.
 
 **Out.** Choosing a format, a codec, a container or a bitrate. Presets. Uploading anywhere.
 
@@ -52,20 +52,17 @@ Author's decision, 2026-09-03. One click, then a progress bar. Concretely:
   `copyNameBeside`-style non-clobbering naming is the existing behaviour to follow: the rule that a
   copy never silently replaces another file is already in the tree.
 
-### 3.1a A GIF is a third entry, and deliberately the quieter one
+### 3.1a GIF export from a selected range
 
-Accepted 2026-09-03 for short videos as a secondary export. In the current editor,
-[`Render GIF…`](../../release-1.1.0/tickets/ME-296-render-gif.md) appears in `Create a copy…` and
+[`Export GIF…`](../../release-1.1.0/tickets/ME-296-render-gif.md) appears alongside video and audio in
+the video editor's `Export` menu for video with a known positive result duration. It opens a visual range picker
+on the edited timeline. The selected interval can be up to 30 seconds, including when the edit
+itself is longer. The dialog sets dimensions, frame rate, colour quality, loop behavior,
+optimization and the filename. The encoded GIF preview supplies the exact file size.
 
-- **appears only when the result is short** — ME-296 starts at 30 s of edited result;
-- **says what it costs.** A GIF has no sound, is limited to 256 colours per frame, and for the same
-  clip is usually *larger* than a muted `mp4` that also looks better. The honest framing of the
-  choice is "a GIF, or just a video with no sound", and the menu should put it that way rather than
-  presenting a GIF as the way to get a small file.
-
-It is a render **target** and not a second mechanism: the same document, the same fold, ffmpeg's
-palettegen and paletteuse at the end instead of a video encoder. It therefore inherits §3.3's parity
-requirement unchanged.
+GIF uses the same document and picture fold, with FFmpeg's palette filters and GIF encoder at
+the output. It inherits §3.3's picture parity requirement. The dialog explains that GIF has no
+audio, uses a limited palette and can be larger than a muted MP4.
 
 ### 3.2 Copy everything, or encode everything — decided by whether any pixel work exists
 
@@ -150,6 +147,7 @@ window closes has to be answered the way ME-125 answered a save in flight.
 | 2026-09-03 | What happens when a cut is not on a keyframe? | **The whole render demotes to the encode path, and says so** | Moving the boundary would change the result the user approved, which is exactly what not snapping the cut was for (§3.2) |
 | 2026-09-03 | Process or in-process ffmpeg? | **In-process, following ME-181 — unless the copy path cannot be reached that way** | ME-181 is a working precedent against the bundled build; the copy path is the one thing that may force the other answer (§3.4) |
 | 2026-11-04 | HDR through a render? | **An encode tone maps to SDR with the canvas's own stage; a copy keeps the source's HDR** | Author's call, "as in Woka": `hdrStageFor` in `RasterRecipe.source`, the same shader and `ASSUMED_WHITE_POINT` as the viewer, so the file matches the preview (§3.3). A cuts-only copy carries the stream's colour tags with its packets and stays HDR, losslessly. Test: `VideoRenderHdrTest` |
+| 2026-11-30 | What can GIF export cover? | **A selected range up to 30 seconds on the edited timeline** | The GIF dialog can export part of any edit and show the encoded result and its byte size (§3.1a) |
 
 ---
 

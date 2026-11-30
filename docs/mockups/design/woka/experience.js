@@ -137,12 +137,12 @@ function helpDialog(){
   const video=state.mode==='video';
   modal(video?'A short edit, step by step':'A quick photo edit',video?`
     <button class="help-option" data-action="help-clip"><strong>1. Keep the moments you want</strong><span>Point at the timeline to preview a moment. Click the scissors on the playhead or press S to split. Select a part you don't need and press Delete. Drag clips to change their order.</span></button>
-    <button class="help-option" data-action="help-output"><strong>2. Keep the edit or make a finished copy</strong><span>Done keeps your edit in Woka. Create a copy makes a file other apps can open.</span></button>
+    <button class="help-option" data-action="help-output"><strong>2. Keep the edit or export a file</strong><span>Done keeps your edit in Woka. Export offers video, GIF and audio.</span></button>
     <p>Right-click a clip for more actions. The line above the tabs shows whether you're changing one clip or the whole video.</p>`:`
     <button class="help-option" data-action="help-styles"><strong>1. Try a style</strong><span>Point at a style to preview it on your photo, click to keep it.</span></button>
     <button class="help-option" data-action="help-adjust"><strong>2. Fine-tune light and colour</strong><span>Try Auto first. Sliders stick at zero, and a changed value can be reset with one click.</span></button>
     <button class="help-option" data-action="help-crop"><strong>3. Frame the picture</strong><span>Choose a shape, drag the edges, level the horizon with Straighten.</span></button>
-    <button class="help-option" data-action="help-output"><strong>4. Compare, then finish</strong><span>Click Original, or hold it or \\, to see the photo before your edits. Done keeps your edit; Create a copy makes a separate file.</span></button>`);
+    <button class="help-option" data-action="help-output"><strong>4. Compare, then finish</strong><span>Click Original, or hold it or \\, to see the photo before your edits. Done keeps your edit. Export makes a separate file.</span></button>`);
 }
 function initExperience(){
   savedSnapshot=JSON.stringify(state);
@@ -154,7 +154,7 @@ function initExperience(){
     if(action==='stay-editor')$('#dialog').close();
     if(action==='finish-editor'){$('#dialog').close();finishEditing();}
     if(action==='discard-session'){$('#dialog').close();state=JSON.parse(savedSnapshot);history=[];future=[];render();setViewer(true);}
-    if(action.startsWith('help-')){$('#dialog').close();if(viewerMode)setViewer(false);const step=action.slice(5);if(step==='clip'){if(!selectedClip()){state.selection=state.clips[0].id;}setTool('clip');}else if(step==='output')outputDialog();else if(step==='audio')window.setTimeout(()=>window.action?.('add-audio'),0);else setTool(step);}
+    if(action.startsWith('help-')){$('#dialog').close();if(viewerMode)setViewer(false);const step=action.slice(5);if(step==='clip'){if(!selectedClip()){state.selection=state.clips[0].id;}setTool('clip');}else if(step==='output')openExport();else if(step==='audio')window.setTimeout(()=>window.action?.('add-audio'),0);else setTool(step);}
   });
   document.addEventListener('pointerover',event=>{const target=event.target.closest('[data-tip],button[aria-label]');if(target)queueTooltip(target);});
   document.addEventListener('pointerout',event=>{if(!tooltipTarget)return;if(event.relatedTarget?.closest?.('#tooltip')||tooltipTarget.contains(event.relatedTarget))return;if(tooltipTarget.contains(event.target))hideTooltip();});
