@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.IntSize
 
 /**
- * A way out of the editor other than `Done` — `Create a copy…`, `Save frame as photo…`, or
+ * A way out of the editor other than `Done` — `Export…`, `Save frame as photo…`, or
  * a `RenderOnly` file's `Done` (`video-editor.md` §4.5, ME-291, RD-401).
  *
  * **Named by the engine, run by the engine, and nothing else about it is the shell's.**
@@ -27,16 +27,16 @@ data class EditorExport(
      */
     val atMs: Long? = null,
     /**
-     * The size `Create a copy` chose (RD-401), in pixels of the result, stamped by the shell;
+     * The export size (RD-401), in pixels of the result, stamped by the shell;
      * null for the full frame. **It replaces the document's Resize** — a copy's size is the
      * copy's own, and what `Done` saved does not size it.
      */
     val size: IntSize? = null,
     /** The progress toast's words while it runs, without the ellipsis. */
-    val progress: String = "Creating copy",
+    val progress: String = "Exporting",
     /**
      * A still of the moment under the play head rather than the whole edit — the timeline's
-     * `Save frame as photo…`, not `Create a copy`'s. The shell finds its doors by this.
+     * `Save frame as photo…`. The shell uses this to identify the frame export.
      */
     val frame: Boolean = false
 )

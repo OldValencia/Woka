@@ -65,7 +65,7 @@ internal fun EditorScreen(
     var helpOpen by remember { mutableStateOf(false) }
 
     // The editor takes over the shell's bar rather than drawing a second one — see EditorTopBarSetup.
-    EditorTopBarSetup(
+    val openExport = EditorTopBarSetup(
         // "This photograph carries an edit", not `isDirty`, which is the exit dialog's question.
         isEdited = !document.isEmpty,
         canUndo = canUndo,
@@ -76,6 +76,7 @@ internal fun EditorScreen(
         onUndo = session::undo,
         onRedo = session::redo,
         onDone = onDone,
+        video = engine.kind == MediaKind.Video,
         onHelp = { helpOpen = true }
     )
 
@@ -104,13 +105,12 @@ internal fun EditorScreen(
     }
     val canvasDocument = canvasDocumentFor(activeTool, document, original.active)
     val skipped = skippedOps(document, registry, engine.kind)
-    val onCopy = LocalDoneChoices.current.onCopy
     if (helpOpen) {
         EditorHelpSheet(
             video = engine.kind == MediaKind.Video,
             onStep = { step ->
                 helpOpen = false
-                tabs.follow(step, session, onCopy)
+                tabs.follow(step, session, openExport)
             },
             onDismiss = { helpOpen = false }
         )

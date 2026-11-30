@@ -11,7 +11,7 @@ import com.woka.feature.editor.core.EditorExport
  * engine exports, and the header's and the timeline's doors to them.
  *
  * **`Done ▾` is gone** (RD-201): a drop-down beside the one affirmative action was bad UX
- * (answer 3). The other exports are `Create a copy…` ([onCopy]) and the timeline menus'
+ * (answer 3). The other exports are the header's Export action ([onCopy]) and the timeline menus'
  * `Save frame as photo…` ([onSaveFrame]); [instead] remains — on a film that cannot keep the
  * edit, the render takes `Done`'s place.
  *
@@ -27,7 +27,7 @@ internal class DoneChoices(
     val onExport: (EditorExport) -> Unit,
     /** False for `RenderOnly` (ME-289): the file cannot keep the edit, so `Done` gives way. */
     val keeps: Boolean = true,
-    /** `Create a copy…` in the header (RD-401). */
+    /** Opens the existing export settings for the current medium. */
     val onCopy: () -> Unit = {},
     /** The timeline menus' `Save frame as photo…`; null where the engine offers no frame. */
     val onSaveFrame: (() -> Unit)? = null

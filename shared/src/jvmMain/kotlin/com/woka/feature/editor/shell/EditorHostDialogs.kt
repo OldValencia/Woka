@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.unit.IntSize
 import com.woka.core.data.MediaKind
+import com.woka.core.ui.image.copiesAsFileOnly
 import com.woka.feature.editor.core.EditScope
 import com.woka.feature.editor.core.EditorEngine
 import com.woka.feature.editor.core.EditorSession
@@ -40,7 +41,7 @@ internal class EditorAnswers(
 
 /**
  * The editor's dialogs, whichever [question] is open (RD-401): Revert, `Keep your changes?`,
- * `Save your changes?`, `Create a finished copy` and `Save frame as photo` — in the
+ * `Save your changes?`, Export and `Save frame as photo` — in the
  * prototype's frame, over the editor's room.
  *
  * A fifth question — the window's close button, ME-160 — is deliberately **not** here. It is
@@ -83,9 +84,13 @@ private fun Questions(
             onSave = answers.save,
             onCancel = answers.dismiss
         )
-        EditorQuestion.Copy -> CreateCopyDialog(
+        EditorQuestion.Copy -> ExportDialog(
             size = rememberOutputSize(engine, session, copy = true),
-            video = video,
+            title = when {
+                video -> "Export video"
+                session.media.file.copiesAsFileOnly && engine.frames.playsAsAnimation -> "Export GIF"
+                else -> "Export photo"
+            },
             retone = retoneOf(engine.sourceColor),
             onCreate = answers.copy,
             onCancel = answers.dismiss

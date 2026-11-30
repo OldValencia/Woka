@@ -27,7 +27,7 @@ import com.woka.feature.editor.core.focusClip
 import com.woka.feature.editor.tools.trim.TrimTool
 import com.woka.feature.editor.tools.trim.wholeSource
 
-/** Where a step of the help sheet leads: a tool's tab, the film's first clip, or `Create a copy`. */
+/** Where a step of the help sheet leads: a tool's tab, the film's first clip, or Export. */
 internal sealed interface HelpStep {
     data class Tool(val toolId: String) : HelpStep
     data object Clip : HelpStep
@@ -45,8 +45,8 @@ private val VIDEO_STEPS = listOf(
         HelpStep.Clip
     ),
     HelpCard(
-        "2. Keep the edit or make a finished copy",
-        "Done keeps your edit in Woka. Create a copy makes a file other apps can open.",
+        "2. Keep the edit or export a file",
+        "Done keeps your edit in Woka. Export video makes a file other apps can open.",
         HelpStep.Copy
     )
 )
@@ -61,7 +61,7 @@ private val PHOTO_STEPS = listOf(
     HelpCard("3. Frame the picture", "Choose a shape, drag the edges, level the horizon with Straighten.", HelpStep.Tool("crop")),
     HelpCard(
         "4. Compare, then finish",
-        "Click Original, or hold it or \\, to see the photo before your edits. Done keeps your edit; Create a copy makes a separate file.",
+        "Click Original, or hold it or \\, to see the photo before your edits. Done keeps your edit. Export makes a separate file.",
         HelpStep.Copy
     )
 )
@@ -118,7 +118,7 @@ private fun HelpOption(card: HelpCard, tag: String, onClick: () -> Unit) {
 
 /**
  * Where [step] leads (`experience.js` `help-*`): its tool's tab; for a film's first step the
- * first clip, selected as a click would, and its Clip tab; or `Create a copy`.
+ * first clip, selected as a click would, and its Clip tab; or Export.
  */
 internal fun EditorTabState.follow(step: HelpStep, session: EditorSession, onCopy: () -> Unit) {
     val toolId = when (step) {

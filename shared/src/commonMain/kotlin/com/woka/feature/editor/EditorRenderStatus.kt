@@ -50,7 +50,7 @@ object EditorRenderStatus {
 
     val running: Boolean get() = job?.isActive == true
 
-    /** [label] is the job in the prototype's words — "Creating copy", "Saving frame" — without the ellipsis. */
+    /** [label] is the job in the prototype's words — "Exporting", "Saving frame" — without the ellipsis. */
     fun started(label: String, work: Job) {
         job = work
         savedTo = null

@@ -29,7 +29,7 @@ import com.woka.core.ui.theme.Theme
 /**
  * The prototype's dialog over the editor (RD-401, `editor.css` `dialog`): the room's panel,
  * a hairline, a title with `×` beside it, then the body and the actions at the lower right.
- * [compact] is `.dialog-compact` — `Save your changes?` and `Create a finished copy` — and
+ * [compact] is `.dialog-compact` — `Save your changes?` and Export — and
  * the rest take the full frame: `Keep your changes?`, `Revert to original?`, the help sheet.
  *
  * **`Theme.room`**: these open over the editor only, so they take its palette, never the
@@ -101,11 +101,10 @@ internal fun EditorDialogText(text: String, compact: Boolean = false, modifier: 
     )
 }
 
-/** `.dialog-actions`: right-aligned; [leading] stands alone at the left (`.dialog-leading-action`). */
+/** `.dialog-actions`: right-aligned buttons. */
 @Composable
 internal fun EditorDialogActions(
     compact: Boolean = false,
-    leading: (@Composable () -> Unit)? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     val frame = EditorDialogTokens.Frame
@@ -115,7 +114,6 @@ internal fun EditorDialogActions(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (compact) small.actionsGap else frame.actionsGap)
     ) {
-        leading?.invoke()
         Spacer(Modifier.weight(1f))
         content()
     }
