@@ -14,7 +14,7 @@ Umbrella: [`../video-editor.md`](../video-editor.md) §3.5 and §4.5. Ticket ids
 |---|---|---|
 | ME-290 | Probe: can JavaCV copy packets? | **done 2026-11-01** — yes, in process; `libopenh264` for encoding. Measured at the end of this file; probe `jvmTest/probe/PacketCopyProbe.kt` |
 | [ME-291](tickets/ME-291-render-video.md) | Render video… — folds in ME-292, ME-293's progress and cancel, and VF-104 | **done 2026-11-01**, build and tests green; **not yet looked at on screen** |
-| [ME-296](../../release-1.1.0/tickets/ME-296-render-gif.md) | Export GIF… | Prototype available for 1.1.0 |
+| [ME-296](../../release-1.1.0/tickets/ME-296-render-gif.md) | Export GIF… | **Done 2026-11-30** |
 
 Every other block is in [the shared backlog](../backlog.md) §290.
 

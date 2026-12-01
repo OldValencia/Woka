@@ -33,7 +33,8 @@ internal class SeekPreviewSource(
     private val file: File,
     private val keyframesOnly: Boolean,
     private val sourceWidth: Int,
-    private val sourceHeight: Int
+    private val sourceHeight: Int,
+    private val selectedStream: Int? = null
 ) {
     private var grabber: FFmpegFrameGrabber? = null
     private var unusable = false
@@ -70,6 +71,7 @@ internal class SeekPreviewSource(
                 setVideoOption("threads", PREVIEW_THREADS)
                 if (keyframesOnly) setVideoOption("skip_frame", "nokey")
                 pixelFormat = AV_PIX_FMT_RGBA
+                selectedStream?.let { videoStream = it }
                 audioStream = Int.MAX_VALUE // no stream matches, so none is opened
                 applyPreviewSize()
                 start()

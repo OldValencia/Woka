@@ -20,7 +20,7 @@ import com.woka.core.ui.components.frames.FrameTransport
 import com.woka.core.ui.components.frames.durationMs
 import com.woka.core.ui.components.frames.playable
 import com.woka.core.ui.components.frames.playablePosition
-import com.woka.core.ui.components.frames.seekTo
+import com.woka.core.ui.components.frames.scrubTo
 import com.woka.core.ui.components.frames.step
 import com.woka.core.ui.components.frames.togglePlaying
 import com.woka.core.ui.icons.Icons
@@ -79,7 +79,7 @@ fun FrameTransportBar(
 }
 
 /**
- * The seek over the timed frames: a drag or a click pauses and shows that frame; the tooltip
+ * The seek over the timed frames: a drag or a click shows that frame and keeps play or pause; the tooltip
  * names the frame as the leading label does, over its thumbnail.
  */
 @Composable
@@ -100,7 +100,7 @@ private fun FrameSeek(
     MediaSlider(
         value = { transport.playablePosition().toFloat() / last },
         onValueChange = { fraction ->
-            walk.getOrNull((fraction * last).roundToInt())?.let { transport.seekTo(it.index) }
+            walk.getOrNull((fraction * last).roundToInt())?.let { transport.scrubTo(it.index) }
         },
         style = colors.slider,
         tooltipText = { fraction -> labelAt(transport, walk.getOrNull((fraction * last).roundToInt())?.index) },

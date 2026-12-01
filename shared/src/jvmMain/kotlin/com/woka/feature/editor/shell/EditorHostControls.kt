@@ -40,8 +40,6 @@ internal fun EditorHostControls(
     keys: CanvasKeys?,
     content: @Composable (EditorHostActions) -> Unit
 ) {
-    // Whether the *file* still carries something to remove — seeded once, and moved by
-    // the only thing in this session that can change it (ME-107).
     var carriesEdit by remember(session) { mutableStateOf(carriesStoredEdit) }
     var question by remember { mutableStateOf<EditorQuestion?>(null) }
     var frameAtMs by remember { mutableLongStateOf(0L) }
@@ -69,6 +67,7 @@ internal fun EditorHostControls(
         engine = engine,
         onExport = { run(it, true) },
         onCopy = { if (copyExport != null) question = EditorQuestion.Copy },
+        onExportGif = gifExportAction(engine, document) { question = EditorQuestion.GifExport },
         onSaveFrame = frameExport?.let {
             {
                 frameAtMs = engine.playHeadMs() ?: 0L
@@ -118,6 +117,7 @@ internal fun EditorHostControls(
         session = session,
         revertScope = editScope,
         frameAtMs = frameAtMs,
+        onSaved = onSaved,
         keys = keys,
         answers = EditorAnswers(
             revert = revert,

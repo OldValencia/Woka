@@ -59,7 +59,7 @@ class ExportingEngine(
  * the harness's session, the export control and bare targets for Done, Cancel and Save frame as photo.
  */
 @Composable
-fun WaysOutHost(harness: EditorHarness, engine: EditorEngine, onClose: () -> Unit = {}) {
+fun WaysOutHost(harness: EditorHarness, engine: EditorEngine, onSaved: (String) -> Unit = {}, onClose: () -> Unit = {}) {
     var exportMenuOpen by remember { mutableStateOf(false) }
     EditorHostControls(
         engine = engine,
@@ -69,12 +69,15 @@ fun WaysOutHost(harness: EditorHarness, engine: EditorEngine, onClose: () -> Uni
         carriesStoredEdit = false,
         onFrameIndex = {},
         onClose = onClose,
-        onSaved = {},
+        onSaved = onSaved,
         keys = null
     ) { actions ->
         Row {
             Box(Modifier.size(20.dp).clickable { actions.done() }.testTag("host-done"))
-            ExportButton(engine.kind == MediaKind.Video, exportMenuOpen, { exportMenuOpen = it }, actions.choices.onCopy)
+            ExportButton(
+                engine.kind == MediaKind.Video, exportMenuOpen, { exportMenuOpen = it },
+                actions.choices.onExportGif, actions.choices.onCopy
+            )
             Box(Modifier.size(20.dp).clickable { actions.leave() }.testTag("host-leave"))
             Box(Modifier.size(20.dp).clickable { actions.choices.onSaveFrame?.invoke() }.testTag("host-frame"))
         }

@@ -105,7 +105,7 @@ private fun decodeAt(source: File, sourceMs: Long) = runCatching {
 }
 
 /** This image turned [turns] quarter turns clockwise; itself for none. */
-private fun Image.turnedClockwise(turns: Int): Image {
+internal fun Image.turnedClockwise(turns: Int): Image {
     val quarter = turns.mod(4)
     if (quarter == 0) return this
     val sideways = quarter % 2 == 1

@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.IntSize
 import com.woka.feature.viewer.video.engine.preview.SeekPreviewGrid
 import com.woka.feature.viewer.video.engine.preview.SeekPreviewSource
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import java.util.concurrent.PriorityBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
@@ -29,14 +30,16 @@ import java.util.concurrent.atomic.AtomicLong
  * snapshot map so a tile recomposes when its own still arrives and not before.
  *
  * The grabber is released **on the decode thread**, behind any decode still running
- * there — releasing a grabber under a live `grabImage()` is a native crash, which is the
- * lesson `RememberSeekPreview` already records.
+ * there. Releasing a grabber under a live `grabImage()` causes a native crash.
  */
 @Stable
-internal class FilmstripCells(file: File, private val durationMs: Long, codedSize: IntSize) {
+internal class FilmstripCells(
+    file: File, private val durationMs: Long, codedSize: IntSize,
+    private val maxCached: Int = Int.MAX_VALUE, videoStream: Int? = null
+) {
 
     private val grid = SeekPreviewGrid(durationMs)
-    private val source = SeekPreviewSource(file, true, codedSize.width, codedSize.height)
+    private val source = SeekPreviewSource(file, true, codedSize.width, codedSize.height, videoStream)
     /**
      * **Coarse first** (2026-11-04): every fourth cell is decoded before the ones between, so
      * the whole strip shows pictures early and the gaps shimmer until they land. One thread
@@ -46,8 +49,9 @@ internal class FilmstripCells(file: File, private val durationMs: Long, codedSiz
         ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, PriorityBlockingQueue(), ::filmstripThread)
     private val requested = AtomicLong()
     private val stills = mutableStateMapOf<Int, ImageBitmap>()
-    private val asked = HashSet<Int>()
+    private val asked = ConcurrentHashMap.newKeySet<Int>()
     private val empty = mutableStateMapOf<Int, Boolean>()
+    private val loaded = if (maxCached < Int.MAX_VALUE) ArrayDeque<Int>() else null
 
     /**
      * The still covering source [sourceMs], or null until it has been decoded.
@@ -64,9 +68,16 @@ internal class FilmstripCells(file: File, private val durationMs: Long, codedSiz
         while (cell > 0 && empty[cell] == true) cell--
         stills[cell]?.let { return it }
         nearby(cell, sourceMs, spanMs)?.let { return it }
-        if (asked.add(cell)) {
+        if (executor.queue.size < maxCached && asked.add(cell)) {
             executor.execute(CellTask(passOf(cell), requested.getAndIncrement()) {
                 val still = source.frameAt(grid.midpointOf(cell))
+                if (loaded?.size == maxCached) {
+                    val old = loaded.removeFirst()
+                    stills.remove(old)
+                    empty.remove(old)
+                    asked.remove(old)
+                }
+                loaded?.addLast(cell)
                 if (still != null) stills[cell] = still else empty[cell] = true
             })
         }
@@ -111,16 +122,19 @@ internal class FilmstripCells(file: File, private val durationMs: Long, codedSiz
     }
 }
 
-/** One set of cells per file and length, closed when the band leaves the screen. */
 @Composable
-internal fun rememberFilmstrip(file: File?, durationMs: Long, codedSize: IntSize): FilmstripCells? {
+internal fun rememberFilmstrip(
+    file: File?, durationMs: Long, codedSize: IntSize,
+    maxCached: Int = Int.MAX_VALUE, videoStream: Int? = null
+): FilmstripCells? {
     if (file == null || durationMs <= 0L || codedSize == IntSize.Zero) return null
-    val cells = remember(file, durationMs, codedSize) { FilmstripCells(file, durationMs, codedSize) }
+    val cells = remember(file, durationMs, codedSize, maxCached, videoStream) {
+        FilmstripCells(file, durationMs, codedSize, maxCached, videoStream)
+    }
     DisposableEffect(cells) { onDispose { cells.close() } }
     return cells
 }
 
-/** One cell's decode, ordered coarse pass first, then by when it was asked for. */
 private class CellTask(val pass: Int, val order: Long, val work: () -> Unit) : Runnable, Comparable<CellTask> {
     override fun run() = work()
     override fun compareTo(other: CellTask): Int = compareValuesBy(this, other, { it.pass }, { it.order })

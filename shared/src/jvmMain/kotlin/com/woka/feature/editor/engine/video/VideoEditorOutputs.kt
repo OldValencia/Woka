@@ -1,6 +1,7 @@
 package com.woka.feature.editor.engine.video
 
 import androidx.compose.ui.unit.IntSize
+import com.woka.core.data.HdrViewMode
 import com.woka.feature.editor.core.EditCapability
 import com.woka.feature.editor.core.EditDocument
 import com.woka.feature.editor.core.EditLayers
@@ -38,7 +39,7 @@ internal abstract class VideoEditorOutputs(
     private val file: File,
     private val registry: EditorToolRegistry,
     capability: EditCapability
-) : EditorEngine {
+) : EditorEngine, VideoGifOutput {
 
     /** What a write does to the file, and the stamp it carries — see `VideoEditorWrites`. */
     private val writes = VideoEditorWrites(file, capability)
@@ -81,6 +82,11 @@ internal abstract class VideoEditorOutputs(
         }
 
     abstract override val sourceSize: IntSize
+
+    protected open val gifVideoStream: Int? get() = null
+
+    override suspend fun captureGifSource(layers: EditLayers, mode: HdrViewMode): GifExportSource =
+        captureGifExportSource(file, layers.base, registry, mode, gifVideoStream) { looksFor(layers) }
 
     /**
      * Each clip's own look for a render (ME-215): this sitting's where it touched the clip,

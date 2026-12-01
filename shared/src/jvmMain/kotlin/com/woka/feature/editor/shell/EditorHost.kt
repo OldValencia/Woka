@@ -104,6 +104,7 @@ internal fun EditorHost(
         val choices = actions.choices
         val done = actions.done
         EditorHostKeyEffect(engine, session, actions, canvasKeys, panel, original)
+        EditorRevealEffect(actions.leave)
 
         CompositionLocalProvider(LocalDoneChoices provides choices, LocalCanvasKeys provides canvasKeys) {
             EditorScreen(

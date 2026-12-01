@@ -3,6 +3,7 @@ package com.woka.feature.editor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -29,6 +30,11 @@ actual fun NativeMediaEditor(
     onSaved: (String) -> Unit
 ) {
     if (target == null) return
+    // Counted for `Show in Woka`, which waits for every editor to have left (ME-296 rework).
+    DisposableEffect(Unit) {
+        EditorRenderStatus.openEditors++
+        onDispose { EditorRenderStatus.openEditors-- }
+    }
     Box(Modifier.fillMaxSize().swallowPointer()) {
         EditorHost(target = target, onClose = onClose, onSaved = onSaved)
     }

@@ -106,9 +106,26 @@ internal class RecipeStillEdits(
         }.getOrDefault(decoded)
     }
 
-    /** Null rather than throwing: a decoder that cannot measure must not stop a draw. */
-    private fun nativeSizeOf(file: File, frameIndex: Int): IntSize? =
-        runCatching { stillDecoderFor(file).nativeSize(file, frameIndex) }
+    /**
+     * Null rather than throwing: a decoder that cannot measure must not stop a draw.
+     *
+     * **The last answer is kept** for the same file, length and time: skia measures a GIF by
+     * reading all of it, and a GIF played frame by frame asked for every frame (R110-005).
+     */
+    private fun nativeSizeOf(file: File, frameIndex: Int): IntSize? {
+        // Every GIF frame is drawn on one logical screen, so one answer serves them all.
+        val frame = if (file.extension.equals("gif", ignoreCase = true)) 0 else frameIndex
+        val key = MeasuredKey(file.absolutePath, frame, file.length(), file.lastModified())
+        measured?.takeIf { it.first == key }?.let { return it.second }
+        val size = runCatching { stillDecoderFor(file).nativeSize(file, frameIndex) }
             .getOrNull()
             ?.takeIf { it.width > 0 && it.height > 0 }
+        measured = key to size
+        return size
+    }
+
+    @Volatile
+    private var measured: Pair<MeasuredKey, IntSize?>? = null
 }
+
+private data class MeasuredKey(val path: String, val frame: Int, val length: Long, val modified: Long)

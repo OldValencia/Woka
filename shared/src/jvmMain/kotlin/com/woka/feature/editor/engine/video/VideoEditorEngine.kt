@@ -49,6 +49,7 @@ internal class VideoEditorEngine(
 ) : VideoEditorClips(file, registry, capability) {
 
     override val kind = MediaKind.Video
+    override val gifVideoStream get() = playback.state?.tracks?.selectedVideoIndex
 
     /**
      * The video track's **coded** size, read once.

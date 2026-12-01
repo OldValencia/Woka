@@ -1,37 +1,49 @@
 const GIF_LIMIT_MS=30_000;
+const GIF_MIN_VIEW_MS=5_000;
 const GIF_SCENE_IMAGE='../../assets/screenshots/photo-viewer.png';
-const gifTime=ms=>{
-  const seconds=Math.floor(ms/1000);
-  return `${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}.${String(ms%1000).padStart(3,'0')}`;
+const GIF_SIZES=[320,480,640];
+const GIF_RATES=[10,15,20,25];
+const GIF_COLOURS=[256,128,64];
+const gifTime=(ms,withHours=false)=>{
+  const seconds=Math.floor(ms/1000),hours=Math.floor(seconds/3600);
+  const minutes=withHours?Math.floor(seconds/60)%60:Math.floor(seconds/60);
+  const tail=`${String(minutes).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}.${String(ms%1000).padStart(3,'0')}`;
+  return withHours?`${hours}:${tail}`:tail;
 };
 function gifTimeMs(text){
-  const match=text.trim().match(/^(?:(\d+):)?(\d+)(?:\.(\d{1,3}))?$/);
-  if(!match||match[1]&&Number(match[2])>=60)return NaN;
-  return Number(match[1]||0)*60000+Number(match[2])*1000+Number((match[3]||'').padEnd(3,'0'));
+  const match=text.trim().match(/^(?:(?:(\d+):)?(\d+):)?(\d+)(?:\.(\d{1,3}))?$/);
+  if(!match||match[2]&&Number(match[3])>=60||match[1]&&Number(match[2])>=60)return NaN;
+  return Number(match[1]||0)*3600000+Number(match[2]||0)*60000+Number(match[3])*1000+Number((match[4]||'').padEnd(3,'0'));
 }
-function gifFields(width,height,stem){
+const gifSegments=(name,values,selected,label)=>`<div class="segmented gif-segments" role="radiogroup" aria-label="${label}">${
+  values.map(([value,text])=>`<button type="button" data-gif-${name}="${value}" aria-pressed="${value===selected}" class="${value===selected?'selected':''}">${text}</button>`).join('')}</div>`;
+function gifFields(sizes,stem){
   return `<section class="gif-settings" aria-label="GIF settings">
     <div class="gif-setting-group">
-      <div class="gif-section-label">Dimensions</div>
-      <div class="segmented gif-presets" aria-label="Size preset">
-        <button type="button" data-gif-size="fit" aria-pressed="true">Fit to 640 px</button>
-        <button type="button" data-gif-size="original" aria-pressed="false">Original</button>
+      <div class="gif-section-label">Size</div>
+      ${gifSegments('size',sizes,'480','Size')}
+      <div class="gif-custom" id="gif-custom" hidden>
+        <div class="gif-pair"><label>Width (px)<input class="text-input" id="gif-width" type="number" step="2" min="2"></label>
+        <label>Height (px)<input class="text-input" id="gif-height" type="number" step="2" min="2"></label></div>
+        <label class="gif-check"><input type="checkbox" id="gif-proportions" checked>Keep proportions</label>
       </div>
-      <div class="gif-pair"><label>Width (px)<input class="text-input" id="gif-width" type="number" step="2" min="2" value="${width}"></label>
-      <label>Height (px)<input class="text-input" id="gif-height" type="number" step="2" min="2" value="${height}"></label></div>
-      <label class="gif-check"><input type="checkbox" id="gif-proportions" checked>Keep proportions</label>
+      <small id="gif-pixels"></small>
       <div class="gif-error" id="gif-size-error" role="alert" hidden>Use even dimensions up to 4096 × 2304 px, in either orientation.</div>
     </div>
     <div class="gif-setting-group">
-      <div class="gif-pair"><label>Frame rate<select id="gif-fps"><option>10 fps</option><option>12.5 fps</option><option>15 fps</option><option selected>20 fps</option><option>25 fps</option></select></label>
-      <label>Colour quality<select id="gif-quality"><option value="256">High (256)</option><option value="128">Balanced (128)</option><option value="64">Small (64)</option></select></label></div>
-      <details class="gif-advanced"><summary>Advanced</summary>
-        <div class="gif-pair"><label>Dithering<select id="gif-dither"><option value="diffusion">Error diffusion</option><option value="ordered">Ordered</option><option value="none">None</option></select></label>
-        <label>Loop<select id="gif-loop"><option value="forever">Forever</option><option value="once">Play once</option></select></label></div>
-      </details>
-      <label class="gif-optimize">
-        <span><strong>Optimize GIF</strong><small>Compress unchanged areas without dropping frames.</small></span>
-        <input type="checkbox" id="gif-optimize" role="switch" checked>
+      <div class="gif-section-label">Frame rate</div>
+      ${gifSegments('rate',GIF_RATES.map(rate=>[String(rate),`${rate} fps`]),'15','Frame rate')}
+      <small>Fewer frames per second: smaller file, choppier motion.</small>
+    </div>
+    <div class="gif-setting-group">
+      <div class="gif-section-label">Colours</div>
+      ${gifSegments('colours',GIF_COLOURS.map(count=>[String(count),String(count)]),'256','Colours')}
+      <small>Fewer colours: smaller file, visible banding.</small>
+    </div>
+    <div class="gif-setting-group">
+      <label class="gif-loop">
+        <span><strong>Loop</strong><small id="gif-loop-note">Plays again from the start.</small></span>
+        <input type="checkbox" id="gif-loop" role="switch" checked>
       </label>
     </div>
     <div class="gif-setting-group">
@@ -47,11 +59,15 @@ function gifExportDialog(){
   const frame=cropPixelSize(media.dimensions);
   if(state.rotation%180)frame.reverse();
   const even=px=>Math.max(2,Math.floor(px/2)*2);
-  const original=frame.map(even);
-  const fit=frame.map(px=>even(px*Math.min(1,640/Math.max(...frame))));
+  const long=Math.max(...frame);
+  const fitTo=side=>frame.map(px=>even(px*Math.min(1,side/long)));
+  const sizes=[...GIF_SIZES.filter(side=>side<long).map(side=>[String(side),`${side} px`]),['original','Original'],['custom','Custom']];
+  const hours=total>=3600000;
+  const stamp=ms=>gifTime(ms,hours);
   const length=Math.min(total,GIF_LIMIT_MS);
   const start=clamp(Math.round(state.time*1000),0,total-length);
   const dialog=$('#dialog'),stem=media.name.replace(/\.[^.]+$/,'')+' edited';
+  const folder=media.path?media.path.replace(/[\\/][^\\/]*$/,''):'D:\\Movies';
   modal('Export GIF',`<div id="gif-export">
     <div class="gif-export-body">
       <section class="gif-selection" aria-label="Preview and range">
@@ -65,12 +81,16 @@ function gifExportDialog(){
         </div>
         <div class="gif-range">
           <div class="gif-range-heading"><div class="gif-section-label">Export range</div>
-          <button type="button" id="gif-zoom" class="quiet">Show full timeline</button></div>
-          <div id="gif-overview" class="gif-overview" role="slider" tabindex="0" aria-label="Move selection">
-            <div class="gif-overview-clips" aria-hidden="true"></div><div class="gif-overview-selection" aria-hidden="true"></div>
+            <div class="gif-zoom" role="group" aria-label="Timeline zoom">
+              <button type="button" class="quiet" id="gif-zoom-out" aria-label="Zoom out">${icon('minus')}</button>
+              <button type="button" class="quiet" id="gif-zoom-in" aria-label="Zoom in">${icon('plus')}</button>
+            </div>
           </div>
-          <div class="gif-axis"><span>00:00</span><span>${shortTime(total/1000)}</span></div>
-          <div id="gif-strip" class="gif-strip" aria-label="Filmstrip">
+          <div id="gif-overview" class="gif-overview" role="slider" tabindex="0" aria-label="Move selection">
+            <div class="gif-overview-clips" aria-hidden="true"></div><div class="gif-overview-view" aria-hidden="true"></div><div class="gif-overview-selection" aria-hidden="true"></div>
+          </div>
+          <div class="gif-axis"><span id="gif-view-start"></span><span id="gif-view-end"></span></div>
+          <div id="gif-strip" class="gif-strip" aria-label="Filmstrip. Ctrl and scroll to zoom, Shift and scroll to move along the video.">
             <div class="gif-thumbnails" aria-hidden="true"></div>
             <div class="gif-shade gif-shade-start"></div><div class="gif-shade gif-shade-end"></div>
             <div class="gif-selected-window"></div><div class="gif-playhead" aria-hidden="true"></div>
@@ -78,49 +98,60 @@ function gifExportDialog(){
             <button type="button" class="gif-handle" data-edge="end" role="slider" aria-label="End time"></button>
           </div>
           <div class="gif-range-fields">
-            <label>Start<input class="text-input" id="gif-start" type="text" value="${gifTime(start)}"></label>
-            <label>End<input class="text-input" id="gif-end" type="text" value="${gifTime(start+length)}"></label>
+            <label>Start<input class="text-input" id="gif-start" type="text" value="${stamp(start)}"></label>
+            <label>End<input class="text-input" id="gif-end" type="text" value="${stamp(start+length)}"></label>
             <output id="gif-range-length" aria-label="Selected duration"></output>
           </div>
           <div class="gif-error" id="gif-range-error" role="alert" hidden></div>
         </div>
       </section>
-      ${gifFields(...fit,stem)}
+      ${gifFields(sizes,stem)}
     </div>
     <div class="gif-footer">
-      <div class="gif-file-size"><strong id="gif-size" role="status">Size unavailable</strong><small>GIF has no audio and can be larger than a muted video.</small></div>
+      <div class="gif-file-size"><strong id="gif-size" role="status"></strong><small>GIF has no sound and can be larger than the video it comes from.</small></div>
       <div class="gif-actions">
         <button type="button" class="quiet" id="gif-cancel">Cancel</button>
-        <button type="button" class="secondary" id="gif-generate">Generate preview</button>
+        <button type="button" class="secondary" id="gif-generate">Preview</button>
         <button type="button" class="primary" id="gif-save">Save GIF</button>
       </div>
     </div>
   </div>`,'gif-export-dialog');
   const root=$('#gif-export');
   const find=selector=>root.querySelector(selector);
-  const ui=Object.fromEntries(['width','height','proportions','size-error','fps','quality','dither','loop','optimize','name','destination',
-    'play','preview-kind','time','overview','strip','zoom','start','end','range-length','range-error','size','cancel','generate','save']
-    .map(id=>[id,find('#gif-'+id)]));
+  const ui=Object.fromEntries(['width','height','proportions','custom','pixels','size-error','loop','loop-note','name','destination',
+    'play','preview-kind','time','overview','strip','zoom-in','zoom-out','view-start','view-end','start','end','range-length','range-error',
+    'size','cancel','generate','save'].map(id=>[id,find('#gif-'+id)]));
   const handles=[...root.querySelectorAll('.gif-handle')];
-  const presets=[...root.querySelectorAll('[data-gif-size]')];
   const picture=find('.gif-picture'),scene=picture.querySelector('.gif-scene'),caption=picture.querySelector('.gif-caption');
   const strip=ui.strip,overview=ui.overview;
   const edits=structuredClone(state);
   const selection={start,end:start+length,time:start};
-  let view,drag,fullTimeline=false,selectedSize='fit',lastSizeEdit=0,rangeValid=true,filename='',dimensionsOK=true;
-  let preview=false,stale=false,animation=0,playingGif=false,last=0,cursor=start,busy='',job=0;
+  const choice={size:'480',rate:'15',colours:'256'};
+  let view,drag=null,autoScroll=0,lastSizeEdit=0,rangeValid=true,filename='',dimensionsOK=true;
+  let preview=false,stale=false,animation=0,playingGif=false,last=0,cursor=start,busy='',job=0,progress=0;
 
   const selectedLength=()=>selection.end-selection.start;
-  const framesPerSecond=()=>parseFloat(ui.fps.value);
+  const framesPerSecond=()=>Number(choice.rate);
   const sizeValues=()=>[ui.width.valueAsNumber,ui.height.valueAsNumber];
   const rangeWidth=(from,to,base,span)=>[(from-base)/span*100,(to-from)/span*100];
-  function recenter(){
-    const zoomedSpan=Math.min(total,Math.max(6000,Math.round(selectedLength()*1.3)));
-    const span=fullTimeline?total:zoomedSpan;
+  /* The view always leaves room for the whole 30-second limit, so an edge reaches it in one drag. */
+  function fitView(){
+    const span=Math.min(total,Math.max(60_000,selectedLength()*2));
     view={start:clamp(Math.round(selection.start+(selectedLength()-span)/2),0,total-span),span};
-    ui.zoom.hidden=zoomedSpan===total;
-    ui.zoom.textContent=fullTimeline?'Zoom to selection':'Show full timeline';
-    renderThumbnails();
+    renderView();
+  }
+  function setView(from,span){
+    span=clamp(Math.round(span),Math.min(total,GIF_MIN_VIEW_MS),total);
+    view={start:clamp(Math.round(from),0,total-span),span};
+    renderView();
+  }
+  function zoomAround(factor,at=selection.start+selectedLength()/2){
+    const fraction=(at-view.start)/view.span,span=view.span*factor;
+    setView(at-fraction*span,span);
+  }
+  function revealSelection(){
+    if(selection.start<view.start)setView(selection.start,view.span);
+    else if(selection.end>view.start+view.span)setView(selection.end-view.span,view.span);
   }
   function clipAtMs(ms){
     let at=0;
@@ -141,8 +172,8 @@ function gifExportDialog(){
     const filter=`brightness(${1+(look.exposure||0)/200}) contrast(${1+(look.contrast||0)/150}) saturate(${1+(look.saturation||0)/100}) hue-rotate(${index*6}deg) ${lookFilter}`;
     return {x:Math.sin(phase)*4,y:Math.cos(phase*.8)*3,filter};
   }
-  function renderThumbnails(){
-    const count=8;
+  function renderView(){
+    const count=10;
     const cells=Array.from({length:count},(_,index)=>{
       const frame=appearance(view.start+(index+.5)/count*view.span);
       return `<span style="background-position:${50+frame.x*5}% ${50+frame.y*5}%;filter:${frame.filter}"></span>`;
@@ -155,6 +186,12 @@ function gifExportDialog(){
       return `<i class="gif-cut-marker${clip.freeze?' freeze':''}" style="left:${position}%"></i>`;
     }).join('');
     find('.gif-thumbnails').innerHTML=cells+markers;
+    positionBand(find('.gif-overview-view'),...rangeWidth(view.start,view.start+view.span,0,total));
+    ui['view-start'].textContent=stamp(view.start);
+    ui['view-end'].textContent=stamp(view.start+view.span);
+    ui['zoom-in'].disabled=view.span<=Math.min(total,GIF_MIN_VIEW_MS);
+    ui['zoom-out'].disabled=view.span>=total;
+    if(selection)renderRange();
   }
   function positionBand(node,left,width){
     node.style.left=`${left}%`;
@@ -169,24 +206,29 @@ function gifExportDialog(){
     const ends=begins+(edits.settings.captionDuration??6)*1000;
     caption.hidden=!edits.captionVisible||!text||selection.time<begins||selection.time>=ends;
     caption.textContent=text;
-    ui.time.value=gifTime(selection.time);
-    find('.gif-playhead').style.left=`${clamp((selection.time-view.start)/view.span*100,0,100)}%`;
+    ui.time.value=stamp(selection.time);
+    const at=(selection.time-view.start)/view.span*100;
+    const playhead=find('.gif-playhead');
+    playhead.hidden=at<0||at>100;
+    playhead.style.left=`${clamp(at,0,100)}%`;
   }
   function renderRange(){
     const [left,width]=rangeWidth(selection.start,selection.end,view.start,view.span);
     positionBand(find('.gif-selected-window'),left,width);
-    positionBand(find('.gif-shade-start'),0,Math.max(0,left));
-    positionBand(find('.gif-shade-end'),left+width,Math.max(0,100-left-width));
+    positionBand(find('.gif-shade-start'),0,clamp(left,0,100));
+    positionBand(find('.gif-shade-end'),clamp(left+width,0,100),clamp(100-left-width,0,100));
     positionBand(find('.gif-overview-selection'),...rangeWidth(selection.start,selection.end,0,total));
     handles.forEach(handle=>{
       const edge=handle.dataset.edge;
       const min=edge==='start'?Math.max(0,selection.end-GIF_LIMIT_MS):selection.start+1;
       const max=edge==='start'?selection.end-1:Math.min(total,selection.start+GIF_LIMIT_MS);
-      handle.style.left=`${edge==='start'?left:left+width}%`;
-      sliderValues(handle,min,max,selection[edge],gifTime(selection[edge]));
+      const at=edge==='start'?left:left+width;
+      handle.hidden=at<0||at>100;
+      handle.style.left=`${at}%`;
+      sliderValues(handle,min,max,selection[edge],stamp(selection[edge]));
     });
-    sliderValues(overview,0,total-selectedLength(),selection.start,`${gifTime(selection.start)} to ${gifTime(selection.end)}`);
-    ui['range-length'].value=`${(selectedLength()/1000).toFixed(selectedLength()%100===0?1:3)} s / 30 s`;
+    sliderValues(overview,0,total-selectedLength(),selection.start,`${stamp(selection.start)} to ${stamp(selection.end)}`);
+    ui['range-length'].value=`${(selectedLength()/1000).toFixed(1)} s of 30 s`;
     renderFrame();
   }
   function sliderValues(node,min,max,value,label){
@@ -198,7 +240,7 @@ function gifExportDialog(){
   function updateTransport(){
     ui.play.innerHTML=icon(playingGif?'pause':'play');
     ui.play.setAttribute('aria-label',playingGif?'Pause preview':preview?'Play GIF preview':'Play range preview');
-    ui['preview-kind'].textContent=preview?'GIF preview · demo':'Range preview';
+    ui['preview-kind'].textContent=preview?'GIF preview':'Range preview';
   }
   function stopPlayback(){
     cancelAnimationFrame(animation);
@@ -212,7 +254,7 @@ function gifExportDialog(){
     cursor+=now-last;
     last=now;
     if(cursor>=selection.end){
-      if(preview&&ui.loop.value==='once'){
+      if(preview&&!ui.loop.checked){
         selection.time=selection.end-1;
         renderFrame();
         stopPlayback();
@@ -235,29 +277,30 @@ function gifExportDialog(){
     updateTransport();
     animation=requestAnimationFrame(tick);
   }
-  function estimateSize(){
+  /* Simulated in the prototype; Woka measures the bytes it has written. */
+  function estimatedBytes(){
     const [w,h]=sizeValues();
     const count=Math.ceil(selectedLength()/1000*framesPerSecond());
-    const colour=Math.log2(Number(ui.quality.value))/8;
-    const dither={diffusion:1,ordered:.87,none:.75}[ui.dither.value];
-    const packing=ui.optimize.checked?.73:1;
-    const bytes=1024+Math.round(w*h*count*.38*colour*dither*packing);
-    const unit=bytes>=1e6?'MB':'KB';
-    return `Est. ${(bytes/(unit==='MB'?1e6:1e3)).toFixed(1)} ${unit}`;
+    const colour=.62+.38*Math.log2(Number(choice.colours))/8;
+    return 1024+Math.round(w*h*count*.3*colour);
+  }
+  const megabytes=bytes=>bytes>=1e6?`${(bytes/1e6).toFixed(1)} MB`:`${Math.max(1,Math.round(bytes/1e3))} KB`;
+  function sizeText(){
+    if(busy)return `≈ ${megabytes(estimatedBytes())} · ${Math.round(progress*100)} %`;
+    if(preview)return megabytes(estimatedBytes());
+    return stale?'Preview again to update the size':'Preview to see the file size';
   }
   function updateActions(){
     ui.generate.disabled=!rangeValid||!dimensionsOK||Boolean(busy);
     ui.save.disabled=ui.generate.disabled||!filename;
     ui.play.disabled=!rangeValid||Boolean(busy);
-    ui.generate.textContent=busy==='preview'?'Generating…':preview?'Regenerate preview':'Generate preview';
-    ui.save.textContent=busy==='save'?'Exporting…':'Save GIF';
-    ui.cancel.textContent=busy?'Cancel export':'Cancel';
-    ui.size.textContent=busy?'Measuring…':preview?estimateSize():stale?'Size needs a new preview':'Generate preview to see size';
-    if(preview)ui.size.title='Simulated file size for this prototype';
-    else ui.size.removeAttribute('title');
+    ui.generate.textContent=busy==='preview'?'Encoding…':'Preview';
+    ui.save.textContent=busy==='save'?'Saving…':'Save GIF';
+    ui.cancel.textContent=busy?'Stop':'Cancel';
+    ui.size.textContent=sizeText();
   }
   function cancelJob(){
-    clearTimeout(job);
+    clearInterval(job);
     busy='';
   }
   function invalidate(){
@@ -269,25 +312,23 @@ function gifExportDialog(){
   }
   function readRange(){
     const from=gifTimeMs(ui.start.value),to=gifTimeMs(ui.end.value);
-    const problem=!Number.isFinite(from)||!Number.isFinite(to)?'Use a timecode such as 00:02.500.'
+    const problem=!Number.isFinite(from)||!Number.isFinite(to)?`Use a time such as ${stamp(2500)}.`
       :from<0||to>total||to<=from?'Choose a start and end within the video.'
       :to-from>GIF_LIMIT_MS?'Select 30 seconds or less.':'';
     rangeValid=!problem;
     ui['range-error'].textContent=problem;
     ui['range-error'].hidden=rangeValid;
     if(rangeValid){
-      selection.start=from;
-      selection.end=to;
-      selection.time=from;
-      recenter();
+      Object.assign(selection,{start:from,end:to,time:from});
+      revealSelection();
       renderRange();
     }
     invalidate();
   }
   function setRange(from,to,time=from){
     Object.assign(selection,{start:from,end:to,time});
-    ui.start.value=gifTime(from);
-    ui.end.value=gifTime(to);
+    ui.start.value=stamp(from);
+    ui.end.value=stamp(to);
     rangeValid=true;
     ui['range-error'].hidden=true;
     invalidate();
@@ -295,8 +336,7 @@ function gifExportDialog(){
   }
   function edgeTo(edge,ms){
     if(edge==='start'){
-      const from=clamp(ms,Math.max(0,selection.end-GIF_LIMIT_MS),selection.end-1);
-      setRange(from,selection.end);
+      setRange(clamp(ms,Math.max(0,selection.end-GIF_LIMIT_MS),selection.end-1),selection.end);
     }else{
       const to=clamp(ms,selection.start+1,Math.min(total,selection.start+GIF_LIMIT_MS));
       setRange(selection.start,to,to-1);
@@ -305,14 +345,13 @@ function gifExportDialog(){
   function shiftRange(from){
     const span=selectedLength();
     from=clamp(from,0,total-span);
-    setRange(from,from+span);
-    recenter();
-    renderRange();
+    setRange(from,from+span,clamp(selection.time-selection.start+from,from,from+span-1));
   }
-  function atPointer(event,node,span,base=0){
+  const pointerFraction=(event,node)=>{
     const bounds=node.getBoundingClientRect();
-    return Math.round(base+clamp((event.clientX-bounds.left)/bounds.width,0,1)*span);
-  }
+    return (event.clientX-bounds.left)/bounds.width;
+  };
+  const viewTime=fraction=>Math.round(view.start+clamp(fraction,0,1)*view.span);
   function scrub(ms){
     stopPlayback();
     const step=1000/framesPerSecond();
@@ -321,33 +360,77 @@ function gifExportDialog(){
       :clamp(ms,0,total-1);
     renderFrame();
   }
+  /* An edge dragged past the strip scrolls the view, faster the further the pointer goes. */
+  function followEdge(){
+    if(!drag?.edge||drag.fraction>=0&&drag.fraction<=1){autoScroll=0;return;}
+    const overshoot=drag.fraction<0?drag.fraction:drag.fraction-1;
+    setView(view.start+clamp(overshoot,-1,1)*view.span*.06,view.span);
+    edgeTo(drag.edge,viewTime(drag.fraction));
+    autoScroll=requestAnimationFrame(followEdge);
+  }
   strip.onpointerdown=event=>{
     if(event.button!==0)return;
     const edge=event.target.closest('.gif-handle')?.dataset.edge;
+    const at=viewTime(pointerFraction(event,strip));
+    const inside=!edge&&at>=selection.start&&at<selection.end;
     strip.setPointerCapture(event.pointerId);
-    drag={edge,pointer:event.pointerId};
-    if(!edge)scrub(atPointer(event,strip,view.span,view.start));
+    drag={edge,pointer:event.pointerId,x:event.clientX,offset:at-selection.start,inside,moved:false,fraction:pointerFraction(event,strip)};
+    if(!edge&&!inside)scrub(at);
   };
   strip.onpointermove=event=>{
-    if(drag?.pointer!==event.pointerId)return;
-    const at=atPointer(event,strip,view.span,view.start);
-    if(drag.edge)edgeTo(drag.edge,at);
-    else scrub(at);
+    if(drag?.pointer!==event.pointerId){
+      const at=viewTime(pointerFraction(event,strip));
+      strip.classList.toggle('over-selection',!event.target.closest('.gif-handle')&&at>=selection.start&&at<selection.end);
+      return;
+    }
+    drag.fraction=pointerFraction(event,strip);
+    const at=viewTime(drag.fraction);
+    if(drag.edge){
+      edgeTo(drag.edge,at);
+      if(!autoScroll)followEdge();
+    }else if(drag.inside){
+      drag.moved=drag.moved||Math.abs(event.clientX-drag.x)>3;
+      if(drag.moved){
+        strip.classList.add('moving');
+        shiftRange(at-drag.offset);
+      }
+    }else scrub(at);
   };
   strip.onlostpointercapture=()=>{
-    if(drag?.edge){recenter();renderRange();}
+    if(drag?.inside&&!drag.moved)scrub(selection.start+drag.offset);
+    cancelAnimationFrame(autoScroll);
+    autoScroll=0;
+    strip.classList.remove('moving');
     drag=null;
+  };
+  /* The editor timeline's wheel (RD-301): Ctrl zooms around the pointer, sideways or Shift pans. */
+  strip.onwheel=event=>{
+    const sideways=Math.abs(event.deltaX)>Math.abs(event.deltaY)?event.deltaX:event.shiftKey?event.deltaY:0;
+    if(event.ctrlKey||event.metaKey){
+      event.preventDefault();
+      zoomAround(event.deltaY>0?1.25:.8,viewTime(pointerFraction(event,strip)));
+    }else if(sideways){
+      event.preventDefault();
+      setView(view.start+sideways/strip.clientWidth*view.span,view.span);
+    }
   };
   let moveOffset=null;
   overview.onpointerdown=event=>{
     if(event.button!==0)return;
-    const at=atPointer(event,overview,total);
+    const at=Math.round(clamp(pointerFraction(event,overview),0,1)*total);
     moveOffset=at>=selection.start&&at<=selection.end?at-selection.start:Math.round(selectedLength()/2);
     overview.setPointerCapture(event.pointerId);
     shiftRange(at-moveOffset);
+    revealSelection();
   };
-  overview.onpointermove=event=>{if(moveOffset!==null)shiftRange(atPointer(event,overview,total)-moveOffset);};
+  overview.onpointermove=event=>{
+    if(moveOffset===null)return;
+    shiftRange(Math.round(clamp(pointerFraction(event,overview),0,1)*total)-moveOffset);
+    revealSelection();
+  };
   overview.onlostpointercapture=()=>{moveOffset=null;};
+  ui['zoom-in'].onclick=()=>zoomAround(.625);
+  ui['zoom-out'].onclick=()=>zoomAround(1.6);
   function keyboardAdjustment(event,move){
     const delta={'ArrowLeft':-1,'ArrowDown':-1,'ArrowRight':1,'ArrowUp':1}[event.key];
     if(!delta)return;
@@ -357,24 +440,30 @@ function gifExportDialog(){
   handles.forEach(handle=>handle.onkeydown=event=>keyboardAdjustment(event,delta=>{
     const edge=handle.dataset.edge;
     edgeTo(edge,selection[edge]+delta);
-    recenter();
-    renderRange();
+    revealSelection();
   }));
-  overview.onkeydown=event=>keyboardAdjustment(event,delta=>shiftRange(selection.start+delta));
+  overview.onkeydown=event=>keyboardAdjustment(event,delta=>{
+    shiftRange(selection.start+delta);
+    revealSelection();
+  });
   [ui.start,ui.end].forEach((field,index)=>{
     field.oninput=readRange;
-    field.onblur=()=>{if(rangeValid)field.value=gifTime(index===0?selection.start:selection.end);};
+    field.onblur=()=>{if(rangeValid)field.value=stamp(index===0?selection.start:selection.end);};
   });
-  function validateSize(){
-    const [width,height]=sizeValues(),short=Math.min(width,height),long=Math.max(width,height);
-    dimensionsOK=[width,height].every(side=>Number.isInteger(side)&&side>=2&&side%2===0)&&short<=2304&&long<=4096;
-    ui['size-error'].hidden=dimensionsOK;
-    picture.style.setProperty('--gif-aspect',dimensionsOK?width/height:frame[0]/frame[1]);
-    presets.forEach(button=>{
-      const active=button.dataset.gifSize===selectedSize;
+  function pick(name,value){
+    choice[name]=value;
+    root.querySelectorAll(`[data-gif-${name}]`).forEach(button=>{
+      const active=button.dataset[`gif${name[0].toUpperCase()}${name.slice(1)}`]===value;
       button.setAttribute('aria-pressed',active);
       button.classList.toggle('selected',active);
     });
+  }
+  function validateSize(){
+    const [width,height]=sizeValues(),short=Math.min(width,height),longSide=Math.max(width,height);
+    dimensionsOK=[width,height].every(side=>Number.isInteger(side)&&side>=2&&side%2===0)&&short<=2304&&longSide<=4096;
+    ui['size-error'].hidden=dimensionsOK;
+    ui.pixels.textContent=dimensionsOK?`${width} × ${height} px`:'';
+    picture.style.setProperty('--gif-aspect',dimensionsOK?width/height:frame[0]/frame[1]);
     invalidate();
   }
   function linkSize(){
@@ -383,19 +472,25 @@ function gifExportDialog(){
     const other=1-lastSizeEdit;
     [ui.width,ui.height][other].value=Math.max(2,2*Math.round(value*frame[other]/frame[lastSizeEdit]/2));
   }
-  presets.forEach(button=>button.onclick=()=>{
-    selectedSize=button.dataset.gifSize;
-    [ui.width.value,ui.height.value]=selectedSize==='fit'?fit:original;
+  function pickSize(value){
+    pick('size',value);
+    ui.custom.hidden=value!=='custom';
+    if(value!=='custom')[ui.width.value,ui.height.value]=value==='original'?frame.map(even):fitTo(Number(value));
     validateSize();
-  });
+  }
+  root.querySelectorAll('[data-gif-size]').forEach(button=>button.onclick=()=>pickSize(button.dataset.gifSize));
+  root.querySelectorAll('[data-gif-rate]').forEach(button=>button.onclick=()=>{pick('rate',button.dataset.gifRate);invalidate();});
+  root.querySelectorAll('[data-gif-colours]').forEach(button=>button.onclick=()=>{pick('colours',button.dataset.gifColours);invalidate();});
   [ui.width,ui.height].forEach((field,index)=>field.oninput=()=>{
-    selectedSize='custom';
     lastSizeEdit=index;
     linkSize();
     validateSize();
   });
-  ui.proportions.onchange=()=>{if(selectedSize==='custom'){linkSize();validateSize();}};
-  [ui.fps,ui.quality,ui.dither,ui.loop,ui.optimize].forEach(field=>field.onchange=invalidate);
+  ui.proportions.onchange=()=>{linkSize();validateSize();};
+  ui.loop.onchange=()=>{
+    ui['loop-note'].textContent=ui.loop.checked?'Plays again from the start.':'Plays once and stops on the last frame.';
+    invalidate();
+  };
   ui.name.oninput=()=>{
     const name=ui.name.value.trim().replace(/(?:\.gif)+$/i,'');
     const invalid=!name||/[\\/:*?"<>|]/.test(name)||/[. ]$/.test(name)||name.length>251||
@@ -403,21 +498,25 @@ function gifExportDialog(){
     filename=invalid?'':name+'.gif';
     ui.name.setAttribute('aria-invalid',invalid);
     ui.destination.classList.toggle('gif-error',invalid);
-    ui.destination.textContent=invalid?'Enter a valid file name.':`Beside the source · ${filename}`;
+    ui.destination.textContent=invalid?'Enter a valid file name.':`Saves to ${folder}\\${filename}`;
     updateActions();
   };
   ui.name.onblur=()=>{if(filename)ui.name.value=filename.slice(0,-4);};
   function finishExport(){
     const name=filename;
     dialog.close();
-    toast(`Prototype export · ${name}`);
+    toast(`Saved ${name} next to the original.`);
   }
   function generate(kind){
     stopPlayback();
     busy=kind;
+    progress=0;
     updateActions();
-    job=setTimeout(()=>{
-      if(!dialog.open||!root.isConnected)return;
+    job=setInterval(()=>{
+      if(!dialog.open||!root.isConnected){cancelJob();return;}
+      progress=Math.min(1,progress+.08);
+      updateActions();
+      if(progress<1)return;
       cancelJob();
       if(kind==='save'){finishExport();return;}
       preview=true;
@@ -426,14 +525,9 @@ function gifExportDialog(){
       renderFrame();
       updateActions();
       play();
-    },700);
+    },90);
   }
   ui.play.onclick=play;
-  ui.zoom.onclick=()=>{
-    fullTimeline=!fullTimeline;
-    recenter();
-    renderRange();
-  };
   ui.generate.onclick=()=>generate('preview');
   ui.save.onclick=()=>preview?finishExport():generate('save');
   ui.cancel.onclick=()=>{
@@ -445,6 +539,7 @@ function gifExportDialog(){
     if(dialog.open&&root.isConnected)return;
     stopPlayback();
     cancelJob();
+    cancelAnimationFrame(autoScroll);
     dialog.removeEventListener('close',dispose);
   });
   let overviewStart=0;
@@ -454,8 +549,8 @@ function gifExportDialog(){
     overviewStart+=span;
     return `<span style="left:${left}%;width:calc(${width}% - 1px)"></span>`;
   }).join('');
-  recenter();
-  validateSize();
+  fitView();
+  pickSize(long>480?'480':'original');
   ui.name.oninput();
   renderRange();
   ui.play.focus({preventScroll:true});

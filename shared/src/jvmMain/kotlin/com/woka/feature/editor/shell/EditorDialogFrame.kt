@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -41,6 +42,7 @@ internal fun EditorDialogFrame(
     tag: String,
     onDismiss: () -> Unit,
     compact: Boolean = false,
+    maxWidth: Dp? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val frame = EditorDialogTokens.Frame
@@ -56,7 +58,7 @@ internal fun EditorDialogFrame(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             modifier = Modifier
-                .widthIn(max = if (compact) small.maxWidth else frame.maxWidth)
+                .widthIn(max = maxWidth ?: if (compact) small.maxWidth else frame.maxWidth)
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .shadow(24.dp, shape)

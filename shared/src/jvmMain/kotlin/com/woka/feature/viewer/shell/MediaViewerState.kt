@@ -37,6 +37,11 @@ class MediaViewerState(initialId: String) {
     var frameSpeed by mutableStateOf(1f)
     var showFrameNumbers by mutableStateOf(false)
     var frameTransport by mutableStateOf<FrameTransport?>(null)
+    // A playing GIF's pictures come from one forward decode (`StreamedFramesEffect`, R110-005)
+    // rather than from the per-frame still load, which stands aside while this is true.
+    var framesStreaming by mutableStateOf(false)
+    // The frame the stream last put on screen, which the clock waits for (`playFrames` `ready`).
+    var streamedFrame by mutableStateOf(-1)
     // `Original` (RD-502): offered only for a file that carries an edit, outside fullscreen,
     // which `MediaViewerPlayer` publishes; ended wherever the file or the screen changes.
     val original = OriginalCompare()

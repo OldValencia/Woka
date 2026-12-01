@@ -45,6 +45,7 @@ internal fun ExportButton(
     video: Boolean,
     menuOpen: Boolean,
     onMenuChange: (Boolean) -> Unit,
+    onExportGif: (() -> Unit)? = null,
     onExport: () -> Unit
 ) {
     Box {
@@ -52,7 +53,7 @@ internal fun ExportButton(
             if (video) onMenuChange(!menuOpen) else onExport()
         }
         if (video && menuOpen) {
-            ExportMenu(onDismiss = { onMenuChange(false) }, onVideo = {
+            ExportMenu(onDismiss = { onMenuChange(false) }, onGif = onExportGif, onVideo = {
                 onMenuChange(false)
                 onExport()
             })
@@ -97,7 +98,7 @@ private fun ExportPill(video: Boolean, menuOpen: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ExportMenu(onDismiss: () -> Unit, onVideo: () -> Unit) {
+private fun ExportMenu(onDismiss: () -> Unit, onGif: (() -> Unit)?, onVideo: () -> Unit) {
     val offset = with(LocalDensity.current) { (EditorTokens.TopBar.controlHeight + 6.dp).roundToPx() }
     Popup(
         alignment = Alignment.TopEnd,
@@ -108,7 +109,10 @@ private fun ExportMenu(onDismiss: () -> Unit, onVideo: () -> Unit) {
         val colors = RoomControls.menu
         MenuSurface(colors = colors, width = 216.dp) {
             DropdownItem("Export video…", colors = colors, onClick = onVideo)
-            DropdownItem("Export GIF…", enabled = false, colors = colors) {}
+            DropdownItem("Export GIF…", enabled = onGif != null, colors = colors) {
+                onDismiss()
+                onGif?.invoke()
+            }
             DropdownItem("Export audio…", enabled = false, colors = colors) {}
         }
     }

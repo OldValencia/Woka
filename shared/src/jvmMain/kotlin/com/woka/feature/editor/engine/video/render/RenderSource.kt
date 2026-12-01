@@ -38,7 +38,7 @@ internal fun probeSource(source: File, alive: () -> Boolean = { true }): SourceP
  * picture — one decode, on an HDR source only, and after the packet walk, which has to see
  * the first keyframe itself.
  */
-private fun declaredColour(grabber: FFmpegFrameGrabber): HdrInfo {
+internal fun declaredColour(grabber: FFmpegFrameGrabber): HdrInfo {
     val hdr = grabber.readStreamHdrInfo()
     if (hdr.transfer == TransferKind.SDR) return hdr
     val decoded = runCatching {

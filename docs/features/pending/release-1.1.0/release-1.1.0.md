@@ -10,7 +10,8 @@ The release tickets cover saved GIF timing, viewer resource release during editi
 |---|---|---|
 | [R110-001](tickets/R110-001-save-gif-speed.md) | Save and replay an animated GIF's edited speed | Done (2026-11-30) |
 | [R110-002](tickets/R110-002-release-viewer-player-under-editor.md) | Release the viewer's video resources and restore playback on return | Specified, measurement first |
-| [ME-296](tickets/ME-296-render-gif.md) | Select up to 30 seconds of an edited video, preview the GIF and its exact size, and save it under a chosen name | Prototype available, desktop implementation pending |
+| [ME-296](tickets/ME-296-render-gif.md) | Select up to 30 seconds of an edited video, preview the GIF and its exact size, and save it under a chosen name | Done (2026-12-01, reworked after the author's first check) |
+| [R110-005](tickets/R110-005-stream-gif-playback.md) | Play a long GIF in the viewer from one forward decode | Done (2026-12-01) |
 | [ME-245](tickets/ME-245-export-edited-audio.md) | Export the current video's edited audio in a user-selected format | Draft, format research first |
 | [ME-236](tickets/ME-236-hardware-decode-for-lanes.md) | Reduce editor lane pre-roll with hardware HEVC decoding | Specified, editor benchmark before enabling |
 | [ME-244](tickets/ME-244-external-audio-tracks.md) | Add and mix external audio on tracks below the video | Specified, playback and export parity first |
@@ -38,3 +39,6 @@ Suggested order is R110-001, R110-002, then ME-296. The GIF tickets share an enc
 | 2026-11-29 | Group window options under Viewer and playback options under Playback | The prototype keeps opening size and filmstrip separate from viewing progress and stream preferences |
 | 2026-11-29 | Snap the zoom track to the file kind's opening preset | Each kind already has a Fit/Fill default, and Actual remains a selectable preset |
 | 2026-11-29 | Use the existing source-audio row as the first audio track and retire the standalone ME-242 detach action | Audio editing belongs on the audio rows, and adding tracks can start from ME-241 |
+| 2026-12-01 | Encode a video GIF with one shared palette over two decode passes; always pack frames; error diffusion only | A palette per frame was ~95 % of the encode time and switched packing off; the dithers and the packing switch were choices with one right answer (ME-296) |
+| 2026-12-01 | Default the GIF export to 480 px on the long side and 15 fps | The author's choice; 30 s of a busy concert is ≈ 30 MB there against 390 MB at 1280 × 720 / 25 fps |
+| 2026-12-01 | `Show in Woka` replaces `Show in folder` on the export toast | The author: the app is where the files are looked at; open editors leave through their own exit first |

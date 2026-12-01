@@ -2,6 +2,7 @@ package com.woka.feature.editor
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +47,17 @@ object EditorRenderStatus {
     var savedTo by mutableStateOf<String?>(null)
         private set
 
+    /**
+     * A finished file the toast's `Show in Woka` asked to see (ME-296 rework), until the app has
+     * shown it. Open editors leave first, through their own exit and its question; `Keep
+     * editing` there drops the request ([dropReveal]).
+     */
+    var revealing by mutableStateOf<String?>(null)
+        private set
+
+    /** Editors on screen, counted by `NativeMediaEditor`; a reveal waits for none. */
+    var openEditors by mutableIntStateOf(0)
+
     private var job: Job? = null
 
     val running: Boolean get() = job?.isActive == true
@@ -63,10 +75,10 @@ object EditorRenderStatus {
     }
 
     /** Every render lands beside its source (`renderTargetBeside`), which is what this says. */
-    fun rendered(path: String) {
+    fun rendered(path: String, notice: String = "Saved next to the original.") {
         fraction = null
         savedTo = path
-        message = "Saved next to the original."
+        message = notice
     }
 
     fun failed(reason: String) {
@@ -86,5 +98,14 @@ object EditorRenderStatus {
     fun clear() {
         message = null
         savedTo = null
+    }
+
+    fun reveal(path: String) {
+        clear()
+        revealing = path
+    }
+
+    fun dropReveal() {
+        revealing = null
     }
 }

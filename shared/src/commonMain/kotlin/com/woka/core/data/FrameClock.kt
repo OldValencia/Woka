@@ -2,6 +2,7 @@ package com.woka.core.data
 
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 /**
  * A frame that declares no duration, or declares nothing sensible, still has to advance —
@@ -33,6 +34,12 @@ private const val MINIMUM_SPEED = 0.1f
  *
  * [speed] is read before every delay rather than once, so the transport's speed slider
  * (RD-501) takes effect from the next frame instead of from the next play.
+ *
+ * **The wait counts from when a frame was shown**, not from when the loop got round to it:
+ * waiting a full delay after each step lost 2–3 ms a tick, a 25 fps GIF played at 23
+ * (R110-005 log, 2026-12-01). [ready] is awaited before each wait — the viewer's GIF stream
+ * answers once the frame on screen is the one the clock named, so after a seek that has to
+ * decode from the first frame the time stands with the picture instead of running ahead.
  */
 suspend fun playFrames(
     frames: List<ImageFrame>,
@@ -41,7 +48,10 @@ suspend fun playFrames(
     show: (Int) -> Unit,
     onFinished: () -> Unit = {},
     frameDelay: (ImageFrame) -> Int = ImageFrame::frameDelayMs,
-    speed: () -> Float = { 1f }
+    speed: () -> Float = { 1f },
+    ready: suspend () -> Unit = {},
+    /** The clock the waits are measured on; a test hands in its virtual one. */
+    timeSource: TimeSource = TimeSource.Monotonic
 ) {
     // A Live Photo's motion entry sits at the end of the strip carrying no duration,
     // and running the clock into it would try to play a `.mov` as a still. Frames that
@@ -55,9 +65,20 @@ suspend fun playFrames(
     // first step, spends its last pass and stops without having moved.
     if (passesLeft >= 0 && frameAt() >= playable.last().index) show(playable.first().index)
 
+    var shownAt = timeSource.markNow()
     while (true) {
         val current = playable.firstOrNull { it.index == frameAt() } ?: return
-        delay((frameDelay(current) / speed().coerceAtLeast(MINIMUM_SPEED)).toLong().milliseconds)
+        ready()
+        val wait = (frameDelay(current) / speed().coerceAtLeast(MINIMUM_SPEED)).toLong().milliseconds
+        // A picture that came later than its whole slot (a seek decoding from the first frame)
+        // gets its full slot from now; a few milliseconds late keeps the schedule.
+        if (shownAt.elapsedNow() > wait) shownAt = timeSource.markNow()
+        delay(wait - shownAt.elapsedNow())
+        // Moved by hand while it waited — a seek: that frame is the one to wait for and show.
+        if (frameAt() != current.index) {
+            shownAt = timeSource.markNow()
+            continue
+        }
 
         val next = playable.nextAfter(frameAt())
         if (next.index <= frameAt()) {
@@ -70,6 +91,7 @@ suspend fun playFrames(
             if (passesLeft > 0) passesLeft--
         }
         show(next.index)
+        shownAt = timeSource.markNow()
     }
 }
 

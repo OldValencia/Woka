@@ -30,7 +30,8 @@ internal class DoneChoices(
     /** Opens the existing export settings for the current medium. */
     val onCopy: () -> Unit = {},
     /** The timeline menus' `Save frame as photo…`; null where the engine offers no frame. */
-    val onSaveFrame: (() -> Unit)? = null
+    val onSaveFrame: (() -> Unit)? = null,
+    val onExportGif: (() -> Unit)? = null
 ) {
     /** What the button does in `Done`'s place — the first export — or null where `Done` stays. */
     val instead: (() -> Unit)?
@@ -45,13 +46,15 @@ internal fun doneChoicesOf(
     engine: EditorEngine,
     onExport: (EditorExport) -> Unit,
     onCopy: () -> Unit = {},
-    onSaveFrame: (() -> Unit)? = null
+    onSaveFrame: (() -> Unit)? = null,
+    onExportGif: (() -> Unit)? = null
 ) = DoneChoices(
     exports = engine.exports,
     onExport = onExport,
     keeps = engine.capability != EditCapability.RenderOnly,
     onCopy = onCopy,
-    onSaveFrame = onSaveFrame
+    onSaveFrame = onSaveFrame,
+    onExportGif = onExportGif
 )
 
 internal val LocalDoneChoices = staticCompositionLocalOf { DoneChoices(emptyList(), {}) }

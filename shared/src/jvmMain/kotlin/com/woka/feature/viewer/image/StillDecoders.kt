@@ -100,6 +100,8 @@ internal fun stillDecoderFor(file: File): StillDecoder =
         "jxr", "wdp" -> JxrStillDecoder
         // A vector: skia's `SVGDOM` draws it, its `Codec` cannot (2026-10-17).
         "svg" -> SvgStillDecoder
+        // Never the whole file on the heap: skia's codec read all of it for a size (R110-005).
+        "gif" -> GifStillDecoder
         else -> SkiaFrameDecoder
     }
 

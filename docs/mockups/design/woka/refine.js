@@ -75,7 +75,7 @@ function startJob(label){
   toastNode.innerHTML=`<span>${escapeHtml(label)}…</span><span class="toast-progress"><i></i></span><button data-action="job-cancel">Cancel</button>`;
   toastNode.classList.add('visible');
   jobAnimation=toastNode.querySelector('.toast-progress i').animate([{width:'0%'},{width:'100%'}],{duration:2800,easing:'cubic-bezier(.4,.1,.6,1)',fill:'forwards'});
-  jobAnimation.finished.then(()=>{jobAnimation=null;toastNode.innerHTML=`<span>Saved next to the original.</span><button data-action="toast-dismiss">Show in folder</button>`;toastNode.classList.add('visible');toastTimer=setTimeout(hideToast,6000);}).catch(()=>{});
+  jobAnimation.finished.then(()=>{jobAnimation=null;toastNode.innerHTML=`<span>Saved next to the original.</span><button data-action="toast-dismiss">Show in Woka</button>`;toastNode.classList.add('visible');toastTimer=setTimeout(hideToast,6000);}).catch(()=>{});
 }
 function initCaption(){
   const caption=document.querySelector('#caption');

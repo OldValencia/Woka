@@ -65,6 +65,9 @@ internal fun StillLoadEffect(
             thumbnails.original(activeItem, frame)?.let { state.imageBitmap = it }
             return@LaunchedEffect
         }
+        // A playing GIF draws itself from one forward decode; a preview and a full decode per
+        // frame here was a long GIF stuck on its blurred preview (R110-005). Its size is read once.
+        if (state.framesStreaming && shown.sized == activeItem.file.absolutePath) return@LaunchedEffect
         val key = activeItem.file.absolutePath to frame
         // The same picture asked for again — a save's reload — keeps what is on screen.
         val reloading = shown.key == key && state.imageBitmap != null
@@ -73,6 +76,8 @@ internal fun StillLoadEffect(
         val early = MediaStartup.takeStill(activeItem, frame) // a direct open's, unsuspended: frame one
         state.sourceSize = early?.size ?: thumbnails.sourceSize(activeItem)
         state.stillColor = early?.color ?: thumbnails.stillColor(activeItem)
+        shown.sized = activeItem.file.absolutePath
+        if (state.framesStreaming) return@LaunchedEffect
         val alreadyDecoded = thumbnails.cachedFull(activeItem, frame)
         if (alreadyDecoded != null) {
             // Going back to a picture still in the cache: showing the preview
@@ -95,4 +100,7 @@ internal fun StillLoadEffect(
 /** Which file and frame the picture on screen is the full decode of. */
 private class ShownStill {
     var key: Pair<String, Int>? = null
+
+    /** The file whose size and colour were last read. */
+    var sized: String? = null
 }

@@ -101,7 +101,7 @@ internal fun EditorTopBarSetup(
                 TopBarGlyphButton("?", "Tips for this task", "editor-help-button", onClick = { curHelp() })
                 TopBarIconButton(Icons.Static.PanelToggle, "Show or hide the panel (F6)", "editor-panel-toggle", onClick = { curPanel.toggle() })
                 HeaderDivider()
-                ExportButton(curVideo, exportMenuOpen, { exportMenuOpen = it }) { curChoices.onCopy() }
+                ExportButton(curVideo, exportMenuOpen, { exportMenuOpen = it }, curChoices.onExportGif) { curChoices.onCopy() }
                 DoneButton({ curDone() }, curChoices)
             }
         }

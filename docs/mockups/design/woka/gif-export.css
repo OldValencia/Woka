@@ -60,7 +60,9 @@ dialog.gif-export-dialog{
 }
 .gif-section-label{font-size:13px;font-weight:600}
 .gif-range-heading{min-height:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.gif-export-dialog #gif-zoom{min-height:18px;padding:0 3px;font-size:11px}
+.gif-zoom{display:flex;gap:2px}
+.gif-export-dialog .gif-zoom button{display:grid;place-items:center;width:24px;height:22px;min-height:0;padding:0;border-radius:6px}
+.gif-zoom svg{width:13px;height:13px}
 .gif-overview,.gif-strip{position:relative;touch-action:none;user-select:none}
 .gif-overview{
   height:12px;
@@ -68,17 +70,20 @@ dialog.gif-export-dialog{
   border-radius:4px;
   cursor:ew-resize;
 }
-.gif-overview-clips,.gif-overview-selection{position:absolute;inset:0 auto 0 0;border-radius:4px;pointer-events:none}
+.gif-overview-clips,.gif-overview-view,.gif-overview-selection{position:absolute;inset:0 auto 0 0;border-radius:4px;pointer-events:none}
 .gif-overview-clips{width:100%}
 .gif-overview-clips span{position:absolute;top:2px;bottom:2px;border-radius:2px;background:var(--e-hover-strong)}
+.gif-overview-view{inset:-3px auto -3px 0;border:1px solid var(--e-muted);border-radius:5px}
 .gif-overview-selection{border:1px solid var(--e-accent-line);background:var(--e-accent-fill)}
 .gif-axis{display:flex;justify-content:space-between;margin-top:-5px;font-size:10px;color:var(--e-muted);font-variant-numeric:tabular-nums}
-.gif-strip{height:49px;cursor:crosshair}
+.gif-strip{height:49px;cursor:crosshair;overflow:hidden;border-radius:5px}
+.gif-strip.over-selection{cursor:grab}
+.gif-strip.moving{cursor:grabbing}
 .gif-thumbnails,.gif-shade,.gif-selected-window{position:absolute;top:0;bottom:0;pointer-events:none}
 .gif-thumbnails{
   inset:0;
   display:grid;
-  grid-template-columns:repeat(8,minmax(0,1fr));
+  grid-template-columns:repeat(10,minmax(0,1fr));
   gap:1px;
   overflow:hidden;
   border-radius:5px;
@@ -133,19 +138,19 @@ dialog.gif-export-dialog{
   border-radius:11px;
   background:var(--e-well);
 }
-.gif-setting-group{display:grid;gap:9px;padding:13px}
+.gif-setting-group{display:grid;gap:8px;padding:12px 13px}
 .gif-setting-group + .gif-setting-group{border-top:1px solid var(--e-line)}
 .gif-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.gif-export-dialog .gif-presets{margin:0;display:flex}
-.gif-presets button{min-height:30px;flex:1;font-size:12px}
+.gif-export-dialog .gif-segments{margin:0;display:flex}
+.gif-segments button{min-height:28px;flex:1;padding:0 4px;font-size:12px;white-space:nowrap}
+.gif-custom{display:grid;gap:9px}
+.gif-custom[hidden]{display:none}
 .gif-export-dialog .gif-check{display:flex;align-items:center;gap:7px}
 .gif-export-dialog input[type=checkbox]{margin:0;accent-color:var(--e-accent)}
-.gif-advanced{color:var(--e-muted);font-size:12px}
-.gif-advanced summary{cursor:pointer;width:max-content}
-.gif-advanced[open] summary{margin-bottom:8px}
-.gif-export-dialog .gif-optimize{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.gif-optimize span,.gif-file-size{min-width:0;display:grid;gap:3px}
-.gif-optimize strong,.gif-file-size strong{color:var(--e-text);font-size:13px;font-weight:600}
+.gif-export-dialog .gif-loop{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
+.gif-loop span,.gif-file-size{min-width:0;display:grid;gap:3px}
+.gif-loop strong,.gif-file-size strong{color:var(--e-text);font-size:13px;font-weight:600}
+.gif-file-size strong{font-variant-numeric:tabular-nums}
 .gif-export-dialog small{color:var(--e-muted);font-size:11px;line-height:1.4;overflow-wrap:anywhere}
 .gif-export-dialog input[role=switch]{
   appearance:none;

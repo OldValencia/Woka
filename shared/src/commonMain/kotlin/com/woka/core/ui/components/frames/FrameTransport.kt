@@ -57,6 +57,15 @@ fun FrameTransport.seekTo(index: Int) {
     frameIndex = index
 }
 
+/**
+ * The seek bar's move: the frame changes, play or pause stays as it was — a playing GIF plays
+ * on from where it was dropped, as a film does (author, 2026-12-01). Picking a frame by its
+ * thumbnail and stepping still stop on it ([seekTo], [step]).
+ */
+fun FrameTransport.scrubTo(index: Int) {
+    frameIndex = index
+}
+
 fun FrameTransport.togglePlaying() {
     isPlaying = !isPlaying
 }
