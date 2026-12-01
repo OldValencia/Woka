@@ -40,6 +40,20 @@ function confirmRename(){
   $('#dialog').close();if(name===item.name)return;
   item.name=name;carouselKey='';syncWokaChrome();toast(`Renamed to ${name}.`);
 }
+function joinClipNamesDialog(left,right,join){
+  modal('Join clips',`<form id="join-names-form">
+    <p><label for="join-name">Chapter title to keep</label></p>
+    <select id="join-name" class="text-input"><option value="left">${escapeHtml(left)}</option><option value="right">${escapeHtml(right)}</option></select>
+    <div class="dialog-actions">${button('close-modal','Cancel','quiet','type="button"')}<button class="primary" type="submit">Join</button></div>
+  </form>`,'dialog-narrow');
+  const choice=$('#join-name');
+  choice.focus();
+  $('#join-names-form').onsubmit=event=>{
+    event.preventDefault();
+    $('#dialog').close();
+    join(choice.value==='left'?left:right);
+  };
+}
 function saveChangesDialog(){
   if(state.mode==='photo'){sizedOutputDialog({copy:false});return;}
   modal('Save your changes?',`<p>Keep these edits so you can come back to them in Woka.</p><div class="dialog-actions">${button('close-modal','Cancel','quiet')}${button('finish-editor','Save','primary')}</div>`,'dialog-compact');

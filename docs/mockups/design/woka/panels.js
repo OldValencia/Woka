@@ -32,9 +32,18 @@ function toolList(){
 function scopeHtml(){
   const audio=selectedAudio(),clip=selectedClip(),caption=state.selection==='caption';
   if(state.mode==='video'){
+    if(clip)return `<div class="scope clip-scope">
+      ${button('scope-all',`${icon('chevronLeft')} Whole video`,'crumb clip-scope-back','data-tip="Back to settings for the whole video (Esc)"')}
+      <label class="chapter-title" for="chapter-title">
+        <span class="chapter-title-heading"><span id="chapter-title-label">Chapter title</span><span class="chapter-duration">${clip.duration.toFixed(1)} s</span></span>
+        <span class="chapter-title-entry">
+          <input id="chapter-title" class="text-input" data-chapter-clip="${clip.id}" value="${escapeHtml(clip.name??'')}" placeholder="Add a title" aria-labelledby="chapter-title-label">
+          ${icon('markup')}
+        </span>
+      </label>
+    </div>`;
     if(!clip&&!audio&&!caption)return `<nav class="scope" aria-label="Editing"><span class="crumb current">Whole video</span></nav>`;
-    const name=audio?escapeHtml(audio.name):clip?`${clipLabel(clip)} <span class="crumb-meta">${clip.duration.toFixed(1)} s</span>`:'Text';
-    return `<nav class="scope" aria-label="Editing">${button('scope-all','Whole video','crumb','data-tip="Back to settings for the whole video (Esc)"')}<span class="crumb-sep">${icon('chevronRight')}</span><span class="crumb current">${name}</span></nav>`;
+    return `<nav class="scope" aria-label="Editing">${button('scope-all','Whole video','crumb','data-tip="Back to settings for the whole video (Esc)"')}<span class="crumb-sep">${icon('chevronRight')}</span><span class="crumb current">${audio?escapeHtml(audio.name):'Text'}</span></nav>`;
   }
   if(!state.frames||currentMedia().gif)return '';
   // Said only when All frames is about to throw work away (ME-126): the other frames' own edits.

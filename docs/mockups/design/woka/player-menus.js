@@ -19,6 +19,16 @@ let boostVolume=false,volumeBeforeMute=70,playerMenuCloseTimer;
 let playerSettingsPage='main';
 
 function playerFixture(){return playerFixtures[currentMedia().id]??{};}
+function playerChapters(){
+  const clips=savedSnapshot?JSON.parse(savedSnapshot).clips:state.clips;
+  let start=0;
+  return clips.flatMap(clip=>{
+    const end=start+clip.duration;
+    const chapter={title:clip.name,start,end};
+    start=end;
+    return clip.name?[chapter]:[];
+  });
+}
 function playerChoices(){
   const id=currentMedia().id;
   if(!filePlayerChoices.has(id)){
@@ -56,9 +66,9 @@ function playerSettingsLink(title,page){
 }
 
 function playerQuickSettingsHtml(){
-  const {chapters,interlaced}=playerFixture();
+  const {interlaced}=playerFixture();
   const isVideo=transportKind==='video';
-  const hasChapters=chapters?.length&&!editedIds.has(currentMedia().id);
+  const hasChapters=isVideo&&playerChapters().length>0;
   const links=isVideo?`<hr>
     ${hasChapters?playerSettingsLink('Chapters','chapters'):''}
     ${playerFixture().audio?.length||hasPrototypeSubtitles()?playerSettingsLink('Sync','sync'):''}
@@ -78,11 +88,10 @@ function playerQuickSettingsHtml(){
 
 function playerSettingsHtml(){
   const choice=playerChoices();
-  const {video,chapters,audio}=playerFixture();
+  const {video,audio}=playerFixture();
   if(playerSettingsPage==='chapters'){
-    const edit=`<button class="player-menu-icon" data-player="editChapters" aria-label="Edit chapters" data-tip="Edit chapters · 1.1.0">${icon('markup')}</button>`;
-    const selected=chapters.findLastIndex(([,start])=>state.time>=start);
-    const rows=chapters.map(([title,start],index)=>`<button class="player-track-row player-chapter" data-player="chapter" data-value="${start}" aria-pressed="${index===selected}">
+    const edit=`<button class="player-menu-icon" data-player="editChapters" aria-label="Edit chapters" data-tip="Edit chapters">${icon('markup')}</button>`;
+    const rows=playerChapters().map(({title,start,end})=>`<button class="player-track-row player-chapter" data-player="chapter" data-value="${start}" aria-pressed="${state.time>=start&&state.time<end}">
       <span>${escapeHtml(title)}</span><time>${shortTime(start)}</time></button>`).join('');
     return `${playerMenuHeader('Chapters','settingsPage',edit)}<div class="player-track-list">${rows}</div>`;
   }
@@ -197,7 +206,10 @@ function playerMenuAction(action,value){
     return;
   }
   if(action==='editChapters'){
-    toast('Chapter editing is planned for 1.1.0.');
+    state.selection=clipAt(state.time).clip.id;
+    state.tool='clip';
+    render();
+    setViewer(false);
     return;
   }
   const commands={

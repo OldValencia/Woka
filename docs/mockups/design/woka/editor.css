@@ -242,7 +242,9 @@ dialog[open]::backdrop{animation:hint-in 150ms ease}
 .timeline .video-lane .clip{transition:transform 200ms cubic-bezier(.22,1,.36,1),border-color 120ms ease,box-shadow 120ms ease}
 .timeline .video-lane .clip.dragging{transition:border-color 120ms ease;z-index:6;cursor:grabbing;box-shadow:0 10px 24px var(--black-46p7)}
 .timeline .video-lane .thumb-strip{bottom:18px}
-.timeline .video-lane .clip-name{top:4px;bottom:auto}
+.timeline .video-lane .clip-name{top:4px;bottom:auto;white-space:nowrap}
+.timeline .video-lane [data-chapter-label]{left:12px;max-width:calc(100% - 24px);cursor:text}
+.timeline .video-lane [data-chapter-label]:hover{box-shadow:0 0 0 1px var(--white-45)}
 .clip-wave .waveform{inset:2px 4px;width:calc(100% - 8px);height:14px}
 .clip-wave.muted{opacity:.35}
 .clip-wave:empty::after{content:"";position:absolute;left:6px;right:6px;top:50%;height:1px;background:currentColor;opacity:.5}
@@ -322,9 +324,26 @@ dialog h3{font-size:13px;margin:18px 0 4px}
 .crumb{min-height:26px;padding:3px 7px;border-radius:7px;font-size:13px;color:var(--e-muted);background:none}
 button.crumb:hover{color:var(--e-text);background:var(--e-hover-strong)}
 .crumb.current{color:var(--e-text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.crumb-meta{font:400 12px var(--mono);color:var(--e-muted);margin-left:5px}
 .crumb-sep{display:inline-flex;color:var(--e-faint)}
 .crumb-sep svg{width:12px;height:12px}
+.inspector .clip-scope{display:grid;gap:5px;padding-top:8px}
+.clip-scope-back{display:inline-flex;align-items:center;justify-self:start;gap:4px;padding-inline:4px}
+.clip-scope-back svg{width:13px;height:13px}
+.chapter-title{
+  display:grid;min-width:0;gap:3px;padding:9px 11px 8px;cursor:text;
+  background:var(--e-well);border:1px solid var(--e-line);border-radius:11px;
+  transition:background 140ms ease,border-color 140ms ease
+}
+.chapter-title:hover{background:var(--e-well-2)}
+.chapter-title:focus-within{border-color:var(--e-accent-line);background:var(--e-well-2)}
+.chapter-title-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--e-muted);font-size:11px}
+.chapter-duration{font:400 11px var(--mono);white-space:nowrap}
+.chapter-title-entry{display:grid;grid-template-columns:minmax(0,1fr) 15px;align-items:center;gap:8px}
+.chapter-title-entry svg{width:15px;height:15px;color:var(--e-muted)}
+.chapter-title:focus-within svg{color:var(--e-accent)}
+.chapter-title .text-input{height:25px;padding:0;background:transparent;border:0;border-radius:0;font-size:15px;font-weight:600}
+.chapter-title .text-input:focus{outline:none}
+.chapter-title .text-input::placeholder{color:var(--e-muted);font-weight:400}
 .inspector .scope .segmented{flex:1;margin:0}
 .inspector .scope{flex-wrap:wrap}
 /* A GIF in the editor: the viewer's transport on the room's panel, under the picture; the strip stops above it */
