@@ -16,7 +16,7 @@ The release tickets cover saved GIF timing, viewer resource release during editi
 | [ME-236](tickets/ME-236-hardware-decode-for-lanes.md) | Reduce editor lane pre-roll with hardware HEVC decoding | Specified, editor benchmark before enabling |
 | [ME-244](tickets/ME-244-external-audio-tracks.md) | Add and mix external audio on tracks below the video | Specified, playback and export parity first |
 | [ME-220](tickets/ME-220-optional-timeline-snapping.md) | Optionally snap the playhead and trim edges to timeline boundaries | Specified, shortcut or checkbox decision at implementation |
-| [R110-003](tickets/R110-003-viewer-settings-and-video-menus.md) | Show file identity and opening-size zoom, reorganize Settings and shorten the video drop-ups | Prototype complete, desktop implementation pending |
+| [R110-003](tickets/R110-003-viewer-settings-and-video-menus.md) | Show file identity and opening-size zoom, reorganize Settings and shorten the video drop-ups | Done (2026-12-04) |
 | [R110-004](tickets/R110-004-edit-chapters-as-clips.md) | Import embedded chapters as named clips, edit them and write standard chapters to finished video | Draft, commit workflow open |
 
 Suggested order is R110-001, R110-002, then ME-296. The GIF tickets share an encoder and can be verified in either order.
