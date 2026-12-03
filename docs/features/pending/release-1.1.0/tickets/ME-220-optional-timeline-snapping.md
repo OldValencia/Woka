@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | **State** | Specified, control choice at implementation |
+| **Order** | After [R110-004](R110-004-edit-chapters-as-clips.md) and ME-244 (author, 2026-12-04). Done when includes snapping editable audio edges, which exist only once ME-244 ships; built earlier, this ticket would be reopened for them. R110-004 does not depend on it: chapters are clips, so their joins become snap targets anyway |
 | **Depends on** | Existing clip trim controls and [ME-244](ME-244-external-audio-tracks.md) for editable external-audio edges |
 | **Feature** | [Woka 1.1.0](../release-1.1.0.md) |
 
