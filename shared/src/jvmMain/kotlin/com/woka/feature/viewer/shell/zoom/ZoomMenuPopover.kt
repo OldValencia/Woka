@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.woka.core.data.ScalePreset
 import com.woka.core.ui.theme.Theme
 import com.woka.feature.viewer.shell.SizeMode
+import com.woka.feature.viewer.shell.percentIn
 import com.woka.feature.viewer.shell.presetPercent
 
 private val MENU_WIDTH = 220.dp
@@ -39,7 +40,10 @@ internal fun ZoomMenuPopover(
     onPreset: (ScalePreset) -> Unit,
     onPercent: (Int) -> Unit,
     onReset: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** The size the file opened at, or null in the editor (see `SizeControl.opening`). */
+    opening: SizeMode? = null,
+    onOpening: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -75,13 +79,15 @@ internal fun ZoomMenuPopover(
             native = native,
             enlarge = sizeMode.enlarge,
             onPercent = onPercent,
-            onReset = onReset
+            onReset = onReset,
+            openingPercent = opening?.percentIn(container, native),
+            onOpening = onOpening
         )
 
         ZoomMenuInputRow(
             percent = percent,
             bounds = bounds,
-            canReset = sizeMode !is SizeMode.Preset || sizeMode.preset != ScalePreset.Fit,
+            canReset = opening?.let { sizeMode != it } ?: (sizeMode !is SizeMode.Preset || sizeMode.preset != ScalePreset.Fit),
             onPercent = onPercent,
             onReset = onReset,
             onCommit = onDismiss

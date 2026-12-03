@@ -24,13 +24,16 @@ fun MediaViewerFullscreenControls(
     onOffsetReset: () -> Unit,
     isPipWindow: Boolean,
     onTogglePipWindow: () -> Unit,
+    /** The size the film opened at, as in the windowed viewer's menu (R110-003). */
+    opening: SizeMode? = null,
     modifier: Modifier = Modifier
 ) {
     MediaViewerControlsContainer(modifier) {
         if (!isPipWindow) {
             SizeControl(
                 sizeMode, containerSize, nativeSize, onSizeModeChange, onOffsetReset,
-                onRecentre = onOffsetReset
+                onRecentre = onOffsetReset,
+                opening = opening
             )
 
             PillDivider()

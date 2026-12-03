@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -75,6 +76,8 @@ fun ToolbarPopover(
     width: Dp? = Theme.viewer.popoverWidth,
     /** Below 1 in a small PiP window, shrinking toward the icon it is docked above. */
     scale: Float = 1f,
+    /** `Theme.viewer.dropUpScrim` for the video bar's three drop-ups (R110-003). */
+    scrim: Color = Theme.viewer.popoverScrim,
     content: @Composable () -> Unit
 ) {
     // Fade only — a vertical slide made the popover briefly overlap the toolbar
@@ -95,10 +98,7 @@ fun ToolbarPopover(
                         transformOrigin = TransformOrigin(1f, 1f)
                     }
                     .then(if (width != null) Modifier.width(width) else Modifier)
-                    .background(
-                        Theme.viewer.popoverScrim,
-                        RoundedCornerShape(Theme.viewer.cornerRadius)
-                    )
+                    .background(scrim, RoundedCornerShape(Theme.viewer.cornerRadius))
                     .padding(Theme.viewer.popoverPadding)
                     .onPointerEvent(PointerEventType.Enter) { onHover(true) }
                     .onPointerEvent(PointerEventType.Exit) { onHover(false) }

@@ -48,8 +48,9 @@ internal fun rememberChromeVisibility(
     hover: PopoverHoverState
 ): ChromeVisibility {
     val chrome = remember { ChromeVisibility() }
-    LaunchedEffect(chrome.lastInteraction, videoState?.isPlaying, hover.rawTarget) {
-        if (videoState?.isPlaying == false || hover.rawTarget != HoverTarget.None) {
+    // A pinned panel is in use even with the pointer resting still on it (R110-003).
+    LaunchedEffect(chrome.lastInteraction, videoState?.isPlaying, hover.rawTarget, hover.pinned) {
+        if (videoState?.isPlaying == false || hover.rawTarget != HoverTarget.None || hover.pinned != HoverTarget.None) {
             chrome.isVisible = true
         } else {
             delay(CHROME_IDLE_MS.milliseconds)

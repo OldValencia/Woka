@@ -52,7 +52,13 @@ fun SizeControl(
      * pill wants: its only reset is [onOffsetReset], and that one also returns the
      * zoom to Fit.
      */
-    onRecentre: () -> Unit = {}
+    onRecentre: () -> Unit = {},
+    /**
+     * The size the file opened at (`startSizeMode`, R110-003): the zoom track pulls
+     * toward it and Reset returns to it. Null in the editor, whose Reset stays Fit
+     * through [onOffsetReset] and whose track pulls nowhere.
+     */
+    opening: SizeMode? = null
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var anchorHeight by remember { mutableStateOf(0) }
@@ -112,10 +118,12 @@ fun SizeControl(
                     onPreset = { applyPreset(it) },
                     onPercent = { applyPercent(it) },
                     onReset = {
-                        onSizeModeChange(SizeMode.Preset(ScalePreset.Fit))
+                        onSizeModeChange(opening ?: SizeMode.Preset(ScalePreset.Fit))
                         onOffsetReset()
                     },
-                    onDismiss = { menuOpen = false }
+                    onDismiss = { menuOpen = false },
+                    opening = opening,
+                    onOpening = { opening?.let(onSizeModeChange) }
                 )
             }
         }

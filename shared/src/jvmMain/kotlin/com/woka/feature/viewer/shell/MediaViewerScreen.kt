@@ -133,6 +133,9 @@ fun MediaViewerScreen(
         showHdrMode = activeItem !is MediaItem.Audio && hdrControlVisible(videoState?.streamHdrInfo?.toColour() ?: state.stillColor),
         showSizeControl = activeItem !is MediaItem.Audio,
         original = state.offeredOriginal(),
+        // From the list the carousel draws, so the two never disagree (R110-003).
+        position = remember(state.currentId, mediaItems) { carouselPosition(state.currentId, mediaItems) },
+        opening = startSizeMode(settings, activeItem),
         playerContent = playerContent
     )
 }

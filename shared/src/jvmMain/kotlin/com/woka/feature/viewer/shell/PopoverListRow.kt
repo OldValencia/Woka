@@ -40,7 +40,9 @@ internal fun PopoverListRow(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    onRemove: (() -> Unit)? = null
+    onRemove: (() -> Unit)? = null,
+    /** Right-aligned and never scrolled — a chapter's start time (R110-003). */
+    trailing: String? = null
 ) {
     var hovered by remember { mutableStateOf(false) }
     val background = when {
@@ -69,6 +71,13 @@ internal fun PopoverListRow(
             animate = hovered || selected,
             modifier = Modifier.weight(1f)
         )
+        if (trailing != null) {
+            BasicText(
+                text = trailing,
+                modifier = Modifier.padding(start = 8.dp),
+                style = TextStyle(color = Theme.viewer.onScrimSecondary, fontSize = 11.sp)
+            )
+        }
         // Only appears on hover, and only for rows that can actually be removed,
         // so the list stays as quiet as the rest of the player's popovers.
         if (onRemove != null && hovered) {

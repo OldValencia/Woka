@@ -7,12 +7,12 @@ import androidx.compose.runtime.remember
 import com.woka.feature.viewer.video.engine.VideoPlayerState
 import com.woka.feature.viewer.video.engine.seek
 import com.woka.feature.viewer.shell.PopoverListRow
-import com.woka.feature.viewer.shell.PopoverSectionLabel
 
 /**
- * Chapter list in the Settings ⚙ popover (§4). Secondary navigation belongs in
- * the settings drawer, same reasoning as Video Track (§2.3); hidden entirely
- * when the file has no chapters.
+ * Chapter list of the Settings ⚙ popover's Chapters page (§4, a page since R110-003,
+ * which titles it — so no label here). Each row ends in its start time, with hours
+ * when the file runs that long, the same rule as the time label. Secondary navigation
+ * belongs in the settings drawer, same reasoning as Video Track (§2.3).
  *
  * **Hidden on a film `Done` cut, too** (ME-285, the author 2026-11-05): its rows seek in
  * source time, which a cut has moved. The slider keeps them, laid on the result
@@ -32,12 +32,13 @@ internal fun PlayerChapterSection(videoState: VideoPlayerState) {
         }
     }
 
-    PopoverSectionLabel("Chapters")
+    val withHours = usesHours(videoState.durationMs)
     chapters.forEachIndexed { index, chapter ->
         PopoverListRow(
             label = chapter.title,
             selected = index == currentIndex,
-            onClick = { videoState.seek(chapter.startMs) }
+            onClick = { videoState.seek(chapter.startMs) },
+            trailing = formatTime(chapter.startMs, withHours)
         )
     }
 }

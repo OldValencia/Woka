@@ -11,7 +11,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.woka.core.data.SettingsRepositoryImpl
 import com.woka.feature.editor.core.EditorToolRegistry
+import com.woka.feature.editor.tools.crop.CropTool
+import com.woka.feature.editor.tools.trim.TrimTool
 import com.woka.feature.settings.EditorToolSettings
+import com.woka.feature.settings.OTHER_TOOLS
+import com.woka.feature.settings.groupTools
 import com.woka.support.FixtureTool
 import com.woka.support.onUiWithSettings
 import kotlin.test.Test
@@ -61,7 +65,9 @@ class EditorSettingsPanelUiTest {
     @Test
     fun `every declared tool gets a row titled from its manifest`() = onUiWithSettings { repository ->
         setContent(panelOf(repository))
-        onNodeWithText("TOOLS").assertIsDisplayed()
+        // No group names a fixture id, so both land in the trailing group (R110-003).
+        onNodeWithText(OTHER_TOOLS).assertIsDisplayed()
+        onNodeWithText("Framing & size").assertDoesNotExist()
         onNodeWithText("alpha").assertIsDisplayed()
         onNodeWithText("beta").assertIsDisplayed()
         onAllNodes(hasClickAction()).assertCountEquals(2)
@@ -100,6 +106,15 @@ class EditorSettingsPanelUiTest {
             "beta" in repository.settings.value.editorDisabledTools,
             "the row held its own state instead of the setting"
         )
+    }
+
+    @Test
+    fun `tools fall into the prototype's groups in order, an unnamed one last`() {
+        val tools = listOf("alpha", TrimTool.manifest.id, CropTool.manifest.id)
+            .mapIndexed { order, id -> FixtureTool(id = id, order = order) }
+        val groups = groupTools(tools)
+        assertEquals(listOf("Framing & size", "Timeline & cover", OTHER_TOOLS), groups.map { it.first })
+        assertEquals(listOf("alpha"), groups.last().second.map { it.manifest.id })
     }
 
     @Test

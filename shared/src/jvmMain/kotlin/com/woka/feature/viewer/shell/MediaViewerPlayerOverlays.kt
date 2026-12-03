@@ -90,7 +90,9 @@ internal fun MediaViewerPlayerOverlays(
             bottomPadding = bottomPadding,
             alignment = alignment,
             player = video.player,
-            onHover = { state.hover.setHovered(HoverTarget.Subtitle, it) }
+            onHover = { state.hover.setHovered(HoverTarget.Subtitle, it); state.hover.overPinned = it },
+            customizing = state.hover.pinned == HoverTarget.Subtitle,
+            onCustomizeChange = { if (it) state.hover.pin(HoverTarget.Subtitle) else state.hover.unpin() }
         )
     }
     frameTransport?.let { transport ->

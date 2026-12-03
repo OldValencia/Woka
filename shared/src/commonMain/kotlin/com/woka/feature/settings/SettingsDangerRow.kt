@@ -52,7 +52,8 @@ fun SettingsDangerRow(
     // Nothing left to forget: disarm rather than leave a live confirm button behind.
     if (!enabled && armed) armed = false
 
-    Column(modifier = Modifier.fillMaxWidth().animateContentSize()) {
+    // 8 dp above each (`.set-danger`): two of them stack in `Saved playback data`.
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp).animateContentSize()) {
         if (armed) {
             BasicText(
                 text = hint,

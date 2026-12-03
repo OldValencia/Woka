@@ -42,16 +42,18 @@ import kotlin.test.assertTrue
 class ViewerSettingsPanelUiTest {
 
     @Test
-    fun `the panel opens on Opening and ends on Fullscreen and PiP`() = onUiWithSettings { repository ->
+    fun `the panel opens on Opening size and ends on Fullscreen and PiP`() = onUiWithSettings { repository ->
         setContent {
             val settings by repository.settings.collectAsState()
             // Shorter than the panel, so its last section is out of view until scrolled.
             Box(Modifier.size(420.dp, 300.dp)) { ViewerSettingsPanel(settings, repository) }
         }
-        onNodeWithText("OPENING").assertIsDisplayed()
-        onNodeWithText("Always on Top").assertIsNotDisplayed()
-        onNodeWithText("Always on Top").performScrollTo().assertIsDisplayed()
-        onNodeWithText("FULLSCREEN & PIP").assertIsDisplayed()
+        onNodeWithText("Opening size").assertIsDisplayed()
+        onNodeWithText("Keep picture-in-picture on top").assertIsNotDisplayed()
+        onNodeWithText("Keep picture-in-picture on top").performScrollTo().assertIsDisplayed()
+        onNodeWithText("Fullscreen & picture-in-picture").assertIsDisplayed()
+        // Playing a file is the Playback category's since R110-003.
+        onNodeWithText("Resume playback").assertDoesNotExist()
     }
 
     @Test

@@ -1,40 +1,45 @@
 package com.woka.feature.viewer.video
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.woka.core.ui.theme.Theme
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.woka.core.ui.components.SliderSwitch
 import com.woka.core.ui.components.SwitchDefaults
-import com.woka.core.ui.icons.Icons
-import com.woka.feature.viewer.shell.SimpleTooltip
-import org.jetbrains.compose.resources.painterResource
+import kotlin.math.roundToInt
 
 /** Where the boost switch is driven from, for the UI tests. */
 internal const val SOUND_BOOST_SWITCH_TAG = "sound-boost-switch"
 
 /**
- * "Sound boost", under the volume slider (asked for 2026-08-29).
+ * "Boost", under the volume slider (asked for 2026-08-29; the word since R110-003).
  *
  * **In the popover rather than in player settings**, because it is read where the slider
  * is: the switch does not raise the level, it *permits* the level to go higher, and a
  * permission set two panels away would be a slider that silently stops in one session and
  * not in the next.
+ *
+ * **The word, not a glyph** (`.player-boost`, R110-003). A speaker with a bolt needed its
+ * tooltip to be read at all; the column is 72 dp wide now, for the 100 % label beside the
+ * bar, and "Boost" fits in it.
  *
  * `SwitchDefaults.onScrim` — the variant written for a switch drawn over media, which is
  * what this popover is.
@@ -54,32 +59,10 @@ internal fun SoundBoostRow(enabled: Boolean, onChange: (Boolean) -> Unit) {
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
             modifier = Modifier.padding(top = 10.dp)
         ) {
-            // **A glyph, not a word** (2026-08-29). "Sound boost" — and even "Boost" —
-            // set the popover's width for a row that is only a switch, and this
-            // popover is otherwise 16 dp of slider. The name lives in the tooltip,
-            // the way the pen chips have since ME-155.
-            //
-            // A speaker with a bolt beside it rather than the loudest speaker: that
-            // one is already the volume button two rows below, and repeating it here
-            // would read as a second volume rather than as permission to pass 100 %.
-            // The bolt stands at the speaker's own height — inside a badge it was too
-            // small to read at 16 dp.
-            //
-            // Dimmed while off, so the row states which way it is set even where the
-            // switch is glanced past.
-            SimpleTooltip("Sound boost") {
-                Image(
-                    painter = painterResource(Icons.Static.SpeakerBoltFill),
-                    contentDescription = "Sound boost",
-                    modifier = Modifier.size(16.dp),
-                    colorFilter = ColorFilter.tint(
-                        if (enabled) Theme.viewer.onScrim else Theme.viewer.onScrimDisabled
-                    )
-                )
-            }
+            BasicText("Boost", style = TextStyle(color = Theme.viewer.onScrimSecondary, fontSize = 11.sp))
             SliderSwitch(
                 checked = enabled,
                 onCheckedChange = onChange,
@@ -89,3 +72,29 @@ internal fun SoundBoostRow(enabled: Boolean, onChange: (Boolean) -> Unit) {
         }
     }
 }
+
+/**
+ * `100%` beside the bar at the detent, while Boost lets the bar pass it
+ * (`.player-volume-track i`, R110-003): the snap point read without trying it.
+ * Measured to nothing and placed from the bar's bottom-left corner, so the label
+ * hangs beside the 16 dp bar without widening it.
+ */
+@Composable
+internal fun BoxScope.BoostDetentLabel(ceiling: Float) {
+    Row(
+        modifier = Modifier.align(Alignment.BottomStart).layout { measurable, _ ->
+            val label = measurable.measure(Constraints())
+            val rise = (VOLUME_BAR_HEIGHT.toPx() / ceiling).roundToInt()
+            layout(0, 0) { label.place(VOLUME_BAR_WIDTH.roundToPx() - 2.dp.roundToPx(), -rise - label.height / 2) }
+        },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Box(Modifier.width(5.dp).height(2.dp).background(Theme.viewer.onScrimSecondary))
+        BasicText("100%", style = TextStyle(color = Theme.viewer.onScrimSecondary, fontSize = 9.sp))
+    }
+}
+
+/** The volume bar's size, shared by the slider and the label hung beside it. */
+internal val VOLUME_BAR_WIDTH = 16.dp
+internal val VOLUME_BAR_HEIGHT = 80.dp

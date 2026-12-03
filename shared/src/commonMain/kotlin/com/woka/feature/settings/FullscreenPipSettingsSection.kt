@@ -1,10 +1,6 @@
 package com.woka.feature.settings
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.woka.core.data.SettingsRepository
 import com.woka.core.data.WokaSettings
 
@@ -21,21 +17,18 @@ import com.woka.core.data.WokaSettings
  */
 @Composable
 fun FullscreenPipSettingsSection(settings: WokaSettings, repo: SettingsRepository) {
-    SectionLabel("Fullscreen & PiP")
-    Spacer(modifier = Modifier.height(10.dp))
-    SettingsToggleRow(
-        title = "Ambient fill",
-        subtitle = "Fill the black bars beside a fullscreen video with a soft glow " +
-            "taken from the picture",
-        checked = settings.ambientFill,
-        onCheckedChange = { repo.setAmbientFill(it) }
-    )
-    Spacer(modifier = Modifier.height(12.dp))
-    SettingsToggleRow(
-        title = "Always on Top",
-        subtitle = "Keep the picture-in-picture window above other apps. " +
-            "Not applied while it fills the screen",
-        checked = settings.pipAlwaysOnTop,
-        onCheckedChange = { repo.setPipAlwaysOnTop(it) }
-    )
+    SettingsSection("Fullscreen & picture-in-picture") {
+        SettingsToggleRow(
+            title = "Ambient fill in fullscreen",
+            subtitle = "Fill the black bars around a video with colour from the picture.",
+            checked = settings.ambientFill,
+            onCheckedChange = { repo.setAmbientFill(it) }
+        )
+        SettingsToggleRow(
+            title = "Keep picture-in-picture on top",
+            subtitle = "Keep the floating window above other apps.",
+            checked = settings.pipAlwaysOnTop,
+            onCheckedChange = { repo.setPipAlwaysOnTop(it) }
+        )
+    }
 }

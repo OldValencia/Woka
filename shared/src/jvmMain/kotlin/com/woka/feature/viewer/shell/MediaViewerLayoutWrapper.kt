@@ -26,6 +26,10 @@ fun MediaViewerLayoutWrapper(
     showSizeControl: Boolean = true,
     /** See `MediaViewerNormalControls.original`. */
     original: OriginalCompare? = null,
+    /** See `MediaViewerNormalControls.position`. */
+    position: CarouselPosition? = null,
+    /** See `MediaViewerNormalControls.opening`. */
+    opening: SizeMode? = null,
     playerContent: @Composable () -> Unit
 ) {
     MediaViewerTopBarSetup(
@@ -43,7 +47,9 @@ fun MediaViewerLayoutWrapper(
         isInfoOpen = isInfoOpen,
         showHdrMode = showHdrMode,
         showSizeControl = showSizeControl,
-        original = original
+        original = original,
+        position = position,
+        opening = opening
     )
     playerContent()
 }

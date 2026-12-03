@@ -22,7 +22,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.woka.feature.viewer.shell.PopoverSectionLabel
 import com.woka.feature.viewer.video.engine.VideoPlayerState
 import com.woka.feature.viewer.video.engine.sync.SYNC_STEP_MS
 import com.woka.feature.viewer.video.engine.sync.formatSyncOffset
@@ -31,7 +30,7 @@ import com.woka.feature.viewer.video.engine.sync.setAudioDelay
 import com.woka.feature.viewer.video.engine.sync.setSubtitleDelay
 
 /**
- * `SYNC` section of the Settings ⚙ popover (§3): shifts subtitles or audio against
+ * The Settings ⚙ popover's Sync page (§3; a page titled by its header since R110-003): shifts subtitles or audio against
  * the picture for releases whose streams were muxed from mismatched sources.
  *
  * Each row is only offered when the file actually has that stream, so the section
@@ -43,7 +42,6 @@ internal fun PlayerSyncSection(videoState: VideoPlayerState) {
     val hasAudio = videoState.hasAudio
     if (!hasSubtitles && !hasAudio) return
 
-    PopoverSectionLabel("Sync")
     if (hasSubtitles) {
         SyncStepperRow(
             label = "Subtitles",

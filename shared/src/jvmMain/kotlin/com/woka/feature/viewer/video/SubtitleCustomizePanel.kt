@@ -66,7 +66,7 @@ fun SubtitleCustomizePanel(onBack: () -> Unit) {
                 )
             }
             BasicText(
-                text = "Customize",
+                text = "Subtitle appearance",
                 style = TextStyle(color = Theme.viewer.onScrim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.padding(start = 4.dp)
             )

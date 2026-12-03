@@ -18,7 +18,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.woka.core.data.CarouselVisibility
 import com.woka.core.ui.icons.Icons
 import com.woka.core.ui.theme.Theme
 import org.jetbrains.compose.resources.painterResource
@@ -35,39 +34,6 @@ fun InfoButton(isInfoOpen: Boolean, onInfo: () -> Unit) {
             Image(
                 painter = painterResource(Icons.Static.InfoCircle),
                 contentDescription = "Information",
-                modifier = Modifier.size(16.dp),
-                colorFilter = ColorFilter.tint(tint)
-            )
-        }
-    }
-}
-
-@Composable
-fun ToggleCarouselButton(
-    carouselMode: CarouselVisibility,
-    onToggleCarousel: () -> Unit
-) {
-    ViewerTooltip("Toggle Carousel") {
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .clip(CircleShape)
-                .pointerHoverIcon(PointerIcon.Hand)
-                .clickable { onToggleCarousel() },
-            contentAlignment = Alignment.Center
-        ) {
-            val tint = when (carouselMode) {
-                CarouselVisibility.ALWAYS_ON -> Theme.colors.accentFolders
-                else -> Theme.colors.textPrimary
-            }
-            Image(
-                painter = painterResource(
-                    when (carouselMode) {
-                        CarouselVisibility.HIDDEN -> Icons.Static.EyeSlash
-                        else -> Icons.Static.Eye
-                    }
-                ),
-                contentDescription = "Toggle Carousel",
                 modifier = Modifier.size(16.dp),
                 colorFilter = ColorFilter.tint(tint)
             )

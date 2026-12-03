@@ -3,7 +3,9 @@ package com.woka.ui
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.unit.dp
@@ -14,10 +16,11 @@ import com.woka.feature.viewer.video.VolumeVerticalOverlay
 import com.woka.support.onUi
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.math.abs
 import kotlin.test.assertTrue
 
 /**
- * The volume popover with Sound boost off and on.
+ * The volume popover with Boost off and on.
  *
  * **Driven through the real slider**, because the claim is that the *range* grows: a test
  * that read the ceiling off a function would pass with a slider still clamped to 1f, which
@@ -75,6 +78,30 @@ class VolumeBoostUiTest {
             onNodeWithTag(SOUND_BOOST_SWITCH_TAG).performClick()
             waitForIdle()
             assertTrue(enabled, "the switch did not report being turned on")
+        }
+    }
+
+    /** `.player-boost` and `.player-volume-track i` (R110-003): a word, and the detent named. */
+    @Test
+    fun `Boost is a word and 100 percent is marked at the detent only while it is on`() {
+        onUi {
+            popover(volume = 0.5f, soundBoost = true)
+            onNodeWithText("Boost").assertExists()
+            val bar = onNodeWithTag(VOLUME_SLIDER_TAG).getBoundsInRoot()
+            val mark = onNodeWithText("100%").getBoundsInRoot()
+            val detent = bar.bottom - (bar.bottom - bar.top) / MAX_MEDIA_VOLUME
+            val centre = (mark.top + mark.bottom) / 2
+            assertTrue(abs((centre - detent).value) <= 2f, "100 % is drawn at $centre, the detent is at $detent")
+            assertTrue(mark.left >= bar.right, "the label overlaps the bar")
+        }
+    }
+
+    @Test
+    fun `without the boost the bar ends at 100 percent and names no detent`() {
+        onUi {
+            popover(volume = 0.5f, soundBoost = false)
+            onNodeWithText("Boost").assertExists()
+            onNodeWithText("100%").assertDoesNotExist()
         }
     }
 }

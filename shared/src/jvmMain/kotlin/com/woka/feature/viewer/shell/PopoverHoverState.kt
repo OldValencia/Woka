@@ -6,6 +6,10 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -41,6 +45,29 @@ class PopoverHoverState {
     var visibleTarget by mutableStateOf(HoverTarget.None)
 
     /**
+     * A popover opened by an explicit action and held open by it (R110-003) — the
+     * subtitle appearance panel. While set, hovering another control opens nothing and
+     * leaving the panel closes nothing; Back, Escape and a press outside release it.
+     */
+    var pinned by mutableStateOf(HoverTarget.None)
+        private set
+
+    /** Whether the pointer is over the pinned popover — a press there is not "outside". */
+    var overPinned = false
+
+    fun pin(target: HoverTarget) {
+        pinned = target
+    }
+
+    /** Releases a pinned popover; true when one was pinned, so Escape stops there. */
+    fun unpin(): Boolean {
+        if (pinned == HoverTarget.None) return false
+        pinned = HoverTarget.None
+        overPinned = false
+        return true
+    }
+
+    /**
      * Enter/Exit hook for an icon or a popover body. Exit only clears when [target]
      * still owns the pointer, so a stale Exit arriving *after* the next Enter can't
      * reopen the ping-pong.
@@ -54,15 +81,34 @@ class PopoverHoverState {
     }
 }
 
-/** Drives [PopoverHoverState.visibleTarget] from the raw target with a grace delay. */
+/**
+ * Drives [PopoverHoverState.visibleTarget] from the raw target with a grace delay;
+ * a pinned popover holds it regardless.
+ */
 @Composable
 fun PopoverHoverEffect(state: PopoverHoverState) {
-    LaunchedEffect(state.rawTarget) {
-        if (state.rawTarget != HoverTarget.None) {
+    LaunchedEffect(state.rawTarget, state.pinned) {
+        if (state.pinned != HoverTarget.None) {
+            state.visibleTarget = state.pinned
+        } else if (state.rawTarget != HoverTarget.None) {
             state.visibleTarget = state.rawTarget
         } else {
             delay(300.milliseconds)
             state.visibleTarget = HoverTarget.None
+        }
+    }
+}
+
+/**
+ * Releases a pinned popover on a press anywhere under this node but on the popover
+ * itself. Watched on the way down and never consumed: the press still reaches the
+ * control it landed on, so a click on Play closes the panel and plays.
+ */
+fun Modifier.releasePinnedOnPress(state: PopoverHoverState): Modifier = pointerInput(state) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (event.type == PointerEventType.Press && !state.overPinned) state.unpin()
         }
     }
 }
