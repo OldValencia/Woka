@@ -27,23 +27,15 @@ function segmented(key,items){return `<div class="segmented" data-indicator="${k
 function val(key,fallback=0){return settings()[key]??fallback;}
 function toolList(){
   if(state.mode!=='video')return [['styles','Styles'],['adjust','Adjust'],['crop','Transform'],['markup','Markup']];
-  return [...(selectedClip()?[['clip','Clip']]:[]),['styles','Styles'],['adjust','Adjust'],['crop','Transform'],['markup','Markup'],['sound','Sound']];
+  return [['clip','Clips'],['styles','Styles'],['adjust','Adjust'],['crop','Transform'],['markup','Markup'],['sound','Sound']];
 }
 function scopeHtml(){
   const audio=selectedAudio(),clip=selectedClip(),caption=state.selection==='caption';
   if(state.mode==='video'){
-    if(clip)return `<div class="scope clip-scope">
-      ${button('scope-all',`${icon('chevronLeft')} Whole video`,'crumb clip-scope-back','data-tip="Back to settings for the whole video (Esc)"')}
-      <label class="chapter-title" for="chapter-title">
-        <span class="chapter-title-heading"><span id="chapter-title-label">Chapter title</span><span class="chapter-duration">${clip.duration.toFixed(1)} s</span></span>
-        <span class="chapter-title-entry">
-          <input id="chapter-title" class="text-input" data-chapter-clip="${clip.id}" value="${escapeHtml(clip.name??'')}" placeholder="Add a title" aria-labelledby="chapter-title-label">
-          ${icon('markup')}
-        </span>
-      </label>
-    </div>`;
+    const chapter=selectedChapter();
+    if(chapter)return chapterScopeHtml(chapter);
     if(!clip&&!audio&&!caption)return `<nav class="scope" aria-label="Editing"><span class="crumb current">Whole video</span></nav>`;
-    return `<nav class="scope" aria-label="Editing">${button('scope-all','Whole video','crumb','data-tip="Back to settings for the whole video (Esc)"')}<span class="crumb-sep">${icon('chevronRight')}</span><span class="crumb current">${audio?escapeHtml(audio.name):'Text'}</span></nav>`;
+    return `<nav class="scope" aria-label="Editing">${button('scope-all','Whole video','crumb','data-tip="Back to settings for the whole video (Esc)"')}<span class="crumb-sep">${icon('chevronRight')}</span><span class="crumb current">${audio?escapeHtml(audio.name):clip?`${clipLabel(clip)} <span class="crumb-meta">${clip.duration.toFixed(1)} s</span>`:'Text'}</span></nav>`;
   }
   if(!state.frames||currentMedia().gif)return '';
   // Said only when All frames is about to throw work away (ME-126): the other frames' own edits.
@@ -52,15 +44,12 @@ function scopeHtml(){
   return `<nav class="scope">${segmented('frame-scope',[['frame-scope','All frames',state.frameScope==='all','data-scope="all"'],['frame-scope',`Frame ${state.frameIndex+1}`,state.frameScope==='single','data-scope="single"']])}${note}</nav>`;
 }
 function renderInspector(){
-  const previous=rememberPanel(),audio=selectedAudio(),clip=selectedClip();
-  if(state.tool==='clip'&&!clip)state.tool='styles';
+  const previous=rememberPanel(),audio=selectedAudio(),clip=selectedClip(),chapter=selectedChapter(),aside=audio||chapter;
   document.querySelector('#scope').innerHTML=scopeHtml();
-  const tools=document.querySelector('#tools'),hadClip=!!tools.querySelector('[data-tool="clip"]');
-  tools.innerHTML=audio?'':toolList().map(([id,name])=>`<button data-tool="${id}" class="${state.tool===id?'selected':''}" aria-pressed="${state.tool===id}">${icon(id)}<span>${name}</span></button>`).join('');
-  tools.hidden=!!audio;
-  const clipTab=tools.querySelector('[data-tool="clip"]');
-  if(clipTab&&!hadClip&&!reducedMotion())clipTab.animate([{flexGrow:0,opacity:0},{flexGrow:1,opacity:1}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'}).finished.then(()=>syncIndicators()).catch(()=>{});
-  const content=audio?audioPanel(audio):({clip:clipPanel,adjust:adjustPanel,crop:cropPanel,styles:stylesPanel,markup:markupPanel,sound:soundPanel}[state.tool]||stylesPanel)();
+  const tools=document.querySelector('#tools');
+  tools.innerHTML=aside?'':toolList().map(([id,name])=>`<button data-tool="${id}" class="${state.tool===id?'selected':''}" aria-pressed="${state.tool===id}">${icon(id)}<span>${name}</span></button>`).join('');
+  tools.hidden=!!aside;
+  const content=chapter?chapterPanel(chapter):audio?audioPanel(audio):({clip:clipPanel,adjust:adjustPanel,crop:cropPanel,styles:stylesPanel,markup:markupPanel,sound:soundPanel}[state.tool]||stylesPanel)();
   document.querySelector('#panel').innerHTML=content;
   restorePanel(previous);
   syncIndicators();
@@ -121,6 +110,7 @@ function soundPanel(){
 }
 function clipPanel(){
   const clip=selectedClip();
+  if(!clip)return clipsOverview();
   const pair=`<div class="button-pair">${wellButton('split','clips','Split','','data-tip="Split at the playhead (S)"')}${wellButton('delete-clip','trash','Delete','danger','data-tip="Delete this clip (Del)"')}</div>`;
   if(clip.freeze)return `${pair}${textAction('clip-menu','more','More actions')}`;
   return `${well(logScrub('speed','Speed',clip.speed||1,.25,4,'×'),clip.detached?'':toggle('mute','Mute sound',val('mute',false),'mute'))}${pair}${textAction('clip-menu','more','More actions')}`;

@@ -16,23 +16,12 @@ function waveform(seed=1,count=160){
   for(let i=0;i<count;i++){const h=3+Math.abs(Math.sin(i*2.13+seed)*Math.cos(i*.17+seed))*24;bars+=`<path d="M${i*4} ${15-h/2}v${h}"/>`;}
   return `<svg class="waveform" viewBox="0 0 ${count*4} 30" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${bars}</svg>`;
 }
-function clipLabel(clip){return clip.name||(clip.freeze?'Still frame':`Clip ${state.clips.indexOf(clip)+1}`);}
+function clipLabel(clip){return clip.freeze?'Still frame':`Clip ${state.clips.indexOf(clip)+1}`;}
 function clipTileLabel(clip){
-  const name=clip.name?`${clip.name} · `:'';
   const badge=clip.freeze?' · still':clip.speed!==1?` · ${clip.speed}×`:'';
-  return `${name}${clip.duration.toFixed(1)} s${badge}`;
+  return `${clip.duration.toFixed(1)} s${badge}`;
 }
 function clipAriaLabel(clip){return `${clipLabel(clip)}, ${clip.duration.toFixed(1)} seconds`;}
-function updateClipLabel(clip){
-  const tile=document.querySelector(`[data-clip="${clip.id}"]`);
-  if(!tile)return;
-  tile.querySelector('[data-chapter-label]').textContent=clipTileLabel(clip);
-  tile.setAttribute('aria-label',clipAriaLabel(clip));
-}
-function focusChapterTitle(){
-  const input=document.querySelector('#chapter-title');
-  input?.focus();input?.select();
-}
 function clipAt(time){let at=0;for(const clip of state.clips){if(time<at+clip.duration)return {clip,start:at};at+=clip.duration;}const last=state.clips[state.clips.length-1];return {clip:last,start:duration()-last.duration};}
 function lookAt(time){const clip=clipAt(time).clip;return {...state.settings,...(clip?clip.settings:{})};}
 function splittable(){let at=0;for(const clip of state.clips){if(state.time>at+.3&&state.time<at+clip.duration-.3)return true;at+=clip.duration;}return false;}
@@ -46,10 +35,11 @@ function renderTimeline(){
   let ruler='';
   for(let i=0;i<marks;i++)ruler+=`<span style="left:${i/marks*100}%">${formatTime(total*i/marks)}</span>`;
   let html=`<div class="track-line ruler-row"><div class="track-label"></div><div class="ruler" id="ruler" aria-label="Playback position" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${state.time}">${ruler}</div></div>`;
+  html+=chapterRowHtml(pos,span);
   let at=0;
   const clips=state.clips.map((clip,index)=>{
     const silent=clip.freeze||clip.detached,muted=silent||clip.settings.mute||state.settings.mute;
-    const markup=`<button class="clip ${state.selection===clip.id?'selected':''}" data-clip="${clip.id}" style="left:${pos(at)}%;width:calc(${clip.duration/span*100}% - 3px)" aria-label="${escapeHtml(clipAriaLabel(clip))}"><span class="thumb-strip" style="filter:hue-rotate(${index*6}deg)">${photoSvg(VIDEO_VIEW)}${photoSvg(VIDEO_VIEW)}${photoSvg(VIDEO_VIEW)}</span><span class="clip-name" data-chapter-label data-tip="Edit chapter title">${escapeHtml(clipTileLabel(clip))}</span><span class="clip-wave ${muted?'muted':''}" data-wave>${silent?'':waveform(index,90)}</span><span class="clip-handle left" data-trim="left"></span><span class="clip-handle right" data-trim="right"></span></button>`;
+    const markup=`<button class="clip ${state.selection===clip.id?'selected':''}" data-clip="${clip.id}" style="left:${pos(at)}%;width:calc(${clip.duration/span*100}% - 3px)" aria-label="${escapeHtml(clipAriaLabel(clip))}"><span class="thumb-strip" style="filter:hue-rotate(${index*6}deg)">${photoSvg(VIDEO_VIEW)}${photoSvg(VIDEO_VIEW)}${photoSvg(VIDEO_VIEW)}</span><span class="clip-name">${escapeHtml(clipTileLabel(clip))}</span><span class="clip-wave ${muted?'muted':''}" data-wave>${silent?'':waveform(index,90)}</span><span class="clip-handle left" data-trim="left"></span><span class="clip-handle right" data-trim="right"></span></button>`;
     at+=clip.duration;return markup;
   }).join('');
   const ghosts=trimView?`<span class="trim-ghost" style="left:0;width:${lead/span*100}%"></span><span class="trim-ghost" style="left:${pos(total)}%;width:${trimView.tail/span*100}%"></span>`:'';
@@ -69,7 +59,7 @@ function rulerX(time){const ruler=document.querySelector('#ruler'),{lead,span}=v
 function updatePlayhead(){
   const time=document.querySelector('#time');if(time)time.innerHTML=`${timecode(state.time)} <span>/ ${timecode(duration())}</span>`;
   const ruler=document.querySelector('#ruler'),head=document.querySelector('#playhead');
-  if(ruler&&head){head.style.left=`${rulerX(state.time)}px`;ruler.setAttribute('aria-valuenow',state.time.toFixed(1));}
+  if(ruler&&head){head.style.left=`${rulerX(state.time)}px`;head.style.top=`${document.querySelector('#timeline-scroll').scrollTop+24}px`;ruler.setAttribute('aria-valuenow',state.time.toFixed(1));}
   const scissors=document.querySelector('#playhead-split');if(scissors)scissors.disabled=playing||!splittable();
   document.querySelector('#play').innerHTML=icon(playing?'pause':'play');
   document.querySelector('#play').setAttribute('aria-label',playing?'Pause (Space)':'Play (Space)');
@@ -104,21 +94,18 @@ function splitClip(){
   flipLane(()=>commit(()=>{
     const clip=state.clips[index],left=state.time-at;
     const right={...structuredClone(clip),id:uid('clip'),duration:clip.duration-left,sourceStart:(clip.sourceStart||0)+left*(clip.speed||1)};
-    delete right.name;
-    clip.duration=left;state.clips.splice(index+1,0,right);state.selection=right.id;state.tool='clip';
+    clip.duration=left;state.clips.splice(index+1,0,right);chaptersSplit(clip,right);state.selection=right.id;state.tool='clip';
   }));
 }
 function joinClips(){
   const clip=selectedClip();
   if(!clip||!joinable(clip))return;
-  const index=state.clips.indexOf(clip),next=state.clips[index+1];
-  const join=name=>flipLane(()=>commit(()=>{
-    if(name)clip.name=name;
+  const next=state.clips[state.clips.indexOf(clip)+1];
+  flipLane(()=>commit(()=>{
     clip.duration+=next.duration;
-    state.clips.splice(index+1,1);
+    chaptersJoin(next,clip);
+    state.clips.splice(state.clips.indexOf(next),1);
   }));
-  if(clip.name&&next.name&&clip.name!==next.name){joinClipNamesDialog(clip.name,next.name,join);return;}
-  join(clip.name||next.name);
 }
 function addAudio(name='Sea breeze.m4a',length=24,detached=false,at=state.time){
   let id;
@@ -146,6 +133,7 @@ function zoomTimeline(step,anchorX){
 }
 function selectFromTimeline(node,onWave){
   const wasAudio=!!selectedAudio();
+  if(node.dataset.chapter){state.selection=node.dataset.chapter;state.tool='clip';return;}
   state.selection=node.dataset.clip||node.dataset.audio||'caption';
   if(node.dataset.caption!==undefined)state.tool='markup';
   else if(node.dataset.clip){if(onWave)state.tool='sound';else if(wasAudio||['crop','markup'].includes(state.tool))state.tool='clip';}
@@ -161,7 +149,6 @@ function skim(event){
 }
 function dragItem(event,node){
   const kind=node.dataset.clip?'clip':node.dataset.audio?'audio':'caption',edge=event.target.dataset.trim;
-  const editTitle=kind==='clip'&&event.target.closest('[data-chapter-label]');
   const id=node.dataset.clip||node.dataset.audio||'caption',before=JSON.stringify(state),startX=event.clientX,total=duration(),width=node.parentElement.clientWidth;
   selectFromTimeline(node,!!event.target.closest('[data-wave]')&&!edge);hideSkim();
   const item=kind==='clip'?selectedClip():kind==='audio'?selectedAudio():null,caption=captionTiming();
@@ -196,7 +183,6 @@ function dragItem(event,node){
     document.removeEventListener('pointermove',move);timelineDragging=false;trimView=null;hideBadge();showGuide(null);
     if(moved&&kind==='clip'&&!edge){flipLane(()=>{if(target!==from){state.clips.splice(target,0,state.clips.splice(from,1)[0]);remember(before);state.dirty=true;}render();});return;}
     if(moved){remember(before);state.dirty=true;normalizeTimeline();}render();
-    if(!moved&&editTitle)focusChapterTitle();
   };
   document.addEventListener('pointermove',move);document.addEventListener('pointerup',up,{once:true});
 }
@@ -219,19 +205,23 @@ function initTimeline(){
     if(document.activeElement.id==='chapter-title')document.activeElement.blur();
     if(event.button!==0||event.target.closest('#playhead-split'))return;
     if(event.target.closest('#ruler')){event.preventDefault();hideSkim();timelineDragging=true;seek(event);const move=e=>seek(e);document.addEventListener('pointermove',move);document.addEventListener('pointerup',()=>{timelineDragging=false;document.removeEventListener('pointermove',move);},{once:true});return;}
+    const start=event.target.closest('[data-chapter-start]');if(start){dragChapterStart(event,start.closest('[data-chapter]').dataset.chapter);return;}
+    const chapter=event.target.closest('[data-chapter]');if(chapter){hideSkim();selectFromTimeline(chapter,false);render();return;}
     const node=event.target.closest('[data-clip],[data-audio],[data-caption]');if(node)dragItem(event,node);
   });
   tracks.addEventListener('pointermove',skim);
   tracks.addEventListener('pointerleave',hideSkim);
   tracks.addEventListener('click',event=>{
     if(event.detail!==0)return;
-    const node=event.target.closest('[data-clip],[data-audio],[data-caption]');
+    const node=event.target.closest('[data-chapter],[data-clip],[data-audio],[data-caption]');
     if(!node)return;
     if(document.activeElement.id==='chapter-title')document.activeElement.blur();
     selectFromTimeline(node,false);render();
-    if(node.dataset.clip)focusChapterTitle();
+    if(node.dataset.chapter)focusChapterTitle();
   });
   tracks.addEventListener('keydown',event=>{if(event.target.id==='ruler'&&['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();state.time=event.key==='Home'?0:event.key==='End'?duration():clamp(state.time+(event.key==='ArrowRight'?.1:-.1),0,duration());updatePlayhead();}});
+  /* The lanes scroll under a sticky ruler; the playhead's head rides with the ruler. */
+  document.querySelector('#timeline-scroll').addEventListener('scroll',updatePlayhead,{passive:true});
   document.querySelector('#timeline-scroll').addEventListener('wheel',event=>{if(!event.ctrlKey&&!event.metaKey)return;event.preventDefault();zoomTimeline(event.deltaY<0?.25:-.25,event.clientX);},{passive:false});
   document.querySelector('#tl-zoom-in').onclick=()=>zoomTimeline(.5);
   document.querySelector('#tl-zoom-out').onclick=()=>zoomTimeline(-.5);

@@ -243,8 +243,32 @@ dialog[open]::backdrop{animation:hint-in 150ms ease}
 .timeline .video-lane .clip.dragging{transition:border-color 120ms ease;z-index:6;cursor:grabbing;box-shadow:0 10px 24px var(--black-46p7)}
 .timeline .video-lane .thumb-strip{bottom:18px}
 .timeline .video-lane .clip-name{top:4px;bottom:auto;white-space:nowrap}
-.timeline .video-lane [data-chapter-label]{left:12px;max-width:calc(100% - 24px);cursor:text}
-.timeline .video-lane [data-chapter-label]:hover{box-shadow:0 0 0 1px var(--white-45)}
+/* R110-004: the chapters lane — start marks, each chapter running to the next. */
+.timeline .ruler-row{position:sticky;top:0;z-index:4;background:var(--surface-elevated)}
+.timeline .playhead{z-index:5}
+.timeline .chapter-row .lane{min-height:28px}
+.chapter,.chapter-ghost{position:absolute;top:0;height:28px;display:flex;align-items:center;gap:5px;min-width:6px;padding:0 8px 0 11px;border-radius:6px;font-size:11px;text-align:left;overflow:hidden;cursor:pointer}
+.chapter{background:var(--e-well-2);border:1px solid var(--e-line);color:var(--e-text);transition:border-color 120ms ease,background-color 120ms ease}
+.chapter:hover{border-color:var(--text-secondary)}
+.chapter.selected{border-color:var(--accent-editor);background:var(--e-accent-fill)}
+.chapter.untitled .chapter-name{color:var(--e-muted);font-style:italic}
+.chapter-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.chapter-start{position:absolute;left:0;top:0;bottom:0;width:7px;cursor:ew-resize;background:var(--accent-editor);opacity:.55;transition:opacity 120ms ease}
+.chapter:hover .chapter-start,.chapter.selected .chapter-start{opacity:1}
+.chapter-ghost{background:none;border:1px dashed var(--e-line);color:var(--e-muted)}
+.chapter-ghost:hover{border-color:var(--text-secondary);color:var(--e-text)}
+.chapter-ghost svg{width:12px;height:12px;flex:none}
+.chapter-ghost span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timeline.chapter-pickup,.timeline.chapter-pickup *{cursor:ew-resize!important}
+.overview-list{display:grid;gap:1px;margin-bottom:8px;padding:3px;background:var(--e-well);border:1px solid var(--e-line);border-radius:11px}
+.overview-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;padding:0 9px;border-radius:8px;background:none;color:var(--e-text);font-size:13px;text-align:left}
+.overview-row:hover{background:var(--e-well-2)}
+.overview-row span{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.overview-row time{flex:none;font:400 11px var(--mono);color:var(--e-muted)}
+.overview-row.untitled span{color:var(--e-muted);font-style:italic}
+.overview-row.ghost{color:var(--e-muted)}
+.overview-row.ghost svg{width:12px;height:12px}
+.chapter-note{margin:4px 2px 10px;font-size:12px;line-height:1.45;color:var(--e-muted)}
 .clip-wave .waveform{inset:2px 4px;width:calc(100% - 8px);height:14px}
 .clip-wave.muted{opacity:.35}
 .clip-wave:empty::after{content:"";position:absolute;left:6px;right:6px;top:50%;height:1px;background:currentColor;opacity:.5}
@@ -326,6 +350,7 @@ button.crumb:hover{color:var(--e-text);background:var(--e-hover-strong)}
 .crumb.current{color:var(--e-text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crumb-sep{display:inline-flex;color:var(--e-faint)}
 .crumb-sep svg{width:12px;height:12px}
+.crumb-meta{font:400 12px var(--mono);color:var(--e-muted);margin-left:5px}
 .inspector .clip-scope{display:grid;gap:5px;padding-top:8px}
 .clip-scope-back{display:inline-flex;align-items:center;justify-self:start;gap:4px;padding-inline:4px}
 .clip-scope-back svg{width:13px;height:13px}

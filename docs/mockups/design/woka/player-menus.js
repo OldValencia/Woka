@@ -19,15 +19,10 @@ let boostVolume=false,volumeBeforeMute=70,playerMenuCloseTimer;
 let playerSettingsPage='main';
 
 function playerFixture(){return playerFixtures[currentMedia().id]??{};}
+/* R110-004: what the saved document's marks work out to, the unnamed stretch before the first included. */
 function playerChapters(){
-  const clips=savedSnapshot?JSON.parse(savedSnapshot).clips:state.clips;
-  let start=0;
-  return clips.flatMap(clip=>{
-    const end=start+clip.duration;
-    const chapter={title:clip.name,start,end};
-    start=end;
-    return clip.name?[chapter]:[];
-  });
+  const doc=savedSnapshot?JSON.parse(savedSnapshot):state;
+  return chapterRanges(doc).map(({chapter,start,end})=>({title:chapter?chapterTitle(chapter):'Untitled',start,end}));
 }
 function playerChoices(){
   const id=currentMedia().id;
@@ -206,8 +201,8 @@ function playerMenuAction(action,value){
     return;
   }
   if(action==='editChapters'){
-    state.selection=clipAt(state.time).clip.id;
-    state.tool='clip';
+    const here=chapterRanges().find(range=>range.chapter&&state.time>=range.start&&state.time<range.end);
+    state.selection=here?.chapter.id??null;
     render();
     setViewer(false);
     return;

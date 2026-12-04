@@ -2,7 +2,7 @@ const $=selector=>document.querySelector(selector);
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 let counter=10,playing=false,lastTick=0,history=[],future=[],clipboard=null,inputBefore=null,toastTimer,relinkId=null;
 const uid=prefix=>`${prefix}-${++counter}`;
-function initialState(){return {mode:'photo',tool:'styles',group:'light',portrait:false,ratio:'Free',crop:{x:0,y:0,w:100,h:100},rotation:0,straighten:0,flipped:false,zoom:1,dirty:false,selection:null,time:8,timelineZoom:1,snap:true,showWave:false,captionVisible:false,settings:{},clips:[{id:'c1',duration:12,sourceStart:0,speed:1,settings:{}},{id:'c2',duration:8,sourceStart:15,speed:1,settings:{}},{id:'c3',duration:12,sourceStart:28,speed:1,settings:{}}],audio:[]};}
+function initialState(){return {mode:'photo',tool:'styles',group:'light',portrait:false,ratio:'Free',crop:{x:0,y:0,w:100,h:100},rotation:0,straighten:0,flipped:false,zoom:1,dirty:false,selection:null,time:8,timelineZoom:1,snap:true,showWave:false,captionVisible:false,settings:{},chapters:[],clips:[{id:'c1',duration:12,sourceStart:0,speed:1,settings:{}},{id:'c2',duration:8,sourceStart:15,speed:1,settings:{}},{id:'c3',duration:12,sourceStart:28,speed:1,settings:{}}],audio:[]};}
 let state=initialState();
 function selectedClip(){return state.clips.find(clip=>clip.id===state.selection);}
 function selectedAudio(){return state.audio.find(audio=>audio.id===state.selection);}
@@ -34,13 +34,11 @@ function sceneState(scene,withKeptEdits=true){
   if(scene==='crop'){s.portrait=true;s.tool='crop';}
   if(media?.frames>1){s.frames=Array.from({length:media.frames},()=>({settings:{}}));s.frameIndex=0;s.frameScope='all';}
   if(media?.video&&scene!=='audio'){
-    const chapters=playerFixtures[scene]?.chapters;
-    s.clips=chapters?.map(([name,start],index)=>({
-      id:`c${index+1}`,name,sourceStart:start,
-      duration:(chapters[index+1]?.[1]??sourceDuration(scene))-start,speed:1,settings:{}
-    }))??[fullClip(scene)];
+    /* R110-004: a film's own chapters open as marks on its one clip; nothing is split. */
+    s.clips=[fullClip(scene)];
+    s.chapters=(playerFixtures[scene]?.chapters??[]).map(([name,start],index)=>({id:`ch${index+1}`,clip:'original',source:start,name}));
   }
-  if(scene==='video'){s.tool='clip';s.selection='c2';}
+  if(scene==='video')s.tool='clip';
   if(scene==='audio'){s.tool='sound';s.audio=[{id:'a1',name:'Sea breeze.m4a',start:4,duration:26,settings:{volume:55,fadeIn:1.5,fadeOut:3}}];s.selection='a1';}
   if(withKeptEdits&&scene==='palm')s.settings={style:'warm'};
   return s;
@@ -54,6 +52,7 @@ function setScene(scene){
   playing=false;state=sceneState(scene);history=[];future=[];inputBefore=null;
   const remembered=sceneSessions.get(scene);
   if(remembered){state=JSON.parse(remembered.state);history=remembered.history;future=remembered.future;savedSnapshot=remembered.saved;}else savedSnapshot=JSON.stringify(state);
+  endPickup(false);
   viewerMode=false;$('#editor').classList.remove('viewing','focus');$('.header-actions').hidden=false;$('.viewer-actions').hidden=true;
   document.documentElement.style.setProperty('--timeline-height',scene==='audio'?'320px':'220px');
   pan={x:0,y:0};render();
@@ -160,7 +159,7 @@ function action(name,node){
   if(name.startsWith('tool-')){setTool(name.slice(5));return;}
   if(name.startsWith('mute-track:')){const audio=state.audio.find(a=>a.id===name.slice(11));commit(()=>audio.settings.mute=!audio.settings.mute);return;}
   const commands={
-    'scope-all':()=>{const wasAudio=!!selectedAudio();state.selection=null;if(wasAudio)state.tool='sound';if(['clip','markup'].includes(state.tool))state.tool='styles';render();},
+    'scope-all':()=>{const wasAudio=!!selectedAudio();state.selection=null;if(wasAudio)state.tool='sound';if(state.tool==='markup')state.tool='styles';render();},
     'frame':()=>{frameClock.playing=false;state.frameIndex=+node.dataset.frame;render();},
     'frame-scope':()=>{state.frameScope=node.dataset.scope;render();},
     'adjust-group':()=>{state.group=node.dataset.group;renderInspector();},
@@ -186,11 +185,11 @@ function action(name,node){
     'appear-here':()=>commit(()=>settings().appearsAt=Math.round(state.time*10)/10),
     split:splitClip,
     'move-left':()=>moveClip(-1),'move-right':()=>moveClip(1),
-    'duplicate-clip':()=>{const clip=selectedClip();if(clip)flipLane(()=>commit(()=>{const copy={...structuredClone(clip),id:uid('clip')};state.clips.splice(state.clips.indexOf(clip)+1,0,copy);state.selection=copy.id;}));},
+    'duplicate-clip':()=>{const clip=selectedClip();if(clip)flipLane(()=>commit(()=>{const copy={...structuredClone(clip),id:uid('clip')};state.clips.splice(state.clips.indexOf(clip)+1,0,copy);chaptersDuplicate(clip,copy);state.selection=copy.id;}));},
     'join-clip':joinClips,
-    'reset-cuts':()=>{if(cut())flipLane(()=>commit(()=>{state.clips=[fullClip()];state.selection=null;}));},
+    'reset-cuts':()=>{if(cut())flipLane(()=>commit(()=>{state.clips=[fullClip()];chaptersOnto(state.clips[0]);state.selection=null;}));},
     freeze:()=>{const clip=selectedClip()||clipAt(state.time).clip;if(clip)flipLane(()=>commit(()=>{const freeze={id:uid('clip'),duration:2,sourceStart:clip.sourceStart,speed:1,freeze:true,settings:{...clip.settings}};state.clips.splice(state.clips.indexOf(clip)+1,0,freeze);state.selection=freeze.id;}));},
-    'delete-clip':()=>{if(state.clips.length===1){toast('Keep at least one clip on the timeline.');return;}flipLane(()=>commit(()=>{state.clips=state.clips.filter(c=>c.id!==state.selection);state.selection=null;}));toast('Clip removed. The remaining clips close the gap.',true);},
+    'delete-clip':()=>{if(state.clips.length===1){toast('Keep at least one clip on the timeline.');return;}flipLane(()=>commit(()=>{chaptersDelete(state.selection);state.clips=state.clips.filter(c=>c.id!==state.selection);state.selection=null;}));toast('Clip removed. The remaining clips close the gap.',true);},
     'copy-look':()=>{clipboard=structuredClone(settings());toast('Clip settings copied.');},
     'paste-look':()=>{if(!clipboard){toast('Copy the settings from another clip first.');return;}const kind=node.dataset.kind||'both',soundKeys=['volume','mute','fadeIn','fadeOut','even'];commit(()=>{const target=settings();const accepts=key=>kind==='both'||(kind==='sound')===soundKeys.includes(key);Object.keys(target).filter(accepts).forEach(key=>delete target[key]);Object.keys(clipboard).filter(accepts).forEach(key=>target[key]=clipboard[key]);});},
     detach:detachAudio,
@@ -210,23 +209,21 @@ function action(name,node){
     'job-cancel':()=>{jobAnimation?.cancel();jobAnimation=null;toast('Cancelled. Nothing was saved.');},
     'toast-dismiss':hideToast,
     'clip-menu':()=>{const rect=node.getBoundingClientRect();openMenu(rect.left,rect.bottom+4,clipMenu());},
+    'select-clip':()=>{state.selection=node.dataset.id;state.tool='clip';render();},
+    'select-chapter':()=>{state.selection=node.dataset.id;state.tool='clip';render();focusChapterTitle();},
+    'add-chapter':()=>addChapter(),
+    'chapter-lead':()=>addChapter(0),
+    'rename-chapter':focusChapterTitle,
+    'pickup-chapter':()=>pickUpChapter(state.selection),
+    'merge-chapter-previous':()=>mergeChapter(state.selection,false),
+    'merge-chapter-next':()=>mergeChapter(state.selection,true),
+    'delete-chapter':()=>deleteChapter(),
     'close-modal':()=>$('#dialog').close(),
-    'confirm-reset':()=>{$('#dialog').close();commit(()=>{const mode=state.mode;state=initialState();state.mode=mode;state.tool='styles';state.audio=[];if(mode==='video')state.clips=[fullClip()];});}
+    'confirm-reset':()=>{$('#dialog').close();commit(()=>{const mode=state.mode;state=initialState();state.mode=mode;state.tool='styles';state.audio=[];if(mode==='video'){state.clips=[fullClip()];state.chapters=sceneState(currentScene,false).chapters;}});}
   };
   commands[name]?.();
 }
 function moveClip(delta){const index=state.clips.findIndex(c=>c.id===state.selection),next=index+delta;if(index<0||next<0||next>=state.clips.length)return;flipLane(()=>commit(()=>state.clips.splice(next,0,state.clips.splice(index,1)[0])));}
-function saveChapterTitle(input){
-  const clip=state.clips.find(clip=>clip.id===input.dataset.chapterClip);
-  if(!clip)return;
-  const name=input.value.trim();
-  input.value=input.defaultValue=name;
-  if(name===(clip.name??''))return;
-  commit(()=>{if(name)clip.name=name;else delete clip.name;},()=>{
-    updateClipLabel(clip);
-    renderEditStatus();
-  });
-}
 function initCrop(){
   const box=$('#crop-box');
   const change=(original,edge,dx,dy)=>{
@@ -322,9 +319,9 @@ document.addEventListener('keydown',event=>{
   if((event.key==='Home'||event.key==='End')&&state.mode==='video'&&!viewerMode){event.preventDefault();state.time=event.key==='Home'?0:duration();updatePlayhead();}
   if(event.key==='F6'){event.preventDefault();$('#focus').click();}
   if(event.key==='Escape'){if(!$('#tooltip').hidden){hideTooltip();return;}if(compareOriginal)toggleComparison(false);else if($('#editor').classList.contains('focus'))$('#focus').click();else if(state.selection){state.selection=null;render();}else requestExit();}
-  if(event.key==='Delete'&&!viewerMode){if(selectedAudio())action('delete-audio');else if(selectedClip())action('delete-clip');else if(state.selection==='caption')action('remove-text');}
+  if(event.key==='Delete'&&!viewerMode){if(selectedChapter())deleteChapter();else if(selectedAudio())action('delete-audio');else if(selectedClip())action('delete-clip');else if(state.selection==='caption')action('remove-text');}
 });
 let heldBackslash=null;
 document.addEventListener('keyup',event=>{if(event.key==='\\'&&heldBackslash!==null){toggleComparison(heldBackslash);heldBackslash=null;}});
 window.addEventListener('resize',updatePlayhead);
-initTimeline();initCrop();initWoka();initTransport();initNowPlaying();initFullscreen();initDialogs();initSettings();initLibrary();setScene('photo');initExperience();initRefine();initInstruments();
+initTimeline();initChapters();initCrop();initWoka();initTransport();initNowPlaying();initFullscreen();initDialogs();initSettings();initLibrary();setScene('photo');initExperience();initRefine();initInstruments();
