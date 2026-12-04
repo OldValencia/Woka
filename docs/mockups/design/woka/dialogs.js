@@ -58,7 +58,7 @@ function videoSizePresets(frame){
   }
   return presets;
 }
-function sizedOutputDialog({copy,intro='',options=''}){
+function sizedOutputDialog({copy,intro='',options='',onSize}){
   const video=state.mode==='video',frame=cropPixelSize(video?currentMedia().dimensions:undefined);
   const kind=video?'video':currentMedia().gif?'GIF':'photo';
   if(state.rotation%180)frame.reverse();
@@ -97,6 +97,7 @@ function sizedOutputDialog({copy,intro='',options=''}){
     });
     inputs.forEach(input=>input.setAttribute('aria-invalid',!valid(input.valueAsNumber)));
     error.hidden=!invalid;submit.disabled=invalid;
+    onSize?.(selected);
     return invalid?null:size;
   }
   function matchProportions(){
@@ -156,12 +157,39 @@ function audioExportDialog(){
     $('#audio-export-lossless').hidden=!lossless;
   };
 }
+/* R110-004: AVI cannot hold chapters. An AVI copied stream for stream (Size: Original) picks its
+   container here; a resized one is encoded to MP4 anyway, which keeps them. */
+const AVI_FORMATS=[['mkv','MKV','Keeps the chapters. Video and sound are copied as they are.'],['mp4','MP4','Keeps the chapters. Video and sound are copied as they are.'],['avi','AVI','AVI cannot hold chapters, so this copy has none.']];
+let aviFormat='mkv';
+function aviFormatGroup(){
+  aviFormat='mkv';
+  const choices=AVI_FORMATS.map(([value,label])=>`<button type="button" value="${value}" aria-pressed="${value===aviFormat}" class="${value===aviFormat?'selected':''}">${label}</button>`).join('');
+  return `<fieldset class="dialog-group output-size-group avi-format"><legend>Format</legend>
+      <div class="segmented output-format" role="group" aria-label="Format">${choices}</div>
+      <p class="output-note" id="avi-format-note">${AVI_FORMATS[0][2]}</p></fieldset>`;
+}
+function initAviFormat(){
+  $('.avi-format').querySelectorAll('button').forEach(choice=>choice.onclick=()=>{
+    aviFormat=choice.value;
+    $('.avi-format').querySelectorAll('button').forEach(each=>{each.classList.toggle('selected',each===choice);each.setAttribute('aria-pressed',each===choice);});
+    $('#avi-format-note').textContent=AVI_FORMATS.find(([value])=>value===aviFormat)[2];
+  });
+}
+/* Called on every size change: a resize means encoding, which writes MP4 with its chapters. */
+function aviFormatFollows(preset){
+  const group=$('.avi-format');if(!group)return;
+  const copied=preset==='100';
+  group.querySelectorAll('button').forEach(choice=>choice.disabled=!copied);
+  group.classList.toggle('disabled',!copied);
+  $('#avi-format-note').textContent=copied?AVI_FORMATS.find(([value])=>value===aviFormat)[2]:'A resized video is encoded to MP4, which keeps the chapters.';
+}
 /* What each Dialogs scene opens, and over what. */
 const DIALOG_SCENES={
   info:()=>{openMedia('video');setWindowMode('window');infoDialog();},
   rename:()=>{openMedia('photo');setWindowMode('window');renameDialog();},
   copy:()=>{setScene('photo');outputDialog();},
   'export-video':()=>{setScene('video');outputDialog();},
+  'export-avi':()=>{setScene('video');outputDialog({container:'avi'});},
   gif:()=>{setScene('video');gifExportDialog();},
   'export-audio':()=>{setScene('video');audioExportDialog();},
   done:()=>{setScene('photo');saveChangesDialog();},

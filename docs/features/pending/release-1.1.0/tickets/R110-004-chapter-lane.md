@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **State** | Specified (2026-12-04). One question is left for implementation: see **Open at implementation** |
+| **State** | Specified (2026-12-04) |
 | **Order** | After R110-003. Comes before [ME-220](ME-220-optional-timeline-snapping.md) |
 | **Depends on** | R110-003 (the ⚙ Chapters page and its Edit chapters pencil) |
 | **Feature** | [Woka 1.1.0](../release-1.1.0.md) |
@@ -145,6 +145,20 @@ The Edit chapters pencil opens the editor with the chapter under the play head s
 the stream-copy path and the encode path. A chapter-only change leaves no picture work, so it takes
 the stream-copy path.
 
+**AVI with chapters (the author, 2026-12-04).** AVI cannot carry chapters. It is only ever a target
+in the stream-copy path, because the encode path already renders an AVI to MP4 (`renderExtension`).
+For an AVI that has chapters, the Export video dialog gains a **Format** group under Size
+(prototype: Dialogs → Export AVI with chapters). It is a segmented control with a note below it:
+- **MKV**, the default: "Keeps the chapters. Video and sound are copied as they are." MKV takes
+  any stream an AVI holds, so it is always offered.
+- **MP4**: the same note. It is offered only when `copiesIntoMp4`'s codec check passes.
+- **AVI**: "AVI cannot hold chapters, so this copy has none."
+- While Size is anything but Original, the export encodes and writes MP4 anyway. The group stays
+  in place but is disabled, with the note "A resized video is encoded to MP4, which keeps the
+  chapters." Returning to Original restores the choice that was made.
+
+An AVI with no chapters shows no Format group and renders as today.
+
 ## Steps
 
 The steps are listed in the order they compile.
@@ -202,7 +216,10 @@ The steps are listed in the order they compile.
 9. **Render.** Attach the result-time chapters to the output format context before the header is
    written, in both `copyClips` and `encodeClips`. First confirm the hook point: either
    `FFmpegFrameRecorder` exposes the context before `start()` writes the header, or the chapters
-   need a remux pass with stream copy. Targets: `mp4`, `mov`, `m4v`, `mkv` and `webm`.
+   need a remux pass with stream copy. Targets: `mp4`, `mov`, `m4v`, `mkv` and `webm`. For the AVI
+   choice, add the Format group to the export dialog, reusing its segmented control. The picked
+   extension replaces `renderExtension`'s answer before `renderTargetBeside`. MP4 is offered under
+   the codec check `Mp4Conversion` uses (`copiesIntoMp4`, made internal).
 10. **Tests.** See Done when.
 
 This ticket exceeds `tickets.md` §4a's size limit, and that is deliberate. The author chose to keep
@@ -227,12 +244,6 @@ built and tested before any UI.
 - **Tests:** `unit/ChapterMarksTest.kt` (new), `unit/EditorTabsTest.kt`,
   `integration/MediaChapterProbeTest.kt`, `integration/VideoRecipeTest.kt`, `ui/ChapterLaneUiTest.kt`
   (new) and a render integration test.
-
-## Open at implementation
-
-- **AVI targets.** AVI cannot carry chapters, and `copiesInto` keeps `avi` for a stream copy. Ask the
-  author whether a film with chapters should render to MKV or MP4 instead, or keep AVI and say in
-  the render sheet that its chapters are left out. Do not pick an answer without asking.
 
 ## Not in this ticket
 
@@ -278,5 +289,8 @@ built and tested before any UI.
 - **Render.** A rendered MP4 and MKV carry the edited titles and ranges, including two chapters with
   the same title and an untitled one. Check them with `ffprobe -show_chapters`, in Woka, and in
   another player. A chapter-only change takes the stream-copy path.
+- **AVI.** An AVI with chapters shows the Format group, with MKV selected. MKV keeps the chapters,
+  MP4 appears only for codecs it can copy, and AVI renders without chapters. A resize disables the
+  group and writes MP4 with chapters. An AVI with no chapters shows no group.
 - **Checks.** Anti-FQN grep is clean, every touched `.kt` is at most 150 lines, and
   `./gradlew.bat :shared:build` is green.

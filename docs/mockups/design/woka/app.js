@@ -146,13 +146,15 @@ function openExport(){
     {label:'Export audio…',action:'export-audio',disabled:!hasVideo||media.hasAudio===false}
   ],output);
 }
-function outputDialog(){
+function outputDialog({container}={}){
   const intro='<p>A new file with your edits. The original stays as it is.</p>';
   // The copy is what the screen shows (2026-11-27): no SDR switch, a note when the colour mode retones it.
   const mode=$('#hdr-mode').firstChild.textContent,item=currentMedia();
   const retoned=(item.hdr&&mode==='SDR')||(!item.hdr&&mode==='HDR');
   const note=retoned?`<p class="output-note">Colour is set to ${mode} on screen. The copy follows it, so its tone mapping changes too.</p>`:'';
-  sizedOutputDialog({copy:true,intro,options:note});
+  const avi=state.mode==='video'&&(container??item.name.split('.').pop().toLowerCase())==='avi'&&chapterRanges().some(range=>range.chapter);
+  sizedOutputDialog({copy:true,intro,options:note+(avi?aviFormatGroup():''),onSize:avi?aviFormatFollows:undefined});
+  if(avi)initAviFormat();
 }
 
 function action(name,node){

@@ -291,7 +291,7 @@ dialog.dialog-compact{--dialog-group-bg:var(--e-well);--dialog-group-line:var(--
 .dialog-compact .dialog-group{min-width:0;margin:0;padding:9px 10px 10px;border:1px solid var(--dialog-group-line);border-radius:10px;background:var(--dialog-group-bg)}
 .output-size-group legend{padding:0 5px;font-size:13px;font-weight:600}
 .dialog-compact .output-size{margin:0 0 10px}
-.dialog-compact .output-size button{min-height:33px;padding:4px 3px;font-size:13px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.dialog-compact :is(.output-size,.output-format) button{min-height:33px;padding:4px 3px;font-size:13px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
 .output-size-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .output-size-fields label{display:grid;gap:4px;font-size:13px;color:var(--dialog-muted)}
 .output-size-fields :is(input,select){height:36px;border:1px solid var(--dialog-group-line);background:var(--e-panel);font-size:16px;line-height:1.2}
@@ -299,6 +299,8 @@ dialog.dialog-compact{--dialog-group-bg:var(--e-well);--dialog-group-line:var(--
 .output-size-lock input{margin:0}
 .dialog-compact #output-size-error{margin:6px 0 0;color:var(--danger)}
 .dialog-compact .output-note{margin:10px 0 0;font-size:12px;color:var(--dialog-muted)}
+.dialog-compact .avi-format{margin-top:10px}
+.avi-format.disabled .output-format{opacity:.45}
 dialog h3{font-size:13px;margin:18px 0 4px}
 @media(max-width:820px){
   .header-actions #compare span{display:none}
