@@ -106,13 +106,15 @@ internal fun viewerKeyedModifier(
     onToggleFullscreen: () -> Unit,
     soundBoost: Boolean
 ): Modifier {
+    // Esc releases a pinned popover before it closes anything (R110-003).
+    val closeUnlessPinned: (String) -> Unit = { id -> if (!state.hover.unpin()) onClose(id) }
     MediaViewerShortcutEffect(
         state = state,
         mediaItems = mediaItems,
         videoState = videoState,
         mediaVolume = mediaVolume,
         globalShortcuts = LocalGlobalShortcuts.current,
-        onClose = onClose,
+        onClose = closeUnlessPinned,
         onVolumeChange = setVolume,
         onCopy = { copyAction() },
         onInfo = { infoAction() },
@@ -120,14 +122,14 @@ internal fun viewerKeyedModifier(
         onToggleFullscreen = onToggleFullscreen,
         soundBoost = soundBoost
     )
-    return Modifier.mediaViewerPlayerModifier(
+    return Modifier.releasePinnedOnPress(state.hover).mediaViewerPlayerModifier(
         state = state,
         videoState = videoState,
         mediaItems = mediaItems,
         mediaVolume = mediaVolume,
         isFullscreen = isFullscreen,
         focusRequester = focusRequester,
-        onClose = onClose,
+        onClose = closeUnlessPinned,
         copyAction = copyAction,
         infoAction = infoAction,
         onSizeModeChange = onSizeModeChange,

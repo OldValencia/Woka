@@ -15,6 +15,7 @@ import com.woka.feature.editor.EditorNoticeBanner
 import com.woka.feature.editor.EditorRenderBanner
 import com.woka.feature.editor.EditorSaveBanner
 import com.woka.feature.editor.EditorUndoBanner
+import com.woka.feature.folder.FileOperationBanner
 
 /**
  * Every status pill in the app, in one place at the bottom of the window (ME-130).
@@ -37,6 +38,7 @@ fun StatusBanners() {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             FrameExportBanner()
+            FileOperationBanner()
             EditorSaveBanner()
             EditorRenderBanner()
             EditorNoticeBanner()

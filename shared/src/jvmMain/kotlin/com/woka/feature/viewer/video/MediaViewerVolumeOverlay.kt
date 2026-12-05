@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -55,7 +56,8 @@ fun VolumeVerticalOverlay(
         alignment = alignment,
         onHover = onHover,
         // Sizes to content: the optional audio-track list docks onto its side.
-        width = null
+        width = null,
+        scrim = Theme.viewer.dropUpScrim
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -90,7 +92,8 @@ private fun VolumeColumn(
     val ceiling = volumeCeiling(soundBoost)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.pointerInput(ceiling) {
+        // `.player-volume-column`: room for the 100 % label beside the bar.
+        modifier = Modifier.widthIn(min = 72.dp).pointerInput(ceiling) {
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent()
@@ -114,20 +117,23 @@ private fun VolumeColumn(
                 color = boostLabelColor(volume, ceiling) ?: Theme.viewer.onScrim
             )
         )
-        MediaVerticalSlider(
-            value = volume,
-            onValueChange = onVolumeChange,
-            modifier = Modifier
-                .width(16.dp)
-                .height(80.dp)
-                .testTag(VOLUME_SLIDER_TAG)
-                .resetOnRightClick { onVolumeChange(1f) },
-            ceiling = ceiling,
-            // Only with boost on: a detent on a range that ends at 100 % would snap the
-            // top of the ordinary slider to itself.
-            detent = 1f.takeIf { soundBoost },
-            fill = { fraction -> VolumeSliderFill(fraction, ceiling) }
-        )
+        Box {
+            MediaVerticalSlider(
+                value = volume,
+                onValueChange = onVolumeChange,
+                modifier = Modifier
+                    .width(VOLUME_BAR_WIDTH)
+                    .height(VOLUME_BAR_HEIGHT)
+                    .testTag(VOLUME_SLIDER_TAG)
+                    .resetOnRightClick { onVolumeChange(1f) },
+                ceiling = ceiling,
+                // Only with boost on: a detent on a range that ends at 100 % would snap the
+                // top of the ordinary slider to itself.
+                detent = 1f.takeIf { soundBoost },
+                fill = { fraction -> VolumeSliderFill(fraction, ceiling) }
+            )
+            if (soundBoost) BoostDetentLabel(ceiling)
+        }
         SoundBoostRow(enabled = soundBoost, onChange = onSoundBoostChange)
     }
 }

@@ -23,7 +23,8 @@ internal class FolderKeyContext(
     val roots: List<String>,
     val path: String,
     val open: (MediaItem) -> Unit,
-    val navigate: (String) -> Unit
+    val navigate: (String) -> Unit,
+    val overlays: FolderOverlayState
 )
 
 /**
@@ -71,8 +72,7 @@ internal fun folderKey(event: KeyEvent, ctx: FolderKeyContext): Boolean {
         Key.Delete -> {
             val selected = ctx.state.selectedPaths.toList()
             if (selected.isEmpty()) return false
-            ctx.viewModel.deleteFiles(selected)
-            ctx.viewModel.toggleSelectMode()
+            ctx.overlays.pendingDelete = PendingDelete(selected, endsSelectMode = true)
             true
         }
         Key.Escape -> {

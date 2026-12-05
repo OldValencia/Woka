@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -13,6 +13,7 @@ import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.WindowState
+import com.woka.app.collectField
 import com.woka.core.data.SettingsRepository
 import com.woka.feature.viewer.pip.PipCornerFlash
 import com.woka.feature.viewer.pip.PipManager
@@ -38,16 +39,19 @@ internal fun FrameWindowScope.MediaViewerFullscreenBody(
     pipMode: PipWindowMode,
     videoState: VideoPlayerState?,
     settingsRepo: SettingsRepository,
+    hover: PopoverHoverState,
     zoomHud: ViewerEvent,
     onSizeModeChange: (SizeMode) -> Unit
 ) {
-    val hover = remember { PopoverHoverState() }
     PopoverHoverEffect(hover)
     val chrome = rememberChromeVisibility(videoState, hover)
+    // Mapped rather than collected whole: the volume writes the settings on every step.
+    val opening by settingsRepo.collectField { startSizeMode(it, PipManager.activeItem) }
 
     Box(
         Modifier.fillMaxSize().background(Color.Black)
             .onPointerEvent(PointerEventType.Move) { chrome.poke() }
+            .releasePinnedOnPress(hover)
             // Not while the window is PiP-sized: a small floating window is
             // something you aim at, and an invisible pointer over it is a
             // window you cannot grab.
@@ -98,7 +102,8 @@ internal fun FrameWindowScope.MediaViewerFullscreenBody(
             isUiVisible = chrome.isVisible,
             isPipWindow = pipMode.isPip,
             onTogglePipWindow = pipMode.toggle,
-            onSizeModeChange = onSizeModeChange
+            onSizeModeChange = onSizeModeChange,
+            opening = opening
         )
     }
 }

@@ -13,9 +13,7 @@ import java.io.File
  * there, and handed to [AppliedStillEdits] by `di/EditorModule.kt`.
  *
  * **In `commonMain`, not `jvmMain`**, because `StillCoverImage` is a `commonMain`
- * composable and has to ask [carries] before deciding which road a tile takes. Both
- * `ImageBitmap` and `File` are nameable here — this project has one JVM target, which
- * is why `core/utils/StillCover.kt` beside it already imports `java.io.File`.
+ * composable and has to ask [carries] before deciding which road a tile takes.
  */
 interface StillEdits {
 
@@ -33,6 +31,8 @@ interface StillEdits {
      * is the difference between a rule and a rule somebody has to remember.
      */
     suspend fun carries(file: File): Boolean
+
+    suspend fun gifSpeed(file: File): Float = 1f
 
     /**
      * [decoded] with the file's recipe folded over it, or **[decoded] itself** when
@@ -93,6 +93,8 @@ object AppliedStillEdits : StillEdits {
     }
 
     override suspend fun carries(file: File): Boolean = installed.carries(file)
+
+    override suspend fun gifSpeed(file: File): Float = installed.gifSpeed(file)
 
     override fun apply(file: File, frameIndex: Int, decoded: ImageBitmap): ImageBitmap =
         installed.apply(file, frameIndex, decoded)

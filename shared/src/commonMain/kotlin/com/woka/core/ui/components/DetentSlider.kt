@@ -11,15 +11,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
@@ -29,21 +28,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-private val KNOB_SIZE = 12.dp
 private val DETENT_SIZE = 4.dp
 private val TRACK_HEIGHT = 3.dp
 
 /** Taller than the visuals so the track is comfortably clickable. */
 private val HIT_HEIGHT = 24.dp
-
-@Immutable
-data class DetentSliderColors(
-    val track: Color,
-    val detent: Color,
-    val knob: Color,
-    /** Null draws no filled portion — the speed track shows position by knob alone. */
-    val fill: Color? = null
-)
 
 /**
  * A thin horizontal track with snap-dots and a round knob.
@@ -70,16 +59,29 @@ fun DetentSlider(
     trackHeight: Dp = TRACK_HEIGHT,
     onDragStart: ((Float) -> Unit)? = null,
     onDrag: (Float) -> Unit = onTap,
-    onDragEnd: () -> Unit = {}
+    onDragEnd: () -> Unit = {},
+    /** A marked point that a tap or a drag near it lands on exactly; null for none. */
+    magnet: DetentMagnet? = null
 ) {
     var trackWidthPx by remember { mutableStateOf(0) }
     val density = LocalDensity.current
-    val knobPx = with(density) { KNOB_SIZE.toPx() }
+    val knobPx = with(density) { DETENT_KNOB_SIZE.toPx() }
     val dotPx = with(density) { DETENT_SIZE.toPx() }
 
     fun fractionAt(x: Float): Float {
         val usable = (trackWidthPx - knobPx).coerceAtLeast(1f)
         return ((x - knobPx / 2f) / usable).coerceIn(0f, 1f)
+    }
+
+    // Read through state, not keyed: a fresh `onSnap` each pass would restart a drag.
+    val currentMagnet by rememberUpdatedState(magnet)
+
+    /** Hands the fraction at [x] on, or snaps to the magnet within its radius of the mark. */
+    fun pointAt(x: Float, then: (Float) -> Unit) {
+        val fraction = fractionAt(x)
+        val pull = currentMagnet
+        val usable = (trackWidthPx - knobPx).coerceAtLeast(1f)
+        if (pull != null && pull.holds(fraction, usable, with(density) { pull.radius.toPx() })) pull.onSnap() else then(fraction)
     }
 
     Box(
@@ -89,14 +91,14 @@ fun DetentSlider(
             .pointerHoverIcon(PointerIcon.Hand)
             .onSizeChanged { trackWidthPx = it.width }
             .pointerInput(trackWidthPx, gestureKey) {
-                detectTapGestures { onTap(fractionAt(it.x)) }
+                detectTapGestures { pointAt(it.x, onTap) }
             }
             .pointerInput(trackWidthPx, gestureKey) {
                 detectHorizontalDragGestures(
                     onDragStart = { start -> onDragStart?.invoke(fractionAt(start.x)) },
                     onDragEnd = onDragEnd,
                     onDragCancel = onDragEnd
-                ) { change, _ -> onDrag(fractionAt(change.position.x)) }
+                ) { change, _ -> pointAt(change.position.x, onDrag) }
             },
         contentAlignment = Alignment.CenterStart
     ) {
@@ -126,23 +128,22 @@ fun DetentSlider(
                     .background(colors.detent)
             )
         }
+        magnet?.let { mark ->
+            val markPx = with(density) { DetentMagnet.MARK_SIZE.toPx() }
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(markerLeft(trackWidthPx, knobPx, mark.at, markPx), 0) }
+                    .size(DetentMagnet.MARK_SIZE)
+                    .clip(CircleShape)
+                    .background(colors.mark ?: colors.detent)
+            )
+        }
         Box(
             modifier = Modifier
                 .offset { IntOffset(markerLeft(trackWidthPx, knobPx, fraction, knobPx), 0) }
-                .size(KNOB_SIZE)
+                .size(DETENT_KNOB_SIZE)
                 .clip(CircleShape)
                 .background(colors.knob)
         )
     }
-}
-
-/**
- * Left edge of a marker of [markerPx] whose centre sits at [fraction] along the
- * usable track. Knob and dots share this, so a dot lines up under the knob instead
- * of drifting by half the size difference.
- */
-private fun markerLeft(trackWidthPx: Int, knobPx: Float, fraction: Float, markerPx: Float): Int {
-    val usable = (trackWidthPx - knobPx).coerceAtLeast(0f)
-    val centre = knobPx / 2f + fraction * usable
-    return (centre - markerPx / 2f).toInt()
 }

@@ -43,6 +43,7 @@ internal fun BoxScope.FolderFloating(
     state: FolderState,
     viewModel: FolderViewModel,
     focus: FolderFocus,
+    overlays: FolderOverlayState,
     showLinkOffer: Boolean,
     onLink: () -> Unit,
     onDismissOffer: () -> Unit
@@ -60,6 +61,7 @@ internal fun BoxScope.FolderFloating(
             path = path,
             state = state,
             viewModel = viewModel,
+            overlays = overlays,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp)
         )
     }

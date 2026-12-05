@@ -2,7 +2,6 @@ package com.woka.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,8 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * `Create a finished copy` for a film (RD-401): presets from the source's own size, even custom
- * sides, `Audio only…` closed — and `Save frame as photo`'s moment.
+ * Video export presets, custom dimensions and Save frame as photo timing.
  */
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTestApi::class)
 class CreateCopyFilmUiTest {
@@ -43,10 +41,9 @@ class CreateCopyFilmUiTest {
     fun reset() = EditorRenderStatus.clear()
 
     @Test
-    fun `a 720p film offers 480p, and Audio only is drawn closed`() =
+    fun `the video export menu opens settings with a 480p preset for a 720p film`() =
         copying(FixtureEngine(sourceSize = IntSize(1280, 720), kind = MediaKind.Video)) { engine ->
             onNodeWithText("720p").assertDoesNotExist()
-            onNodeWithTag("editor-copy-audio").assertIsNotEnabled()
             onNodeWithText("480p").performClick()
             sizeFields("854", "480")
             createCopy()

@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.woka.core.ui.components.SegmentedControl
 import com.woka.core.ui.theme.Theme
 import com.woka.feature.editor.tools.resize.CUSTOM_KEY
@@ -29,9 +30,17 @@ import com.woka.feature.editor.tools.resize.CUSTOM_KEY
  * The size group both photo dialogs and a film's copy share (RD-401, `.output-size-group`):
  * the preset row, `Width` and `Height` always in view, `Keep proportions`, and the
  * renderer's refusal under them. What it all means is [OutputSizeState]'s.
+ *
+ * The GIF export (ME-296) sits it inside its own settings card ([framed] false) and keeps the
+ * fields out of sight until `Custom` ([fieldsOnlyForCustom]): its presets are the answer there.
  */
 @Composable
-internal fun OutputSizeControls(state: OutputSizeState, modifier: Modifier = Modifier) {
+internal fun OutputSizeControls(
+    state: OutputSizeState,
+    modifier: Modifier = Modifier,
+    framed: Boolean = true,
+    fieldsOnlyForCustom: Boolean = false
+) {
     val tokens = EditorDialogTokens.Group
     val room = Theme.room
     val shape = RoundedCornerShape(tokens.radius)
@@ -44,10 +53,17 @@ internal fun OutputSizeControls(state: OutputSizeState, modifier: Modifier = Mod
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(room.well)
-            .border(1.dp, room.line, shape)
-            .padding(tokens.padding)
+            .then(
+                if (framed) {
+                    Modifier
+                        .clip(shape)
+                        .background(room.well)
+                        .border(1.dp, room.line, shape)
+                        .padding(tokens.padding)
+                } else {
+                    Modifier
+                }
+            )
             // The chosen button's key, for anything reading the group rather than its pixels.
             .semantics { stateDescription = state.selected }
             .testTag("output-size")
@@ -65,14 +81,22 @@ internal fun OutputSizeControls(state: OutputSizeState, modifier: Modifier = Mod
             height = tokens.segmentHeight + 6.dp,
             textSize = tokens.labelSize
         )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = tokens.segmentGap),
-            horizontalArrangement = Arrangement.spacedBy(tokens.fieldGap)
-        ) {
-            OutputSizeField("Width (px)", state.width, "output-width", Modifier.weight(1f), widthFocus) { state.type(0, it) }
-            OutputSizeField("Height (px)", state.height, "output-height", Modifier.weight(1f)) { state.type(1, it) }
+        if (fieldsOnlyForCustom && state.selected != CUSTOM_KEY) {
+            BasicText(
+                "${state.width} × ${state.height} px",
+                Modifier.padding(start = 5.dp, top = 8.dp).testTag("output-size-pixels"),
+                style = TextStyle(color = room.muted, fontSize = 12.sp)
+            )
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = tokens.segmentGap),
+                horizontalArrangement = Arrangement.spacedBy(tokens.fieldGap)
+            ) {
+                OutputSizeField("Width (px)", state.width, "output-width", Modifier.weight(1f), widthFocus) { state.type(0, it) }
+                OutputSizeField("Height (px)", state.height, "output-height", Modifier.weight(1f)) { state.type(1, it) }
+            }
+            OutputSizeLock(state.keepProportions, state::lock)
         }
-        OutputSizeLock(state.keepProportions, state::lock)
         if (!state.valid) {
             BasicText(
                 state.limits.error,

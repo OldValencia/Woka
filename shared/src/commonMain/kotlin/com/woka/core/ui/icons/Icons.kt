@@ -14,6 +14,8 @@ object Icons {
      */
     object Static : EditorIcons() {
         val Add = Res.drawable.add
+        /** Phosphor's `check` — `Save chapter` (R110-004). */
+        val Check = Res.drawable.check
         val Close = Res.drawable.close
         val Folder = Res.drawable.folder
         val Pin = Res.drawable.pin
@@ -45,6 +47,8 @@ object Icons {
         val Sort = Res.drawable.arrow_up_arrow_down
 
         val PencilLine = Res.drawable.pencil_line
+        /** The chapter lane's label (R110-004), the prototype's `chapters` glyph. */
+        val Bookmark = Res.drawable.bookmark
         val Pencil = Res.drawable.pencil
 
         val Export = Res.drawable.export

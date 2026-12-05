@@ -22,7 +22,9 @@ import com.woka.core.data.MediaItem
 import com.woka.core.ui.icons.Icons
 import com.woka.core.ui.image.AppliedVideoEdits
 import com.woka.core.ui.image.ImageBitmapCache
+import com.woka.core.ui.image.copiesAsFileOnly
 import com.woka.core.ui.theme.Theme
+import com.woka.feature.viewer.image.GifStillDecoder
 import com.woka.feature.viewer.video.engine.probe.containerLengthMs
 import com.woka.feature.viewer.video.formatTime
 import kotlinx.coroutines.withContext
@@ -64,15 +66,23 @@ internal suspend fun chipFor(item: MediaItem): CarouselChip = withContext(ImageB
 private suspend fun probe(item: MediaItem): CarouselChip = when (item) {
     is MediaItem.Audio -> CarouselChip.Music
     is MediaItem.Video -> CarouselChip.Film(containerLengthMs(item.file))
-    is MediaItem.Image -> {
-        val set = MediaThumbnails.frameSet(item)
-        when {
-            set.isAnimated -> CarouselChip.Animation(item.file.extension.uppercase())
-            set.viewable.size > 1 -> CarouselChip.Frames(set.viewable.size)
-            else -> CarouselChip.None
-        }
-    }
+    is MediaItem.Image -> if (item.file.copiesAsFileOnly) gifChip(item) else stillChip(item)
     else -> CarouselChip.None
+}
+
+private suspend fun stillChip(item: MediaItem.Image): CarouselChip {
+    val set = MediaThumbnails.frameSet(item)
+    return when {
+        set.isAnimated -> CarouselChip.Animation(item.file.extension.uppercase())
+        set.viewable.size > 1 -> CarouselChip.Frames(set.viewable.size)
+        else -> CarouselChip.None
+    }
+}
+
+/** A GIF answers from its first two images, not a walk over all of them (R110-005). */
+private fun gifChip(item: MediaItem.Image): CarouselChip {
+    val animated = runCatching { GifStillDecoder.isAnimated(item.file) }.getOrDefault(false)
+    return if (animated) CarouselChip.Animation("GIF") else CarouselChip.None
 }
 
 /**

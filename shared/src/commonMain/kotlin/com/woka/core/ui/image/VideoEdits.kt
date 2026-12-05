@@ -64,7 +64,18 @@ interface AppliedVideoEdit {
 
     /** What the edit does to the whole film's sound (ME-240), or null for nothing. */
     val wholeSound: SoundMix? get() = null
+
+    /**
+     * The film's chapters on the result (R110-004), or null where the file's own table still
+     * stands as it always did — an uncut film whose edit states none. A cut film always has a
+     * list here, even an empty one: the file's table is in source time, which the cut moved.
+     */
+    val chapters: List<EditedChapter>? get() = null
 }
+
+/** A chapter on the result, `[startMs, endMs)` (R110-004); an empty [title] is an untitled one. */
+@Immutable
+data class EditedChapter(val startMs: Long, val endMs: Long, val title: String)
 
 /**
  * A stretch of the source, `[fromMs, toMs)`, drawing clip layer [key]'s look (ME-215) and

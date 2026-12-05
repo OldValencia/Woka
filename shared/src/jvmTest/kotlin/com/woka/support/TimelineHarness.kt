@@ -13,10 +13,12 @@ import androidx.compose.ui.unit.dp
 import com.woka.feature.editor.core.EditDocument
 import com.woka.feature.editor.engine.video.VideoEditorTimeline
 import com.woka.feature.editor.engine.video.VideoPlayerHolder
+import com.woka.feature.editor.tools.trim.ChapterMark
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import java.io.File
 
 /**
  * The docked timeline (RD-301) over a real 3 s film and a [FixtureTimeline] seeded with
@@ -34,19 +36,22 @@ internal fun onTimeline(
     document: EditDocument = EditDocument(),
     /** Drawn beside the timeline on the same holder — the Clip panel (RD-302). */
     panel: (@Composable (VideoPlayerHolder, FixtureTimeline) -> Unit)? = null,
+    /** The film, and the chapters it carries on the whole-file clip (R110-004). */
+    file: File = episodeTwoFile(),
+    embedded: List<ChapterMark> = emptyList(),
     block: ComposeUiTest.(VideoPlayerHolder, FixtureTimeline) -> Unit
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val holder = VideoPlayerHolder()
     try {
-        holder.open(scope, episodeTwoFile(), volume = 0f)
+        holder.open(scope, file, volume = 0f)
         awaitTrue("a duration to be read", timeoutMs = 20_000L) { (holder.state?.durationMs ?: 0L) > 0L }
         val edits = FixtureTimeline().also { it.load(document) }
         onUi {
             setContent {
                 Row {
                     Box(Modifier.padding(top = 140.dp).width(width())) {
-                        VideoEditorTimeline(holder, edits.document, edits, Modifier)
+                        VideoEditorTimeline(holder, edits.document, edits, Modifier, embedded = embedded)
                     }
                     panel?.let { Box(Modifier.width(280.dp)) { it(holder, edits) } }
                 }

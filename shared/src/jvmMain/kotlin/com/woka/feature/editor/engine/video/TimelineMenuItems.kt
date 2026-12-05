@@ -13,11 +13,12 @@ import com.woka.feature.editor.tools.markup.removedNotice
 import com.woka.feature.editor.tools.trim.TrimClip
 import com.woka.feature.editor.tools.trim.TrimTool
 import com.woka.feature.editor.tools.trim.join
+import com.woka.feature.editor.tools.trim.landed
 import com.woka.feature.editor.tools.trim.move
 import com.woka.feature.editor.tools.trim.split
 
 /*
- * The three menus' rows (RD-301, `refine.js` `clipMenu` and `menuFor`), apart from the menu's
+ * The menus' rows (RD-301, `refine.js` `clipMenu` and `menuFor`), apart from the menu's
  * frame in `TimelineMenu`. Every row acts through `StripState` or the timeline scope, so each is
  * one history step and does nothing — pushes nothing — when it would change nothing.
  */
@@ -52,6 +53,23 @@ internal fun ClipItems(
     items.Item("Delete clip", enabled = clips.size > 1, key = "Del", danger = true) { state.deleteSelected(id) }
 }
 
+/**
+ * A chapter's menu (R110-004, `chapters.js` `chapterMenu`). `Move start…` picks the mark up to be
+ * placed past its neighbours, which a drag never does ([ChapterPickUp]).
+ */
+@Composable
+internal fun ChapterItems(items: MenuItems, id: String, state: StripState) {
+    val landed = state.chapters.landed(state.clips, state.frameMs)
+    val index = landed.indexOfFirst { it.mark.id == id }
+    items.Item("Rename") { state.selectChapter(id, focusTitle = true) }
+    items.Item("Move start…") { state.pickUpChapter(id) }
+    items.Separator()
+    items.Item("Merge with previous", enabled = index > 0) { state.mergeChapter(id, withNext = false) }
+    items.Item("Merge with next", enabled = index in 0 until landed.lastIndex) { state.mergeChapter(id, withNext = true) }
+    items.Separator()
+    items.Item("Delete chapter", key = "Del", danger = true) { state.removeChapter(id) }
+}
+
 @Composable
 internal fun ShapeItems(items: MenuItems, id: String, edits: EditorTimelineScope, document: EditDocument) {
     items.Item("Remove", key = "Del", danger = true) {
@@ -74,6 +92,9 @@ internal fun EmptyItems(
     val onFreeze = clips.getOrNull(state.walk.index)?.isFreeze == true
     items.Item("Split at playhead", enabled = splits(state, clips), key = "S") { state.splitAtPlayHead() }
     items.Item("Hold this frame for 2 s", enabled = !onFreeze) { state.freezeAtPlayHead() }
+    items.Item("Add chapter at playhead", enabled = state.whyNoChapterAt(state.playHeadMs) == null) {
+        state.addChapterAt(state.playHeadMs)
+    }
     items.Separator()
     SaveFrameItem(items)
     items.Item("Use frame as cover") { useFrameAsCover(state, clips, edits, document) }

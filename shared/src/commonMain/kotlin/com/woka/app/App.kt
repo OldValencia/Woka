@@ -15,6 +15,7 @@ import com.woka.app.navigation.Router
 import com.woka.app.navigation.Screen
 import com.woka.app.navigation.ScreenHost
 import com.woka.app.shell.MainShell
+import com.woka.app.shell.RevealSavedFileEffect
 import com.woka.app.shell.StatusBanners
 import com.woka.app.shell.nowplaying.NowPlaying
 import com.woka.app.shell.nowplaying.NowPlayingBubble
@@ -98,6 +99,7 @@ fun App(
             // it started on: an export keeps running once the viewer opens over the
             // grid, and a save keeps running once the editor has closed (ME-130).
             StatusBanners()
+            RevealSavedFileEffect(router)
 
             // Now Playing with the sidebar hidden: above the sidebar and every screen (AP-006).
             NowPlayingBubble()

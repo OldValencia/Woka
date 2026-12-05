@@ -12,6 +12,7 @@ import com.woka.feature.editor.core.cancelPending
 import com.woka.feature.editor.core.commit
 import com.woka.feature.editor.core.copyFrame
 import com.woka.feature.editor.core.focusClip
+import com.woka.feature.editor.core.openOnSelection
 import com.woka.feature.editor.core.ownOpsOf
 import com.woka.feature.editor.core.pasteOnClip
 import com.woka.feature.editor.core.pickClip
@@ -51,6 +52,8 @@ internal class EditorTimelineScopeImpl(
     override fun pick(id: String?, key: Int, step: Boolean) {
         if (step) session.pickClip(id, key) else session.focusClip(id, key)
     }
+
+    override fun openOn(id: String) = session.openOnSelection(id)
 
     override fun preview(op: ToolOp) = session.preview(op)
 

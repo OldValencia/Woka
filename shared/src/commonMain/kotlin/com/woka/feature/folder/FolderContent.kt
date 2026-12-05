@@ -60,7 +60,7 @@ fun FolderContent(
     val onKey = { event: KeyEvent ->
         val roots = AppDependencies.router.upRoots(settings.linkedFolders)
         val context = FolderKeyContext(
-            state, focus, gridState, scope, viewModel, roots, path, open, onNavigateToFolder
+            state, focus, gridState, scope, viewModel, roots, path, open, onNavigateToFolder, overlays
         )
         folderKey(event, context)
     }
@@ -100,7 +100,7 @@ fun FolderContent(
             // `linkedFolders` is what the sidebar's Folders lists; `pinnedSessions` is
             // the Pinned section and does not answer this question.
             FolderFloating(
-                path, state, viewModel, focus,
+                path, state, viewModel, focus, overlays,
                 showLinkOffer = offerPin && path !in settings.linkedFolders,
                 onLink = {
                     settingsRepo.addLinkedFolder(path)

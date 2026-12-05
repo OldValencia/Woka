@@ -14,6 +14,7 @@ import com.woka.core.data.StillColorInfo
 import com.woka.core.data.TransferKind
 import com.woka.feature.editor.EditorRenderStatus
 import com.woka.feature.editor.core.EditDocument
+import com.woka.feature.editor.core.EditorFrames
 import com.woka.feature.editor.tools.resize.SizeChoice
 import com.woka.feature.editor.tools.resize.resizeOpFor
 import com.woka.support.FixtureEngine
@@ -24,14 +25,14 @@ import com.woka.support.sizeFields
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
+import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * `Create a finished copy` (RD-401, `#dialogs/copy`): the copy's size, the colour mode's note,
- * `Audio only…` closed — and the saved Resize left as it was.
+ * Export settings for photos and GIFs, including size and the colour mode note.
  */
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTestApi::class)
 class CreateCopyUiTest {
@@ -51,7 +52,7 @@ class CreateCopyUiTest {
         copying(FixtureEngine(sourceSize = IntSize(4000, 3000)), saved) { engine ->
             // A copy opens at Original whatever `Done` saved.
             sizeFields("4000", "3000")
-            onNodeWithText("Audio only…").assertDoesNotExist()
+            onNodeWithText("Export video…").assertDoesNotExist()
             onNodeWithTag("editor-copy-retone").assertDoesNotExist()
             onNodeWithText("25%").performClick()
             sizeFields("1000", "750")
@@ -59,6 +60,18 @@ class CreateCopyUiTest {
             assertEquals(IntSize(1000, 750), engine.exported.single().size)
         }
     }
+
+    @Test
+    fun `an animated GIF opens its export settings directly`() =
+        copying(
+            FixtureEngine(frames = EditorFrames(count = 2, playsAsAnimation = true)),
+            file = File("animation.gif"),
+            title = "Export GIF"
+        ) { engine ->
+            onNodeWithText("Export video…").assertDoesNotExist()
+            createCopy()
+            assertEquals(1, engine.exported.size)
+        }
 
     @Test
     fun `a portrait photo keeps its orientation, and Original sends no size`() =

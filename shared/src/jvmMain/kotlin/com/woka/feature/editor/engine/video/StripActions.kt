@@ -3,12 +3,16 @@ package com.woka.feature.editor.engine.video
 import com.woka.feature.editor.EditorUndoToast
 import com.woka.feature.editor.core.NO_CLIP
 import com.woka.feature.editor.tools.trim.TrimClip
-import com.woka.feature.editor.tools.trim.TrimTool
+import com.woka.feature.editor.tools.trim.afterDeleteClip
+import com.woka.feature.editor.tools.trim.afterDuplicate
+import com.woka.feature.editor.tools.trim.afterJoin
+import com.woka.feature.editor.tools.trim.afterSplit
 import com.woka.feature.editor.tools.trim.atTimeline
 import com.woka.feature.editor.tools.trim.delete
 import com.woka.feature.editor.tools.trim.duplicate
 import com.woka.feature.editor.tools.trim.freezeAt
 import com.woka.feature.editor.tools.trim.join
+import com.woka.feature.editor.tools.trim.ontoWhole
 import com.woka.feature.editor.tools.trim.split
 import com.woka.feature.editor.tools.trim.wholeSource
 import java.util.UUID
@@ -36,8 +40,10 @@ internal fun StripState.splitAtPlayHead() {
     // The new half keeps the look of the clip it was cut from (ME-215) — copied **before** the
     // cut is committed, so the step the cut makes holds it (ME-221).
     val cut = before.getOrNull(before.atTimelineIndex(at))
-    after.firstOrNull { new -> before.none { it.id == new.id } }?.let { new -> cut?.let { edits.copyLayer(it.key, new.key) } }
-    apply(after)
+    val right = after.firstOrNull { new -> before.none { it.id == new.id } }
+    right?.let { new -> cut?.let { edits.copyLayer(it.key, new.key) } }
+    // The marks at or after the cut go with the right-hand part (R110-004).
+    apply(after, if (cut != null && right != null) chapters.afterSplit(cut.id, right) else chapters)
 }
 
 /**
@@ -48,7 +54,7 @@ internal fun StripState.deleteSelected(id: String) {
     val after = clips.delete(id)
     if (after == clips) return
     edits.pick(null, NO_CLIP, step = false)
-    apply(after)
+    apply(after, chapters.afterDeleteClip(id))
     EditorUndoToast.offer("Clip removed. The remaining clips close the gap.", edits::undo)
 }
 
@@ -61,7 +67,7 @@ internal fun StripState.duplicateSelected(id: String) {
     // The copy carries the original's look too (ME-215), and is selected — both inside the step.
     original?.let { edits.copyLayer(it.key, copy.key) }
     edits.pick(copyId, copy.key, step = false)
-    apply(after)
+    apply(after, chapters.afterDuplicate(id, copyId, ::newChapterId))
 }
 
 /** Joins the selected clip back to the neighbour it was split from; the first one stays selected. */
@@ -71,7 +77,10 @@ internal fun StripState.joinSelected(id: String) {
     // Joined to the right the clip keeps its id; joined to the left, the left one's survives.
     val kept = after.firstOrNull { it.id == id } ?: clips.getOrNull(clips.indexOfFirst { it.id == id } - 1)
     edits.pick(kept?.id, kept?.key ?: NO_CLIP, step = false)
-    apply(after)
+    // The clip that is gone hands its marks to the one before it, which took it in.
+    val gone = clips.indexOfFirst { clip -> after.none { it.id == clip.id } }
+    val into = clips.getOrNull(gone - 1)
+    apply(after, if (gone > 0 && into != null) chapters.afterJoin(clips[gone].id, into.id) else chapters)
 }
 
 /**
@@ -82,24 +91,28 @@ internal fun StripState.joinSelected(id: String) {
 internal fun StripState.freezeAtPlayHead() {
     val at = walk.timelineMs(clips, player.currentPositionMs)
     val source = clips.getOrNull(clips.atTimelineIndex(at))
-    val after = clips.freezeAt(at, newClipId(), newClipId())
+    val splitId = newClipId()
+    val after = clips.freezeAt(at, newClipId(), splitId)
     if (after == clips) return
     // Copied before the commit, so the freeze's step holds the looks (ME-221).
     after.filter { clip -> clips.none { it.id == clip.id } }.forEach { new ->
         source?.let { edits.copyLayer(it.key, new.key) }
     }
-    apply(after)
+    // A freeze splits first, and the split carries the marks as any split does (R110-004).
+    val right = after.firstOrNull { it.id == splitId }
+    apply(after, if (source != null && right != null) chapters.afterSplit(source.id, right) else chapters)
 }
 
 /**
  * `Undo all cuts`, in the timeline's empty-place menu (RD-301; a right-click on the strip until
  * then, 2026-11-02): the cut is taken back to the whole film, as one history entry. An empty
  * list is what `TrimTool` reads as "no cut"; nothing is written when there is no cut to remove.
+ * Every mark goes back onto the whole film, a duplicate's copies collapsing into one (R110-004).
  */
 internal fun StripState.resetCut() {
     if (clips == wholeSource(durationMs)) return
     edits.pick(null, NO_CLIP, step = false)
-    edits.preview(TrimTool.opFor(emptyList()))
+    edits.preview(stripOp(wholeSource(durationMs), chapters.ontoWhole()))
     edits.commit()
 }
 

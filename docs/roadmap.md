@@ -16,7 +16,8 @@ See [pending features](features/pending/) for the full set of plans.
 
 The phase summaries preserve the original plans and record the changes made as each phase shipped.
 The [1.0.9 release notes](features/implemented/viewer-editor-redesign/release-notes-1.0.9.md)
-cover the viewer and editor redesign.
+cover the viewer and editor redesign; the [1.1.0 release notes](features/implemented/release-1.1.0/release-notes-1.1.0.md)
+cover chapters, GIF export and the folder's file operations.
 
 ### Phase 1: Home Screen & Linked Folders (Foundation)
 
@@ -78,6 +79,11 @@ This phase describes the original Home screen, later replaced by the [sidebar](f
   - Fullscreen gets a pill. PiP gets a compact transport and resizes from every edge.
   - Each kind opens at its own size, and Settings has one `Viewer` category.
   - The window has a 1024 × 700 minimum, and Windows stays awake while something plays.
+- **Release 1.1.0 (done 2026-12-05):** [`features/implemented/release-1.1.0/`](features/implemented/release-1.1.0/release-1.1.0.md).
+  - The video editor gets a chapter lane, an `Export` menu and `Export GIF…`; a GIF's speed is an edit.
+  - Long GIFs stream in the viewer. The viewer, Settings and the video drop-ups follow the prototype.
+  - The folder confirms Delete and queues cancellable copies; the viewer lets go of large media under the editor.
+  - Editor audio work moved to [1.1.7](features/pending/release-1.1.7/release-1.1.7.md).
   - Thirteen tickets, RD-101…RD-701, plus RD-801/802 built from their backlog blocks.
 
 ### Phase 4: The Viewer (Preview & Carousel) — **verified**

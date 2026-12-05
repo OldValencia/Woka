@@ -7,6 +7,7 @@ import com.woka.feature.editor.core.EditDocument
 import com.woka.feature.editor.core.EditorEngine
 import com.woka.feature.editor.core.EditorSession
 import com.woka.feature.editor.core.NO_CLIP
+import com.woka.feature.editor.core.ToolDomain
 import com.woka.feature.editor.core.pickClip
 
 /**
@@ -24,20 +25,21 @@ internal class FilmSelection(
     private val film: Boolean
 ) {
     /**
-     * The crumb `Whole video`: drops the clip and the shape, and leaves a tab that was about the
-     * selection — Clip, or the tab holding the shape — for the first one (Styles).
+     * The crumb `Whole video`: drops the clip and the shape, and leaves the tab holding the shape
+     * for the first look tab (Styles), as the prototype's `scope-all` does. Clips stays open: with
+     * nothing selected it lists the clips and chapters (R110-004).
      */
     fun wholeVideo() {
         val open = tabs.tab
-        val about = open != null && (open.canvasTool.manifest.clipOnly || (shapes.id != null && open.canvasTool is CanvasTool))
+        val about = open != null && shapes.id != null && open.canvasTool is CanvasTool
         shapes.id = null
         session.pickClip(null, NO_CLIP)
-        if (about) tabs.shown.firstOrNull { !it.canvasTool.manifest.clipOnly }?.let { tabs.choose(it.id) }
+        if (about) tabs.tabs.firstOrNull { it.canvasTool.manifest.domain != ToolDomain.Time }?.let { tabs.choose(it.id) }
     }
 
     /**
-     * Esc: the shape first, then the clip — the tab stays, unless it was Clip, which goes with
-     * the clip. False with nothing selected, or on a still, so Esc goes on to close the editor.
+     * Esc: the shape first, then the clip or chapter — the tab stays. False with nothing
+     * selected, or on a still, so Esc goes on to close the editor.
      */
     fun back(): Boolean {
         if (!film) return false

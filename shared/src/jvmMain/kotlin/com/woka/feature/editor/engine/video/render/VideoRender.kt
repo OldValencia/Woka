@@ -9,12 +9,12 @@ import com.woka.feature.editor.core.EditorToolRegistry
 import com.woka.feature.editor.core.ToolOp
 import com.woka.feature.editor.engine.image.fold
 import com.woka.feature.editor.tools.sound.SoundTool
+import com.woka.feature.editor.tools.trim.ChapterRange
 import com.woka.feature.editor.tools.trim.TrimClip
 import com.woka.feature.editor.tools.trim.TrimTool
 import com.woka.feature.editor.tools.trim.wholeSource
 import com.woka.feature.viewer.video.engine.probe.toColour
 import com.woka.feature.viewer.video.engine.probe.isDoviProfile5
-import org.bytedeco.javacv.FFmpegFrameRecorder
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -45,7 +45,9 @@ internal fun renderVideo(
     registry: EditorToolRegistry,
     sourceSize: IntSize,
     alive: () -> Boolean,
-    progress: (Float) -> Unit
+    progress: (Float) -> Unit,
+    /** The file's own chapters and an AVI's picked container (R110-004). */
+    choices: RenderChoices = RenderChoices()
 ): EditSaveResult {
     var scratch: File? = null
     return try {
@@ -69,11 +71,14 @@ internal fun renderVideo(
         // A clip at another speed, or a freeze, is retimed — which a packet copy cannot do.
         val copies = !pixelWork && sound == null && copiesInto(source.extension) && clips.all { it.speed == 1f && !it.isFreeze } &&
             clips.all { clip -> probe.keyframesMs.any { it in clip.fromMs..clip.fromMs + KEYFRAME_SLACK_MS } }
-        val target = renderTargetBeside(source, renderExtension(source.extension, copies))
+        // An AVI with chapters copies into the container its export picked (R110-004); an encode is MP4.
+        val target = renderTargetBeside(source, choices.container?.takeIf { copies } ?: renderExtension(source.extension, copies))
         scratch = scratchBeside(target)
         val format = containerFormat(target.extension, probe.format)
+        // The chapters on the result, where the container holds them (R110-004).
+        val chapters = chaptersFor(format, renderChapters(document, choices.embedded, clips, probe.frameRate))
         if (copies) {
-            copyClips(source, scratch, format, clips, alive, progress)
+            copyClips(source, scratch, format, clips, chapters, alive, progress)
         } else {
             val drawn = pixelWork || colour != null
             val buffers = HashMap<EvenSize, RenderBuffers>()
@@ -84,6 +89,7 @@ internal fun renderVideo(
             } finally {
                 buffers.values.forEach { it.close() }
             }
+            writeChapters(scratch, format, chapters, alive)
         }
         if (!alive()) {
             scratch.delete()
@@ -99,33 +105,32 @@ internal fun renderVideo(
     }
 }
 
-/** Every clip's packets, rebased end to end, into one file of the source's own container. */
+/**
+ * Every clip's packets, rebased end to end, into one file of the source's own container (or
+ * the one an AVI's export picked) — every track it holds, and [chapters] (`CopyMuxer`).
+ */
 private fun copyClips(
     source: File,
     target: File,
     format: String,
     clips: List<TrimClip>,
+    chapters: List<ChapterRange>,
     alive: () -> Boolean,
     progress: (Float) -> Unit
 ) = withGrabber(source) { grabber ->
-    val recorder = FFmpegFrameRecorder(target, grabber.imageWidth, grabber.imageHeight, grabber.audioChannels)
-    recorder.format = format
+    val retag = format != containerFormat(source.extension, format)
     // movenc otherwise drops the dvcC/dvvC record while retaining P5 packets (DV5-102).
-    if (grabber.isDoviProfile5()) recorder.setOption("strict", "unofficial")
-    recorder.start(grabber.formatContext)
-    val sink = PacketSink(recorder)
-    val totalMs = clips.sumOf { it.lengthMs }.coerceAtLeast(1L)
-    var doneMs = 0L
-    try {
+    CopyMuxer(grabber.formatContext, target, format, retag, chapters, grabber.isDoviProfile5()).use { muxer ->
+        val sink = PacketSink(muxer)
+        val totalMs = clips.sumOf { it.lengthMs }.coerceAtLeast(1L)
+        var doneMs = 0L
         for (clip in clips) {
             copySpan(grabber, sink, clip.fromMs * 1000L, clip.toMs * 1000L, alive) { atUs ->
                 progress((doneMs + (atUs / 1000L - clip.fromMs).coerceIn(0L, clip.lengthMs)).toFloat() / totalMs)
             }
             doneMs += clip.lengthMs
         }
-    } finally {
-        recorder.stop()
-        recorder.release()
+        muxer.finish()
     }
 }
 

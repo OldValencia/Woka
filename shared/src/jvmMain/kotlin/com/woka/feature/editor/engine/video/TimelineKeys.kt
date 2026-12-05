@@ -12,7 +12,8 @@ import com.woka.feature.editor.tools.trim.totalMs
  * the prototype's `stepFrame`); `Alt+←`/`→` step whether it plays or not.
  *
  * `Delete` arrives only once the canvas has declined it (`EditorKeys`): a selected Markup shape
- * goes before a selected clip. The last clip is never deleted, as the menu's row is disabled.
+ * goes before a selected clip or chapter. The last clip is never deleted, as the menu's row is
+ * disabled.
  */
 internal fun VideoPlayerHolder.timelineKey(key: Key): Boolean {
     val strip = strip ?: return false
@@ -24,6 +25,12 @@ internal fun VideoPlayerHolder.timelineKey(key: Key): Boolean {
         Key.Comma, Key.Period -> !strip.player.isPlaying &&
             true.also { walk.step(strip.player, if (key == Key.Period) 1 else -1, bySecond = false) }
         Key.Delete -> {
+            // A selected chapter first (R110-004): it shares the clip's slot, so the two never stand together.
+            val chapter = strip.landedChapter(strip.edits.selectedId)
+            if (chapter != null) {
+                strip.removeChapter(chapter.id)
+                return true
+            }
             val id = strip.edits.selectedId?.takeIf { selected -> clips.size > 1 && clips.any { it.id == selected } }
             id?.let { strip.deleteSelected(it) }
             id != null

@@ -122,6 +122,9 @@ interface EditorEngine : EditorEngineSurface, EditorEnginePicture {
     /** What the editor exports besides `Done` — `Create a copy`, a film's frame (ME-291, RD-401). */
     val exports: List<EditorExport> get() = emptyList()
 
+    /** The export dialog's Format group for [document] (R110-004), or null for none: every still, most films. */
+    fun exportFormats(document: EditDocument): ExportFormats? = null
+
     /**
      * Writes [layers] out through [export], as a **new** file; the source is never touched.
      * [progress] is called with 0..1 from whatever thread does the work. Cancellable: a

@@ -3,6 +3,10 @@ package com.woka.feature.viewer.shell
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.*
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.rememberWindowState
@@ -28,6 +32,8 @@ fun MediaViewerFullscreenWindow(
     // parameter, so anything it touches has to exist before the content lambda.
     val fsSettings by settingsRepo.settings.collectAsState()
     val fsZoomHud = remember { ViewerEvent() }
+    // Here rather than in the body: Esc, read by the window, releases a pinned popover first.
+    val fsHover = remember { PopoverHoverState() }
     // A film in fullscreen or PiP keeps the screen on while it plays (RD-802).
     KeepAwakeWhile(AwakeLevel.Display, videoState) { videoState?.isPlaying == true }
     // Lasts while this film is up; nothing is written back (RD-701).
@@ -49,7 +55,8 @@ fun MediaViewerFullscreenWindow(
         // Preview phase so shortcuts fire before any focused button in the
         // window gets the key (and consume it), matching the main window.
         onPreviewKeyEvent = {
-            handlePipKeyEvent(
+            val escape = it.key == Key.Escape && it.type == KeyEventType.KeyDown
+            (escape && fsHover.unpin()) || handlePipKeyEvent(
                 event = it,
                 videoState = videoState,
                 onSizeModeChange = { mode -> onFsSizeModeChange(mode) },
@@ -92,6 +99,7 @@ fun MediaViewerFullscreenWindow(
                 pipMode = pipMode,
                 videoState = videoState,
                 settingsRepo = settingsRepo,
+                hover = fsHover,
                 zoomHud = fsZoomHud,
                 onSizeModeChange = onFsSizeModeChange
             )

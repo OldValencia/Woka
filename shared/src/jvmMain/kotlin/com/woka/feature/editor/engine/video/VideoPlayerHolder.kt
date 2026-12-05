@@ -34,8 +34,10 @@ internal class VideoPlayerHolder {
     /**
      * The timeline's gestures while it is on screen (RD-301) — lent by the timeline, so the
      * editor's keyboard (`timelineKey`) cuts, seeks and deletes on the very clips it draws.
+     * Snapshot state, because the Clips tab's lists are drawn only once it is lent (R110-004): an
+     * inspector composed before the timeline would otherwise stay empty.
      */
-    var strip: StripState? = null
+    var strip: StripState? by mutableStateOf(null)
 
     /**
      * Idempotent per file, so a recomposition does not open a second decoder.

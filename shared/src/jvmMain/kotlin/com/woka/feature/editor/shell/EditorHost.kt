@@ -55,7 +55,9 @@ internal fun EditorHost(
     var frameIndex by remember(target.path) { mutableStateOf(target.frameIndex) }
 
     val engine: EditorEngine? = remember(target.path, frameIndex) {
-        dependencies.factory.create(target.path, frameIndex, target.clock)
+        dependencies.factory.create(target.path, frameIndex, target.clock)?.also { engine ->
+            target.chapterAtMs?.let { engine.openOnChapterAt(it) }
+        }
     }
 
     if (engine == null) {
@@ -104,6 +106,7 @@ internal fun EditorHost(
         val choices = actions.choices
         val done = actions.done
         EditorHostKeyEffect(engine, session, actions, canvasKeys, panel, original)
+        EditorRevealEffect(actions.leave)
 
         CompositionLocalProvider(LocalDoneChoices provides choices, LocalCanvasKeys provides canvasKeys) {
             EditorScreen(

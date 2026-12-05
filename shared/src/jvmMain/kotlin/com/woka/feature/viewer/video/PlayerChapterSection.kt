@@ -5,39 +5,40 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.woka.feature.viewer.video.engine.VideoPlayerState
-import com.woka.feature.viewer.video.engine.seek
 import com.woka.feature.viewer.shell.PopoverListRow
-import com.woka.feature.viewer.shell.PopoverSectionLabel
 
 /**
- * Chapter list in the Settings ⚙ popover (§4). Secondary navigation belongs in
- * the settings drawer, same reasoning as Video Track (§2.3); hidden entirely
- * when the file has no chapters.
+ * Chapter list of the Settings ⚙ popover's Chapters page (§4, a page since R110-003,
+ * which titles it — so no label here). Each row ends in its start time, with hours
+ * when the file runs that long, the same rule as the time label. Secondary navigation
+ * belongs in the settings drawer, same reasoning as Video Track (§2.3).
  *
- * **Hidden on a film `Done` cut, too** (ME-285, the author 2026-11-05): its rows seek in
- * source time, which a cut has moved. The slider keeps them, laid on the result
- * (`chapterSegmentsOnResult`); editing chapters is planned for 1.0.9.
+ * **On the result** (R110-004): a film `Done` cut lists its edited chapters, and a row
+ * seeks through the result clock — ME-285 hid the page on a cut film, whose rows seeked in
+ * the source time the cut had moved.
  */
 @Composable
 internal fun PlayerChapterSection(videoState: VideoPlayerState) {
-    val chapters = videoState.tracks.chapters
-    if (chapters.isEmpty() || rememberResultClock(videoState) != null) return
+    val chapters = rememberShownChapters(videoState)
+    if (chapters.isEmpty()) return
+    val clock = rememberResultClock(videoState)
 
     // currentPositionMs changes at the presenter's rate; derived so the rows only
     // recompose when the play head actually crosses a boundary.
-    val currentIndex by remember(chapters) {
+    val currentIndex by remember(chapters, clock) {
         derivedStateOf {
-            val position = videoState.currentPositionMs
+            val position = clock?.toTimeline(videoState.currentPositionMs) ?: videoState.currentPositionMs
             chapters.indexOfFirst { position >= it.startMs && position < it.endMs }
         }
     }
 
-    PopoverSectionLabel("Chapters")
+    val withHours = usesHours(clock?.totalMs ?: videoState.durationMs)
     chapters.forEachIndexed { index, chapter ->
         PopoverListRow(
             label = chapter.title,
             selected = index == currentIndex,
-            onClick = { videoState.seek(chapter.startMs) }
+            onClick = { seekOnResult(videoState, clock, chapter.startMs) },
+            trailing = formatTime(chapter.startMs, withHours)
         )
     }
 }

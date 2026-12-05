@@ -30,10 +30,18 @@ import java.io.File
  * **A new decode site must call this.** There is no seam that can enforce it — the point
  * of the design is that the decoders stay ordinary — so it is written here instead.
  */
-internal fun displayable(file: File, decoded: ImageBitmap): ImageBitmap {
-    val colour = colourToBelieve(file) ?: return decoded
-    return toneMapped(decoded, colour)
-}
+internal fun displayable(file: File, decoded: ImageBitmap): ImageBitmap = displayable(decoded, colourToBelieve(file))
+
+/**
+ * [displayable] with the file's colour read once by the caller ([displayColourOf]) — for a GIF
+ * played frame by frame, where reading it per frame probed a 400 MB file 25 times a second
+ * (70 ms a frame, R110-005).
+ */
+internal fun displayable(decoded: ImageBitmap, colour: StillColorInfo?): ImageBitmap =
+    if (colour == null) decoded else toneMapped(decoded, colour)
+
+/** What [displayable] tone maps [file] as under the current HDR mode, or null for nothing. */
+internal fun displayColourOf(file: File): StillColorInfo? = colourToBelieve(file)
 
 /**
  * The colour to draw [file] as, or null to leave its pixels alone (ME-119).

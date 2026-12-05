@@ -1,8 +1,8 @@
 # Feature: Video Editor — Audio
 
-Four behaviours, asked for by name on 2026-09-03 and all four wanted: the sound follows the cuts; the
-sound can be **detached** from the picture and cut on its own; an **external** audio file can be laid
-over the video; and the sound can be **extracted** to a file.
+Source audio follows the cuts and appears on the first sound row. External files go on additional
+rows, and the resulting sound can be exported to a file. Independent edits to source audio belong
+on its existing row. The older `Detach audio` proposal in §3.3 has been superseded.
 
 Umbrella: [`../video-editor.md`](../video-editor.md) §4.4. Ticket ids: **ME-240…ME-259**.
 
@@ -13,6 +13,8 @@ Umbrella: [`../video-editor.md`](../video-editor.md) §4.4. Ticket ids: **ME-240
 | Ticket | Title | State |
 |---|---|---|
 | [ME-240](tickets/ME-240-mute-volume-fades.md) | Mute, volume and fades | **done 2026-11-04**, build and tests green — *awaiting the by-hand pass* |
+| [ME-244](../../release-1.1.7/tickets/ME-244-external-audio-tracks.md) | Add and mix external audio tracks | Specified for 1.1.7 |
+| [ME-245](../../release-1.1.7/tickets/ME-245-export-edited-audio.md) | Export the edited mix | Draft for 1.1.7, format research first |
 
 Every other block is in [the shared backlog](../backlog.md) §240.
 
@@ -24,10 +26,10 @@ audio path a seamless join is changing.
 
 ## 2. Scope
 
-**In.** Mute, volume and fade in/out per clip and for the whole video. Detach audio onto its own row.
-Add an external audio file. Extract the audio to a file. A waveform on the second row.
+**In.** Mute, volume and fade in/out per clip and for the whole video. A waveform on the source-audio
+row. Add external audio files on their own rows. Export the edited audio to a file.
 
-**Out.** Equalisation, compression, noise reduction, ducking, more than one external track, and
+**Out.** Equalisation, compression, noise reduction, ducking, and
 anything that needs a mixer with more than a gain per source. `SoundBoost` already exists in the
 player for the one case that came up before (a quiet film), and it is a viewer control, not an edit.
 
@@ -58,7 +60,10 @@ Fades are seconds, not a curve, and there is one shape (linear-in-amplitude). A 
 kind of control that turns a simple editor into a professional one for the sake of a difference
 nobody hears at 300 ms.
 
-### 3.3 The second row exists only when asked
+### 3.3 Historical proposal for a shared extra row
+
+The 1.1.7 workflow is specified in [ME-244](../../release-1.1.7/tickets/ME-244-external-audio-tracks.md).
+The original proposal below records why a standalone detach action was considered.
 
 Author's decision, 2026-09-03: the default is one row with the sound inside it. Two things summon a
 second row, and it disappears again when emptied:
@@ -77,7 +82,7 @@ the brief names.
 source file; what changes is that its position on the timeline is no longer tied to the picture
 clip's.
 
-### 3.3a An entry on the second row has its own settings, and they are markup's settings
+### 3.3a Historical proposal for entry settings
 
 Author's point, 2026-09-03: the second row was drawn with no controls, and an entry needs the same
 kind of panel a markup shape gets. It does — and **it is the same panel**, which is the useful part.
@@ -180,23 +185,19 @@ strip**, and the place later sound work goes (music over the film, ME-244) rathe
 `AudioPeaks` is one audio-only pass on a low-priority thread, one byte per 20 ms (360 KB for two
 hours), filling from the start so a long film's wave grows; kept in memory for the last four films.
 
-### 3.7 Extract is an `Output` tool
+### 3.7 Export edited audio
 
-"Give me the sound as a file" is not an edit to the video, so it belongs in the `Output` group beside
-Resize, and it writes with a stream copy when the codec fits the container — AAC into `m4a` — and
-encodes only when it does not. It respects the cuts, because everything does.
+See [ME-245](../../release-1.1.7/tickets/ME-245-export-edited-audio.md) for `Export` →
+`Export audio…`, edited-audio timing, stream-copy eligibility and format research.
 
 ---
 
 ## 4. Open questions
 
-- **What Detach does to the clip's own volume op.** The picture clip and the audio entry are two
-  objects after a detach, and the op was on the clip. It must travel with the sound, and "travel" is
-  a rule somebody has to write.
+- **Independent source-audio edits.** Define how a split or speed change on the first audio row
+  interacts with subsequent picture edits and with the clip's saved gain.
 - **Whether an external track can be longer than the video.** Trimming it to the video is the simple
   answer; extending the video with black is the other, and it is the beginning of a title card.
-- **A per-clip speed change and a detached audio entry.** The picture clip gets shorter and the audio
-  entry does not, because it is no longer attached. Correct, and surprising.
 - **Does adding audio while the original is unmuted need a duck?** Nobody asked for one. Two gains
   and a note in the inspector is the cheap answer.
 

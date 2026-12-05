@@ -2,6 +2,7 @@ package com.woka.feature.editor.engine.image
 
 import com.woka.core.data.MediaKind
 import com.woka.feature.editor.core.EditDocument
+import com.woka.feature.editor.core.GIF_SPEED_OP
 import com.woka.feature.editor.core.EditorTool
 import com.woka.feature.editor.core.EditorToolRegistry
 import com.woka.feature.editor.core.ToolOp
@@ -58,6 +59,7 @@ internal fun orderedStages(
     // The raster fold is the image engine's, so enablement is asked for images.
     val enabled = registry.tools(MediaKind.Image).value
     return applied(document, registry)
+        .filterNot { it.toolId == GIF_SPEED_OP }
         .mapNotNull { op -> resolve(op, registry, enabled, skipped) }
         .let { lastOfEachSingle(it) }
         .sortedWith(

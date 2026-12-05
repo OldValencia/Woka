@@ -1,5 +1,6 @@
 package com.woka.feature.folder
 
+import com.woka.core.data.PinnedSession
 import com.woka.core.utils.FrameExportStatus
 import com.woka.core.utils.exportFramesToPng
 import java.io.File
@@ -9,21 +10,25 @@ import kotlinx.coroutines.launch
  * Filesystem operations on the folder, split out of [FolderViewModel] per the §2
  * file-size mandate — the same extension-function pattern the player package uses
  * for `VideoPlayerControls`. Each op runs [FolderActions], then refreshes the
- * listing so the grid reflects the change.
+ * listing so the grid reflects the change. Copy, Move, Duplicate and Delete queue on
+ * [FileOperations], which outlives this folder and catches what they throw (R110-008).
  */
 
+/** After the question (`DeleteFilesDialog`), never instead of it: R110-008. */
 fun FolderViewModel.deleteFiles(paths: List<String>) {
-    scope.launch {
-        FolderActions.deleteFiles(paths)
-        // A deleted video must not leave a stale record behind — neither its tracks
-        // (§2.6) nor its resume position (§4).
-        paths.forEach {
-            settingsRepository.clearTrackPrefsForFile(it)
-            settingsRepository.clearWatchRecord(it)
+    FileOperations.submit(FileVerb.Delete, paths, after = {
+        scope.launch {
+            // A deleted video must not leave a stale record behind — neither its tracks
+            // (§2.6) nor its resume position (§4). Only what is gone: a failed delete
+            // keeps the rest, and their records with them.
+            paths.filterNot { File(it).exists() }.forEach {
+                settingsRepository.clearTrackPrefsForFile(it)
+                settingsRepository.clearWatchRecord(it)
+            }
+            refresh()
+            clearSelection()
         }
-        refresh()
-        clearSelection()
-    }
+    }) { FolderActions.deleteFiles(paths) }
 }
 
 /**
@@ -40,10 +45,16 @@ fun FolderViewModel.markUnwatched(path: String) {
     settingsRepository.clearWatchRecord(path)
 }
 
+/** A folder only: a file path is not a place to pin. */
+fun FolderViewModel.pinFolder(path: String) {
+    if (File(path).isDirectory) {
+        settingsRepository.addPinnedSession(PinnedSession(path = path))
+    }
+}
+
 fun FolderViewModel.duplicateFiles(paths: List<String>) {
-    scope.launch {
-        FolderActions.duplicateFiles(paths)
-        refresh()
+    FileOperations.submit(FileVerb.Duplicate, paths, after = { refresh() }) { progress ->
+        FolderActions.duplicateFiles(paths, progress)
     }
 }
 
@@ -55,10 +66,8 @@ fun FolderViewModel.createFolder(name: String) {
 }
 
 fun FolderViewModel.moveFiles(paths: List<String>, destinationPath: String) {
-    scope.launch {
-        FolderActions.moveFiles(paths, destinationPath)
-        refresh()
-        clearSelection()
+    FileOperations.submit(FileVerb.Move, paths, after = { refreshAndClear() }) { progress ->
+        FolderActions.moveFiles(paths, destinationPath, progress)
     }
 }
 
@@ -71,11 +80,14 @@ fun FolderViewModel.renameFile(path: String, newName: String) {
 }
 
 fun FolderViewModel.copyFiles(paths: List<String>, destinationPath: String) {
-    scope.launch {
-        FolderActions.copyFiles(paths, destinationPath)
-        refresh()
-        clearSelection()
+    FileOperations.submit(FileVerb.Copy, paths, after = { refreshAndClear() }) { progress ->
+        FolderActions.copyFiles(paths, destinationPath, progress)
     }
+}
+
+private fun FolderViewModel.refreshAndClear() {
+    refresh()
+    clearSelection()
 }
 
 /**

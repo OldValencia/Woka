@@ -7,6 +7,14 @@
             "type": "android.os.Build$VERSION"
         },
         {
+            "type": "androidx.compose.animation.SizeAnimationModifierNode$animateTo$data$1$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
             "type": "androidx.compose.animation.core.Animatable$runAnimation$2",
             "fields": [
                 {
@@ -141,7 +149,7 @@
             ]
         },
         {
-            "type": "androidx.compose.foundation.gestures.DragGestureDetectorKt$horizontalDrag$1",
+            "type": "androidx.compose.foundation.gestures.DragGestureDetectorKt$detectVerticalDragGestures$5",
             "fields": [
                 {
                     "name": "label"
@@ -346,6 +354,9 @@
                     "name": "label"
                 }
             ]
+        },
+        {
+            "type": "androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException"
         },
         {
             "type": "androidx.compose.ui.input.pointer.PointerInputResetException",
@@ -746,7 +757,64 @@
             ]
         },
         {
+            "type": "com.woka.core.system.windows.SmtcButtonHandler",
+            "methods": [
+                {
+                    "name": "addRef",
+                    "parameterTypes": [
+                        "java.lang.foreign.MemorySegment"
+                    ]
+                },
+                {
+                    "name": "invoke",
+                    "parameterTypes": [
+                        "java.lang.foreign.MemorySegment",
+                        "java.lang.foreign.MemorySegment",
+                        "java.lang.foreign.MemorySegment"
+                    ]
+                },
+                {
+                    "name": "queryInterface",
+                    "parameterTypes": [
+                        "java.lang.foreign.MemorySegment",
+                        "java.lang.foreign.MemorySegment",
+                        "java.lang.foreign.MemorySegment"
+                    ]
+                },
+                {
+                    "name": "release",
+                    "parameterTypes": [
+                        "java.lang.foreign.MemorySegment"
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "com.woka.core.ui.components.OriginalCompareKt$originalPress$1$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.core.ui.components.OriginalCompareKt$originalPress$1$1$1$timer$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
             "type": "com.woka.core.utils.DirectoryWatch_jvmKt$directoryChanges$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.feature.editor.NativeMediaEditorKt$swallowPointer$1$1",
             "fields": [
                 {
                     "name": "label"
@@ -770,7 +838,7 @@
             ]
         },
         {
-            "type": "com.woka.feature.editor.engine.video.SoundRowKt$SoundRow$1$1$1",
+            "type": "com.woka.feature.editor.engine.image.ImageEditorOutputs$export$1",
             "fields": [
                 {
                     "name": "label"
@@ -778,7 +846,47 @@
             ]
         },
         {
-            "type": "com.woka.feature.editor.engine.video.StripEdgeDragKt$dragEdge$1",
+            "type": "com.woka.feature.editor.engine.video.ChapterLaneKt$ChapterLane$1$1$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.feature.editor.engine.video.ChapterLaneKt$ChapterLane$2$1$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.feature.editor.engine.video.ChapterPickUpKt$ChapterPickUp$2$2$1$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.feature.editor.engine.video.ClipStripKt$ClipStrip$4$1$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.feature.editor.engine.video.MarkupLaneKt$MarkupLane$1$1$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.feature.editor.engine.video.MarkupLaneKt$MarkupLane$2$1$1",
             "fields": [
                 {
                     "name": "label"
@@ -787,6 +895,30 @@
         },
         {
             "type": "com.woka.feature.editor.engine.video.StripGesturesKt$stripGestures$1$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.feature.editor.engine.video.TimelineMenuKt$emptyPlaceMenu$1$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.feature.editor.engine.video.TimelineRulerKt$TimelineRuler$1$1$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.feature.editor.engine.video.TimelineSkimKt$trackPointer$1$1",
             "fields": [
                 {
                     "name": "label"
@@ -810,6 +942,38 @@
             ]
         },
         {
+            "type": "com.woka.feature.editor.engine.video.render.GifRenderKt$prepareGif$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.feature.editor.shell.GifStripGesturesKt$gifStripInput$3$1$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.feature.editor.shell.GifTimelineInputKt$gifDrag$1$1$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.feature.editor.shell.ParamDialInputKt$dialDrag$2",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
             "type": "com.woka.feature.editor.tools.crop.CropOverlayKt$CropOverlay$1$1$1",
             "fields": [
                 {
@@ -819,6 +983,22 @@
         },
         {
             "type": "com.woka.feature.editor.tools.markup.MarkupPointerKt$markupGestures$1$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.feature.folder.FileOperations$run$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.feature.folder.FileOperations$submit$job$1",
             "fields": [
                 {
                     "name": "label"
@@ -842,7 +1022,15 @@
             ]
         },
         {
-            "type": "com.woka.feature.viewer.shell.MediaViewerPlayerModifierKt$mediaViewerPlayerModifier$8$1$1",
+            "type": "com.woka.feature.viewer.shell.MediaViewerPlayerModifierKt$mediaViewerPlayerModifier$10$1$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.feature.viewer.shell.PopoverHoverStateKt$releasePinnedOnPress$1$1",
             "fields": [
                 {
                     "name": "label"
@@ -923,6 +1111,14 @@
         },
         {
             "type": "com.woka.feature.viewer.video.engine.decode.VideoPlayerPresenterKt$startPresenterLoop$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
+        },
+        {
+            "type": "com.woka.feature.viewer.video.engine.preview.SeekPreviewController$runCoarse$1",
             "fields": [
                 {
                     "name": "label"
@@ -1051,6 +1247,15 @@
             ]
         },
         {
+            "type": "java.awt.Container",
+            "jniAccessible": true,
+            "fields": [
+                {
+                    "name": "layoutMgr"
+                }
+            ]
+        },
+        {
             "type": "java.awt.Cursor",
             "jniAccessible": true,
             "fields": [
@@ -1115,6 +1320,15 @@
             ]
         },
         {
+            "type": "java.awt.Frame",
+            "jniAccessible": true,
+            "fields": [
+                {
+                    "name": "undecorated"
+                }
+            ]
+        },
+        {
             "type": "java.awt.Image"
         },
         {
@@ -1175,6 +1389,22 @@
                     ]
                 }
             ]
+        },
+        {
+            "type": "java.awt.Window",
+            "jniAccessible": true,
+            "fields": [
+                {
+                    "name": "autoRequestFocus"
+                },
+                {
+                    "name": "locationByPlatform"
+                }
+            ]
+        },
+        {
+            "type": "java.awt.Window$Type",
+            "jniAccessible": true
         },
         {
             "type": "java.awt.desktop.UserSessionEvent$Reason",
@@ -1539,7 +1769,16 @@
         },
         {
             "type": "java.lang.Enum",
-            "serializable": true
+            "serializable": true,
+            "jniAccessible": true,
+            "methods": [
+                {
+                    "name": "name",
+                    "parameterTypes": [
+                        
+                    ]
+                }
+            ]
         },
         {
             "type": "java.lang.Exception",
@@ -1570,7 +1809,16 @@
             ]
         },
         {
-            "type": "java.lang.IllegalStateException"
+            "type": "java.lang.IllegalStateException",
+            "methods": [
+                {
+                    "name": "<init>",
+                    "parameterTypes": [
+                        "java.lang.String",
+                        "java.lang.Throwable"
+                    ]
+                }
+            ]
         },
         {
             "type": "java.lang.Module",
@@ -1784,6 +2032,9 @@
             ]
         },
         {
+            "type": "java.util.concurrent.ScheduledThreadPoolExecutor"
+        },
+        {
             "type": "java.util.concurrent.locks.AbstractOwnableSynchronizer",
             "serializable": true
         },
@@ -1877,6 +2128,12 @@
         },
         {
             "type": "kotlinx.atomicfu.AtomicRef"
+        },
+        {
+            "type": "kotlinx.coroutines.AwaitAll"
+        },
+        {
+            "type": "kotlinx.coroutines.AwaitAll$AwaitAllNode"
         },
         {
             "type": "kotlinx.coroutines.CancellableContinuationImpl"
@@ -2117,6 +2374,17 @@
         },
         {
             "type": "kotlinx.coroutines.scheduling.WorkQueue"
+        },
+        {
+            "type": "kotlinx.coroutines.selects.SelectImplementation"
+        },
+        {
+            "type": "kotlinx.coroutines.selects.SelectImplementation$doSelectSuspend$1",
+            "fields": [
+                {
+                    "name": "label"
+                }
+            ]
         },
         {
             "type": "kotlinx.coroutines.swing.SwingDispatcherFactory",
@@ -4674,16 +4942,49 @@
             "glob": "commons-logging.properties"
         },
         {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/add.svg"
+        },
+        {
             "glob": "composeResources/woka.shared.generated.resources/drawable/arrow_trianglehead_counterclockwise.svg"
         },
         {
             "glob": "composeResources/woka.shared.generated.resources/drawable/arrow_up_right.svg"
         },
         {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/arrow_uturn_backward.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/arrow_uturn_forward.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/aspect_16_9.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/aspect_3_2.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/aspect_4_3.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/aspect_free.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/aspect_square.svg"
+        },
+        {
             "glob": "composeResources/woka.shared.generated.resources/drawable/bold.svg"
         },
         {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/bookmark.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/captions_bubble_slash.svg"
+        },
+        {
             "glob": "composeResources/woka.shared.generated.resources/drawable/character_textbox.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/check.svg"
         },
         {
             "glob": "composeResources/woka.shared.generated.resources/drawable/chevron_down.svg"
@@ -4713,10 +5014,10 @@
             "glob": "composeResources/woka.shared.generated.resources/drawable/crop.svg"
         },
         {
-            "glob": "composeResources/woka.shared.generated.resources/drawable/drop.svg"
+            "glob": "composeResources/woka.shared.generated.resources/drawable/dots_three.svg"
         },
         {
-            "glob": "composeResources/woka.shared.generated.resources/drawable/export.svg"
+            "glob": "composeResources/woka.shared.generated.resources/drawable/drop.svg"
         },
         {
             "glob": "composeResources/woka.shared.generated.resources/drawable/eye.svg"
@@ -4725,7 +5026,22 @@
             "glob": "composeResources/woka.shared.generated.resources/drawable/eyedropper_halffull.svg"
         },
         {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/fade_in.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/fade_out.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/flip_horizontal.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/flip_vertical.svg"
+        },
+        {
             "glob": "composeResources/woka.shared.generated.resources/drawable/folder.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/gauge.svg"
         },
         {
             "glob": "composeResources/woka.shared.generated.resources/drawable/image.svg"
@@ -4740,16 +5056,34 @@
             "glob": "composeResources/woka.shared.generated.resources/drawable/keyboard_arrow_right.svg"
         },
         {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/magic_wand.svg"
+        },
+        {
             "glob": "composeResources/woka.shared.generated.resources/drawable/moon_circle.svg"
         },
         {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/music_note.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/paintbrush_slash.svg"
+        },
+        {
             "glob": "composeResources/woka.shared.generated.resources/drawable/paintpalette.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/pause.svg"
         },
         {
             "glob": "composeResources/woka.shared.generated.resources/drawable/pencil.svg"
         },
         {
             "glob": "composeResources/woka.shared.generated.resources/drawable/pencil_line.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/photo_on_rectangle_angled.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/play.svg"
         },
         {
             "glob": "composeResources/woka.shared.generated.resources/drawable/play_fill.svg"
@@ -4761,6 +5095,18 @@
             "glob": "composeResources/woka.shared.generated.resources/drawable/rectangle.svg"
         },
         {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/rectangle_portrait.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/repeat.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/rotate_left.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/rotate_right.svg"
+        },
+        {
             "glob": "composeResources/woka.shared.generated.resources/drawable/scissors.svg"
         },
         {
@@ -4770,16 +5116,34 @@
             "glob": "composeResources/woka.shared.generated.resources/drawable/settings.svg"
         },
         {
-            "glob": "composeResources/woka.shared.generated.resources/drawable/slash_circle.svg"
+            "glob": "composeResources/woka.shared.generated.resources/drawable/sidebar_left.svg"
         },
         {
-            "glob": "composeResources/woka.shared.generated.resources/drawable/snowflake.svg"
+            "glob": "composeResources/woka.shared.generated.resources/drawable/skip_back.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/skip_backward_5_counterclockwise.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/skip_forward.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/skip_forward_5_clockwise.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/slider_horizontal_2_arrow_trianglehead_counterclockwise.svg"
         },
         {
             "glob": "composeResources/woka.shared.generated.resources/drawable/sparkles.svg"
         },
         {
-            "glob": "composeResources/woka.shared.generated.resources/drawable/speaker_bolt_fill.svg"
+            "glob": "composeResources/woka.shared.generated.resources/drawable/speaker_high.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/speaker_slash.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/speaker_slash_fill.svg"
         },
         {
             "glob": "composeResources/woka.shared.generated.resources/drawable/speaker_wave_2_fill.svg"
@@ -4798,6 +5162,9 @@
         },
         {
             "glob": "composeResources/woka.shared.generated.resources/drawable/thermometer_sun.svg"
+        },
+        {
+            "glob": "composeResources/woka.shared.generated.resources/drawable/trash.svg"
         },
         {
             "glob": "composeResources/woka.shared.generated.resources/drawable/underline.svg"
@@ -4916,6 +5283,14 @@
                 "returnType": "jint",
                 "parameterTypes": [
                     "void*",
+                    "jint",
+                    "void*"
+                ]
+            },
+            {
+                "returnType": "jint",
+                "parameterTypes": [
+                    "void*",
                     "jlong",
                     "jint"
                 ]
@@ -5007,6 +5382,22 @@
                     "jint",
                     "jint",
                     "jint"
+                ]
+            }
+        ],
+        "upcalls": [
+            {
+                "returnType": "jint",
+                "parameterTypes": [
+                    "void*",
+                    "void*",
+                    "void*"
+                ]
+            },
+            {
+                "returnType": "jint",
+                "parameterTypes": [
+                    "void*"
                 ]
             }
         ]

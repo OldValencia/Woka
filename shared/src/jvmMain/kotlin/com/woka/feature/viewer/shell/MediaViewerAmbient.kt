@@ -42,8 +42,9 @@ internal fun MediaViewerAmbientEffects(
         settingsRepo.setMediaVolume(mediaVolume)
         videoState?.updateVolume(mediaVolume)
     }
-    LaunchedEffect(state.lastInteractionTime, videoState?.isPlaying, state.hover.rawTarget) {
-        if (videoState?.isPlaying == false || state.hover.rawTarget != HoverTarget.None) {
+    val hover = state.hover
+    LaunchedEffect(state.lastInteractionTime, videoState?.isPlaying, hover.rawTarget, hover.pinned) {
+        if (videoState?.isPlaying == false || hover.rawTarget != HoverTarget.None || hover.pinned != HoverTarget.None) {
             state.isUiVisible = true
         } else {
             delay(2500.milliseconds)

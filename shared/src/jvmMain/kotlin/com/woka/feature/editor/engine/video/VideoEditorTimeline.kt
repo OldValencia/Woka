@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.woka.core.ui.theme.Theme
 import com.woka.feature.editor.core.EditDocument
 import com.woka.feature.editor.core.EditorTimelineScope
+import com.woka.feature.editor.tools.trim.ChapterMark
 import com.woka.feature.editor.tools.trim.TrimClip
 import com.woka.feature.editor.tools.trim.TrimTool
 import com.woka.feature.editor.tools.trim.wholeSource
@@ -51,11 +52,16 @@ internal fun VideoEditorTimeline(
     edits: EditorTimelineScope,
     modifier: Modifier = Modifier,
     /** The coded frame size the filmstrip decodes against; zero draws empty stills. */
-    codedSize: IntSize = IntSize.Zero
+    codedSize: IntSize = IntSize.Zero,
+    /** The file's own chapters, on the whole-file clip (R110-004); the document's marks win. */
+    embedded: List<ChapterMark> = emptyList(),
+    /** Takes, once, the result millisecond whose chapter the sitting opens on (R110-004). */
+    takeChapterToOpen: () -> Long? = { null }
 ) {
     val player = holder.state
     val duration = player?.durationMs ?: 0L
     val clips = TrimTool.clipsIn(document) ?: wholeSource(duration)
+    val chapters = ChapterSource(TrimTool.chaptersIn(document), embedded)
     val zoom = remember(holder) { StripZoom() }
     val cells = rememberFilmstrip(player?.file, duration, codedSize)
     val peaks = rememberAudioPeaks(player?.file, duration)
@@ -65,7 +71,8 @@ internal fun VideoEditorTimeline(
     Box(modifier.height(height.value).background(Theme.room.panel).testTag(EDITOR_TIMELINE_TAG)) {
         Column(Modifier.fillMaxSize()) {
             if (player != null && duration > 0L) {
-                val state = rememberStrip(holder, player, clips, edits, duration)
+                val state = rememberStrip(holder, player, clips, edits, duration, chapters)
+                LaunchedEffect(state) { takeChapterToOpen()?.let { state.openOnChapterAt(it) } }
                 WalkClips(player, holder.walk, clips)
                 MixClipSound(player, holder.walk, clips, document, edits)
                 TimelineTransport(state, clips, zoom)
@@ -91,12 +98,13 @@ private fun rememberStrip(
     player: VideoPlayerState,
     clips: List<TrimClip>,
     edits: EditorTimelineScope,
-    durationMs: Long
+    durationMs: Long,
+    chapters: ChapterSource
 ): StripState {
     val state = remember(player, holder.walk) { StripState(player, holder.walk) }
     // Before the first draw as well, so a composable reading `state.edits` finds it set.
-    remember(state) { state.refresh(clips, edits, durationMs) }
-    SideEffect { state.refresh(clips, edits, durationMs) }
+    remember(state) { state.refresh(clips, edits, durationMs, chapters) }
+    SideEffect { state.refresh(clips, edits, durationMs, chapters) }
     DisposableEffect(holder, state) {
         holder.strip = state
         onDispose { if (holder.strip === state) holder.strip = null }

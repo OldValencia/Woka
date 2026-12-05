@@ -58,8 +58,9 @@ function videoSizePresets(frame){
   }
   return presets;
 }
-function sizedOutputDialog({copy,intro='',options=''}){
+function sizedOutputDialog({copy,intro='',options='',onSize}){
   const video=state.mode==='video',frame=cropPixelSize(video?currentMedia().dimensions:undefined);
+  const kind=video?'video':currentMedia().gif?'GIF':'photo';
   if(state.rotation%180)frame.reverse();
   const saved=copy?undefined:state.photoSize;
   let selected=saved?.preset??'100';
@@ -70,14 +71,14 @@ function sizedOutputDialog({copy,intro='',options=''}){
   const start=selected==='custom'?[saved.width,saved.height]:presetSize(selected);
   const fields=['Width','Height'].map((label,index)=>`<label>${label} (px)<input class="text-input" type="number" min="1" step="1" required value="${start[index]}" aria-errormessage="output-size-error"></label>`).join('');
   const sizes=[...presets,['custom','Custom']].map(([value,label])=>`<button type="button" value="${value}" aria-pressed="${value===selected}">${label}</button>`).join('');
-  const extra=video?button('extract','Audio only…','quiet dialog-leading-action','type="button" aria-disabled="true" data-tip="Coming in 1.1.0"'):'';
-  modal(copy?'Create a finished copy':'Save your changes?',`${intro}<form id="output-size-form" novalidate>
+  const title=copy?`Export ${kind}`:'Save your changes?';
+  modal(title,`${intro}<form id="output-size-form" novalidate>
     <fieldset class="dialog-group output-size-group"><legend>Size</legend>
       <div class="segmented output-size" role="group" aria-label="Size preset">${sizes}</div>
       <div class="output-size-fields">${fields}</div>
       <label class="output-size-lock"><input type="checkbox" ${saved?.keepProportions===false?'':'checked'}>Keep proportions</label>
       <p id="output-size-error" role="alert" hidden>${video?'Use even sizes from 2 up to 4096 × 2304.':'Use whole pixels from 1 to 16384.'}</p></fieldset>${options}
-    <div class="dialog-actions">${extra}${button('close-modal','Cancel','quiet','type="button"')}<button type="submit" class="primary">${copy?'Create copy':'Save'}</button></div></form>`,'dialog-compact');
+    <div class="dialog-actions">${button('close-modal','Cancel','quiet','type="button"')}<button type="submit" class="primary">${copy?'Export':'Save'}</button></div></form>`,'dialog-compact');
   const form=$('#output-size-form');
   const inputs=[...form.querySelectorAll('.output-size-fields input')],lock=form.querySelector('.output-size-lock input');
   const choices=[...form.querySelectorAll('.output-size button')];
@@ -96,6 +97,7 @@ function sizedOutputDialog({copy,intro='',options=''}){
     });
     inputs.forEach(input=>input.setAttribute('aria-invalid',!valid(input.valueAsNumber)));
     error.hidden=!invalid;submit.disabled=invalid;
+    onSize?.(selected);
     return invalid?null:size;
   }
   function matchProportions(){
@@ -121,7 +123,7 @@ function sizedOutputDialog({copy,intro='',options=''}){
     event.preventDefault();
     const size=update();if(!size)return;
     $('#dialog').close();
-    if(copy){startJob('Creating copy');return;}
+    if(copy){startJob(`Exporting ${kind}`);return;}
     let photoSize;
     if(selected==='custom')photoSize={preset:selected,width:size[0],height:size[1],keepProportions:lock.checked};
     else if(selected!=='100')photoSize={preset:selected};
@@ -132,14 +134,68 @@ function sizedOutputDialog({copy,intro='',options=''}){
   };
   update();
 }
+function audioExportDialog(){
+  modal('Export audio',`<p>Export the edited sound with your cuts, speed, volume and fades.</p>
+    <fieldset class="dialog-group output-size-group">
+      <legend>Audio</legend>
+      <div class="output-size-fields">
+        <label>Format<select id="audio-export-format">
+          <option value="mp3">MP3 (.mp3)</option>
+          <option value="m4a">AAC (.m4a)</option>
+          <option value="flac">FLAC (.flac)</option>
+        </select></label>
+        <label id="audio-export-quality">Bit rate<select>
+          <option>128 kbps</option><option selected>192 kbps</option><option>256 kbps</option>
+        </select></label>
+      </div>
+      <p class="output-note" id="audio-export-lossless" hidden>Lossless · Uses the source sample rate.</p>
+    </fieldset>
+    <div class="dialog-actions">${button('close-modal','Cancel','quiet')}${button('demo-export','Export','primary','data-label="Exporting audio"')}</div>`,'dialog-compact');
+  $('#audio-export-format').onchange=event=>{
+    const lossless=event.target.value==='flac';
+    $('#audio-export-quality').hidden=lossless;
+    $('#audio-export-lossless').hidden=!lossless;
+  };
+}
+/* R110-004: AVI cannot hold chapters. An AVI copied stream for stream (Size: Original) picks its
+   container here; a resized one is encoded to MP4 anyway, which keeps them. */
+const AVI_FORMATS=[['mkv','MKV','Keeps the chapters. Video and sound are copied as they are.'],['mp4','MP4','Keeps the chapters. Video and sound are copied as they are.'],['avi','AVI','AVI cannot hold chapters, so this copy has none.']];
+let aviFormat='mkv';
+function aviFormatGroup(){
+  aviFormat='mkv';
+  const choices=AVI_FORMATS.map(([value,label])=>`<button type="button" value="${value}" aria-pressed="${value===aviFormat}" class="${value===aviFormat?'selected':''}">${label}</button>`).join('');
+  return `<fieldset class="dialog-group output-size-group avi-format"><legend>Format</legend>
+      <div class="segmented output-format" role="group" aria-label="Format">${choices}</div>
+      <p class="output-note" id="avi-format-note">${AVI_FORMATS[0][2]}</p></fieldset>`;
+}
+function initAviFormat(){
+  $('.avi-format').querySelectorAll('button').forEach(choice=>choice.onclick=()=>{
+    aviFormat=choice.value;
+    $('.avi-format').querySelectorAll('button').forEach(each=>{each.classList.toggle('selected',each===choice);each.setAttribute('aria-pressed',each===choice);});
+    $('#avi-format-note').textContent=AVI_FORMATS.find(([value])=>value===aviFormat)[2];
+  });
+}
+/* Called on every size change: a resize means encoding, which writes MP4 with its chapters. */
+function aviFormatFollows(preset){
+  const group=$('.avi-format');if(!group)return;
+  const copied=preset==='100';
+  group.querySelectorAll('button').forEach(choice=>choice.disabled=!copied);
+  group.classList.toggle('disabled',!copied);
+  $('#avi-format-note').textContent=copied?AVI_FORMATS.find(([value])=>value===aviFormat)[2]:'A resized video is encoded to MP4, which keeps the chapters.';
+}
 /* What each Dialogs scene opens, and over what. */
 const DIALOG_SCENES={
   info:()=>{openMedia('video');setWindowMode('window');infoDialog();},
   rename:()=>{openMedia('photo');setWindowMode('window');renameDialog();},
   copy:()=>{setScene('photo');outputDialog();},
+  'export-video':()=>{setScene('video');outputDialog();},
+  'export-avi':()=>{setScene('video');outputDialog({container:'avi'});},
+  gif:()=>{setScene('video');gifExportDialog();},
+  'export-audio':()=>{setScene('video');audioExportDialog();},
   done:()=>{setScene('photo');saveChangesDialog();},
   keep:()=>{setScene('photo');commit(()=>Object.assign(settings(),{exposure:12}));requestExit();},
-  revert:()=>{setScene('photo');$('#reset').click();}
+  revert:()=>{setScene('photo');$('#reset').click();},
+  trash:()=>{showLibrary('Vacation');['palm','crop','frames'].forEach(id=>lib.selection.add(id));lib.selecting=true;renderLibraryScreen();trashDialog([...lib.selection]);}
 };
 function initDialogs(){
   $('#media-info').onclick=infoDialog;

@@ -11,7 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -25,7 +28,7 @@ import com.woka.feature.viewer.shell.CanvasZoomPill
 /**
  * The editor takes over the **shell's** top bar rather than drawing a second one (RD-201,
  * `#editor/photo`): Cancel, undo and redo on the left; the viewer's pill in the middle;
- * Original, `?`, the inspector's toggle, `Create a copy…` and Done on the right (RD-401). No Back chevron and no Revert —
+ * Original, `?`, the inspector's toggle, Export and Done on the right (RD-401). No Back chevron and no Revert —
  * Cancel is the way out, and Revert sits at the inspector's foot.
  *
  * The centre is **not** claimed. The viewer's pill is already there and the editor only
@@ -48,11 +51,14 @@ internal fun EditorTopBarSetup(
     onUndo: () -> Unit,
     onRedo: () -> Unit,
     onDone: () -> Unit,
+    video: Boolean,
     /** `?`: the help sheet, which the screen owns (RD-401). */
     onHelp: () -> Unit = {}
-) {
+): () -> Unit {
     val accessories = LocalTopBarAccessories.current
     val override = LocalCanvasOverride.current
+    var exportMenuOpen by remember { mutableStateOf(false) }
+    val curVideo by rememberUpdatedState(video)
 
     // Registered once, reading live values — re-registering per keystroke would rebuild
     // the accessory while the user is looking at it.
@@ -95,7 +101,7 @@ internal fun EditorTopBarSetup(
                 TopBarGlyphButton("?", "Tips for this task", "editor-help-button", onClick = { curHelp() })
                 TopBarIconButton(Icons.Static.PanelToggle, "Show or hide the panel (F6)", "editor-panel-toggle", onClick = { curPanel.toggle() })
                 HeaderDivider()
-                CreateCopyButton { curChoices.onCopy() }
+                ExportButton(curVideo, exportMenuOpen, { exportMenuOpen = it }, curChoices.onExportGif) { curChoices.onCopy() }
                 DoneButton({ curDone() }, curChoices)
             }
         }
@@ -112,6 +118,7 @@ internal fun EditorTopBarSetup(
             accessories.backActionOverride = previousBack
         }
     }
+    return { if (curVideo) exportMenuOpen = true else curChoices.onCopy() }
 }
 
 /** The hairline between the view controls and the ways out (`.header-actions .divider`). */

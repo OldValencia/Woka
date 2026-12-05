@@ -50,6 +50,13 @@ object EditorPresence {
     var saveAndClose: (() -> Unit)? = null
         private set
 
+    /**
+     * The file whose own picture the image editor has up (R110-002). Until then it draws the
+     * viewer's decode (the author's no-blink rule, 2026-11-25), so the viewer may let its big
+     * still go only once this names that file.
+     */
+    var pictureOf: String? by mutableStateOf(null)
+
     fun opened(action: () -> Unit) {
         open++
         saveAndClose = action
@@ -60,6 +67,7 @@ object EditorPresence {
         if (open <= 0) {
             open = 0
             saveAndClose = null
+            pictureOf = null
         }
     }
 }

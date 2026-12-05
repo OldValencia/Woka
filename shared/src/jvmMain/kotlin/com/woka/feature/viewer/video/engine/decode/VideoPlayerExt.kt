@@ -20,14 +20,14 @@ import javax.sound.sampled.SourceDataLine
  * so it allocates its array fresh — built the same single-buffer way as
  * [FramePacer.convert]. See that function for why `makeRaster` was two.
  */
-internal fun Frame.toComposeBitmap(): ImageBitmap {
+internal fun Frame.toComposeBitmap(alpha: ColorAlphaType = ColorAlphaType.OPAQUE): ImageBitmap {
     val buffer = this.image[0] as ByteBuffer
     val bytes = ByteArray(this.imageStride * this.imageHeight)
     buffer.rewind()
     buffer.get(bytes)
     buffer.rewind()
 
-    val imageInfo = ImageInfo(this.imageWidth, this.imageHeight, ColorType.RGBA_8888, ColorAlphaType.OPAQUE)
+    val imageInfo = ImageInfo(this.imageWidth, this.imageHeight, ColorType.RGBA_8888, alpha)
     val bitmap = Bitmap()
     check(bitmap.installPixels(imageInfo, bytes, this.imageStride)) {
         "installPixels rejected ${this.imageWidth}x${this.imageHeight} stride ${this.imageStride}"

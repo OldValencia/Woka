@@ -2,9 +2,14 @@ package com.woka.feature.viewer.shell.frames
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import com.woka.core.data.frameDelayMs
 import com.woka.core.data.playFrames
 import com.woka.core.ui.components.frames.repeatCountFor
 import com.woka.feature.viewer.shell.MediaViewerState
+import kotlinx.coroutines.flow.first
 
 /**
  * The clock an animated GIF or WebP has never had (animated-stills), wired to the
@@ -37,7 +42,8 @@ internal fun FramePlaybackEffect(
     strip: FrameStripModel,
     isFrozen: Boolean = false
 ) {
-    LaunchedEffect(state.activeItemPath, strip, state.isFramePlaying, state.isFrameLooping, isFrozen) {
+    val timing by rememberUpdatedState(strip.framesFor(state.original.active))
+    LaunchedEffect(state.activeItemPath, strip.frames, state.isFramePlaying, state.isFrameLooping, isFrozen) {
         if (isFrozen || !strip.isAnimated || !state.isFramePlaying) return@LaunchedEffect
         playFrames(
             frames = strip.frames,
@@ -45,7 +51,16 @@ internal fun FramePlaybackEffect(
             frameAt = { state.frameIndex },
             show = { state.frameIndex = it },
             onFinished = { state.isFramePlaying = false },
-            speed = { state.frameSpeed }
+            frameDelay = { frame ->
+                val timed = timing.getOrNull(frame.index)?.takeIf { it.index == frame.index }
+                (timed ?: frame).frameDelayMs()
+            },
+            speed = { state.frameSpeed },
+            // A streamed GIF's clock waits for its picture: after a seek back the stream decodes
+            // from the first frame, and the time ran on while the picture stood (R110-005).
+            ready = {
+                snapshotFlow { !state.framesStreaming || state.streamedFrame == state.frameIndex }.first { it }
+            }
         )
     }
 }

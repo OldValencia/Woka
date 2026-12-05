@@ -12,6 +12,7 @@ import com.woka.core.data.MediaItem
 import com.woka.core.ui.components.frames.FrameTransport
 import com.woka.feature.viewer.shell.frames.FramePauseRequestEffect
 import com.woka.feature.viewer.shell.frames.FramePlaybackEffect
+import com.woka.feature.viewer.shell.frames.StreamedFramesEffect
 import com.woka.core.ui.components.frames.FrameStrip
 import com.woka.core.ui.components.frames.rememberEditedFrames
 import com.woka.feature.viewer.shell.frames.FrameStripModel
@@ -52,6 +53,7 @@ internal fun BoxScope.MediaViewerPlayerFrames(
         if (otherKind) state.showFrameNumbers = false
     }
     FramePlaybackEffect(state, strip, isFrozen)
+    StreamedFramesEffect(state, strip, activeItem, isFrozen)
     FramePauseRequestEffect(state, strip)
 
     if (activeItem == null || !showStrip) return

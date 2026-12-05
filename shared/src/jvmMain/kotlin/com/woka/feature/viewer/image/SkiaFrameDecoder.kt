@@ -7,6 +7,8 @@ import androidx.compose.ui.unit.IntSize
 import com.woka.core.data.FrameKind
 import com.woka.core.data.ImageFrame
 import com.woka.core.data.ImageFrameSet
+import com.woka.core.data.frameDelayMs
+import com.woka.core.ui.image.copiesAsFileOnly
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Codec
 import org.jetbrains.skia.Data
@@ -53,12 +55,15 @@ internal object SkiaFrameDecoder : StillDecoder {
     override fun frameSet(file: File): ImageFrameSet = onCodec(file) { codec ->
         val count = codec.frameCount
         if (count <= 1) return@onCodec ImageFrameSet.Single
+        val gif = file.copiesAsFileOnly
         val frames = (0 until count).map { index ->
-            ImageFrame(
+            val frame = ImageFrame(
                 index = index,
                 kind = if (index == 0) FrameKind.Primary else FrameKind.Sequence,
                 durationMs = frameDuration(codec, index)
             )
+            // A GIF frame with no declared delay still belongs in the animation.
+            if (gif && frame.durationMs == null) frame.copy(durationMs = frame.frameDelayMs()) else frame
         }
         // Carried from the codec, not inferred: a GIF says how many times it loops in
         // its own Application Extension block and skia is what reads it (animated-stills).

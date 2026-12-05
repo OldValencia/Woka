@@ -61,6 +61,18 @@ interface EditorEngineSurface {
      */
     fun drawsPanel(toolId: String): Boolean = false
 
+    /**
+     * Whether the selection [id] is something no tool applies to — a film's chapter (R110-004).
+     * The inspector then hides its tab row and scope line and shows only the engine's panel.
+     */
+    fun selectsAside(document: EditDocument, id: String?): Boolean = false
+
+    /**
+     * Opens the sitting on the chapter that holds result millisecond [resultMs] (R110-004): where
+     * the viewer's play head stood when its Edit chapters pencil was pressed. Nothing for a still.
+     */
+    fun openOnChapterAt(resultMs: Long) = Unit
+
     /** That panel, for the clip [selectedClip] — the shell's selection, never its player. */
     @Composable
     fun ToolPanel(toolId: String, document: EditDocument, selectedClip: String?) = Unit

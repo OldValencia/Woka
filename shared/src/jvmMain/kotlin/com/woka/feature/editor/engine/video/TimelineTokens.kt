@@ -55,6 +55,14 @@ internal object TimelineTokens {
     val markupBarHeight = 30.dp
     val markupRowGap = 4.dp
 
+    /** `.chapter`: 28 tall, 6 radius, its start handle 7 wide (R110-004). */
+    val chapterLaneHeight = 28.dp
+    val chapterShape = RoundedCornerShape(6.dp)
+    val chapterHandleWidth = 7.dp
+
+    /** The narrowest a chapter is drawn: its handle and a sliver, so one a frame long still shows. */
+    val chapterMinWidth = 9.dp
+
     /** `.clip-handle`: 10 wide, a 2 × 16 grip. */
     val handleWidth = 10.dp
     val gripLineWidth = 2.dp

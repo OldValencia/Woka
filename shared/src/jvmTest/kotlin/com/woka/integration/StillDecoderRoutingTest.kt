@@ -5,6 +5,7 @@ import com.woka.core.data.RAW_IMAGE_EXTENSIONS
 import com.woka.core.data.needsWokaCover
 import com.woka.core.data.mediaKind
 import com.woka.feature.viewer.image.FfmpegStillDecoder
+import com.woka.feature.viewer.image.GifStillDecoder
 import com.woka.feature.viewer.image.IllustratorStillDecoder
 import com.woka.feature.viewer.image.ImageIoStillDecoder
 import com.woka.feature.viewer.image.JxlStillDecoder
@@ -45,7 +46,7 @@ class StillDecoderRoutingTest {
         "jpeg" to SkiaFrameDecoder,
         "png" to SkiaFrameDecoder,
         "bmp" to SkiaFrameDecoder,
-        "gif" to SkiaFrameDecoder,
+        "gif" to GifStillDecoder,
         "webp" to SkiaFrameDecoder,
         "svg" to SvgStillDecoder,
         "tga" to FfmpegStillDecoder,
@@ -116,7 +117,9 @@ class StillDecoderRoutingTest {
      */
     @Test
     fun `the formats only Woka can open are the ones the grid draws itself`() {
-        val wokaOnly = expected.filterValues { it != SkiaFrameDecoder }.keys
+        // A GIF left skia for the viewer's memory, not because skia cannot read it (R110-005):
+        // the grid still draws its cover as it always did.
+        val wokaOnly = expected.filterValues { it != SkiaFrameDecoder && it != GifStillDecoder }.keys
         wokaOnly.forEach { extension ->
             assertTrue(named("photo.$extension").needsWokaCover, extension)
         }

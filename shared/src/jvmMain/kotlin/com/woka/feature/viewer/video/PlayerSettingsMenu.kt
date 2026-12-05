@@ -13,96 +13,126 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.woka.app.AppDependencies
+import com.woka.core.data.SettingsRepository
+import com.woka.core.data.WokaSettings
 import com.woka.feature.viewer.video.engine.VideoPlayerState
 import com.woka.feature.viewer.video.engine.decode.isAudioOnly
-import com.woka.feature.viewer.video.engine.track.resetTracksForThisFile
-import com.woka.feature.viewer.video.engine.track.selectVideoTrack
-import com.woka.feature.viewer.shell.PopoverListRow
-import com.woka.feature.viewer.shell.PopoverSectionLabel
+import com.woka.feature.viewer.video.PlayerSettingsPage.Chapters
+import com.woka.feature.viewer.video.PlayerSettingsPage.Main
+import com.woka.feature.viewer.video.PlayerSettingsPage.Sync
+import com.woka.feature.viewer.video.PlayerSettingsPage.Tracks
 
 /**
- * Contents of the Settings ⚙ popover (§2.4) — the shared home for secondary
- * playback controls. Carries Video Track selection (§2.3) and the sync offsets
- * (§3); Repeat, Shuffle and Playback Speed (§6) land here later.
+ * Contents of the Settings ⚙ popover (§2.4), in pages since R110-003: a compact first
+ * page — Speed, Repeat, Shuffle, Time left, then the rows that open Chapters, Sync and
+ * Tracks — and a detail page for each, headed by Back. The page is the overlay's, so
+ * every opening starts on the first one.
  *
- * The icon is always visible, so the menu must render something even when the
- * file offers nothing — an audio-less, subtitle-less single-video file.
+ * A track's ⚙ is how it plays and nothing else: no picture, no sync, no track memory
+ * (AP-003, `audio-player.html`) — its first page is the whole menu.
  */
 @Composable
-internal fun PlayerSettingsMenuList(videoState: VideoPlayerState) {
+internal fun PlayerSettingsMenuList(
+    videoState: VideoPlayerState,
+    page: PlayerSettingsPage = Main,
+    onPage: (PlayerSettingsPage) -> Unit = {},
+    isFullscreen: Boolean = false,
+    onEditChapters: ((Long) -> Unit)? = null
+) {
     val repo = remember { AppDependencies.settingsRepository }
     val settings by repo.settings.collectAsState()
-    val videoTracks = videoState.tracks.mediaTracks.video
-    // A single video stream is the overwhelmingly common case; showing a
-    // one-entry track list there would be noise, so it stays hidden (§2.3).
-    // A track's ⚙ is how it plays and nothing else: no picture, no sync, no track
-    // memory (AP-003, `audio-player.html`). Its cover would even list as a video track.
     val audio = videoState.isAudioOnly
-    val showVideoTracks = videoTracks.size > 1 && !audio
+    // On the result, a cut film's included (R110-004): what the edit states, else the file's table.
+    val hasChapters = rememberShownChapters(videoState).isNotEmpty()
+    val clock = rememberResultClock(videoState)
+    // Where the play head is on the result, read as the pencil is pressed.
+    val editChapters = onEditChapters?.let { edit ->
+        { edit(clock?.toTimeline(videoState.currentPositionMs) ?: videoState.currentPositionMs) }
+    }
+    val hasSync = videoState.tracks.hasAnySubtitle || videoState.hasAudio
+    // A page whose subject has gone — another file, a cut — falls back to the first.
+    val shown = when (page) {
+        Main -> Main
+        Chapters -> page.takeIf { hasChapters && !audio }
+        Sync -> page.takeIf { hasSync && !audio }
+        Tracks -> page.takeIf { !audio }
+    } ?: Main
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = 320.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        if (showVideoTracks) {
-            PopoverSectionLabel("Video Track")
-            videoTracks.forEach { track ->
-                PopoverListRow(
-                    label = track.label,
-                    selected = track.index == videoState.tracks.selectedVideoIndex,
-                    onClick = { videoState.selectVideoTrack(track.index) }
-                )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (shown != Main) {
+            PlayerMenuHeader(shown.title, onBack = { onPage(Main) }) {
+                if (shown == Chapters) EditChaptersButton(editChapters)
             }
         }
-        PlaybackModeRows(
-            repeat = settings.repeatMode,
-            shuffle = settings.shuffle,
-            showRemainingTime = settings.showRemainingTime,
-            onRepeatCycle = { repo.setRepeatMode(settings.repeatMode.next()) },
-            onShuffleToggle = { repo.setShuffle(!settings.shuffle) },
-            onTimeLabelToggle = { repo.setShowRemainingTime(!settings.showRemainingTime) }
-        )
-        PlayerSpeedSlider(
-            speed = settings.playbackSpeed,
-            onSpeedChange = { repo.setPlaybackSpeed(it) }
-        )
-        PlayerSpeedNotice(videoState, settings.playbackSpeed)
-        PlayerChapterSection(videoState)
-        if (audio) return@Column
-        PlayerSyncSection(videoState)
-        // The same global flag the Settings panel writes — a second way in, not a
-        // per-file override. Only does anything in fullscreen, where the bars are.
-        PopoverSectionLabel("Picture")
-        // Only where it does something: a file whose frames are flagged interlaced
-        // (VF-106). The same global choice for every such file, kept out of the
-        // Settings screen — it means nothing until one is open.
-        if (videoState.pictureFilter.isInterlaced) {
-            ValueRow(
-                label = "Deinterlace",
-                value = if (settings.deinterlace) "Auto" else "Off",
-                active = settings.deinterlace,
-                onClick = { repo.setDeinterlace(!settings.deinterlace) }
-            )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 320.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(if (shown == Main) 3.dp else 2.dp)
+        ) {
+            when (shown) {
+                Main -> {
+                    PlayerSettingsMainPage(videoState, settings, repo)
+                    if (!audio) {
+                        PlayerMenuDivider()
+                        if (hasChapters) PlayerSettingsLink(Chapters, onPage)
+                        if (hasSync) PlayerSettingsLink(Sync, onPage)
+                        PlayerSettingsLink(Tracks, onPage)
+                        PictureRows(videoState, settings, repo, isFullscreen)
+                    }
+                }
+                Chapters -> PlayerChapterSection(videoState)
+                Sync -> PlayerSyncSection(videoState)
+                Tracks -> PlayerTracksPage(videoState, settings)
+            }
         }
-        PopoverListRow(
-            label = "Ambient fill",
-            selected = settings.ambientFill,
-            onClick = { repo.setAmbientFill(!settings.ambientFill) }
+    }
+}
+
+/** Speed first (`.player-settings-main`), then how the queue plays. */
+@Composable
+private fun PlayerSettingsMainPage(videoState: VideoPlayerState, settings: WokaSettings, repo: SettingsRepository) {
+    PlayerSpeedSlider(
+        speed = settings.playbackSpeed,
+        onSpeedChange = { repo.setPlaybackSpeed(it) }
+    )
+    PlayerSpeedNotice(videoState, settings.playbackSpeed)
+    PlaybackModeRows(
+        repeat = settings.repeatMode,
+        shuffle = settings.shuffle,
+        showRemainingTime = settings.showRemainingTime,
+        onRepeatCycle = { repo.setRepeatMode(settings.repeatMode.next()) },
+        onShuffleToggle = { repo.setShuffle(!settings.shuffle) },
+        onTimeLabelToggle = { repo.setShowRemainingTime(!settings.showRemainingTime) }
+    )
+}
+
+/**
+ * Deinterlace and Ambient fill, each only where it does something: Deinterlace on a
+ * file whose frames are flagged interlaced (VF-106), Ambient fill in fullscreen, where
+ * the bars it fills are. Both are the same global flags the Settings screen writes —
+ * a second way in, not a per-file override.
+ */
+@Composable
+private fun PictureRows(videoState: VideoPlayerState, settings: WokaSettings, repo: SettingsRepository, isFullscreen: Boolean) {
+    val interlaced = videoState.pictureFilter.isInterlaced
+    if (!interlaced && !isFullscreen) return
+    PlayerMenuDivider()
+    if (interlaced) {
+        ValueRow(
+            label = "Deinterlace",
+            value = if (settings.deinterlace) "Auto" else "Off",
+            active = settings.deinterlace,
+            onClick = { repo.setDeinterlace(!settings.deinterlace) }
         )
-        // The per-file record wins over the folder layer, so a file configured once
-        // keeps its choice forever. This is the way back (Step 15) — it lives here
-        // rather than in the subtitle popover, which is a list of tracks, not a
-        // place for a destructive action.
-        PopoverSectionLabel("Tracks")
-        PopoverResetRow(
-            label = "Reset tracks for this file",
-            enabled = settings.trackPrefsPerFile.containsKey(videoState.file.absolutePath),
-            onReset = { videoState.resetTracksForThisFile() },
-            disabledHint = "Nothing to reset: no track was chosen in this file, " +
-                "so it already opens on the folder or container default"
+    }
+    if (isFullscreen) {
+        ValueRow(
+            label = "Ambient fill",
+            value = if (settings.ambientFill) "On" else "Off",
+            active = settings.ambientFill,
+            onClick = { repo.setAmbientFill(!settings.ambientFill) }
         )
     }
 }

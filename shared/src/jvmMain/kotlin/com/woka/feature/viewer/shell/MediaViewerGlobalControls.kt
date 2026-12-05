@@ -70,6 +70,10 @@ fun MediaViewerNormalControls(
     showSizeControl: Boolean = true,
     /** `Original` for a file that carries an edit; null hides it (RD-502). */
     original: OriginalCompare? = null,
+    /** The open file's place in the carousel's list, for the toggle's tooltip (R110-003). */
+    position: CarouselPosition? = null,
+    /** The size this file opened at: the zoom menu's magnet and Reset (R110-003). */
+    opening: SizeMode? = null,
     modifier: Modifier = Modifier
 ) {
     val override = LocalCanvasOverride.current
@@ -87,7 +91,8 @@ fun MediaViewerNormalControls(
             // a reset that means more than that.
             SizeControl(
                 sizeMode, containerSize, nativeSize, onSizeModeChange, onOffsetReset,
-                onRecentre = onOffsetReset
+                onRecentre = onOffsetReset,
+                opening = opening
             )
         }
 
@@ -120,7 +125,7 @@ fun MediaViewerNormalControls(
                     ViewerOriginalButton(compare)
                     PillGap()
                 }
-                ToggleCarouselButton(carouselMode, onToggleCarousel)
+                ToggleCarouselButton(carouselMode, onToggleCarousel, position)
                 if (onEdit != null) EditGroup(onEdit)
             }
         }

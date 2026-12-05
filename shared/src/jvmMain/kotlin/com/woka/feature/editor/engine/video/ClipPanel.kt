@@ -26,9 +26,16 @@ import com.woka.feature.editor.shell.Well
 import com.woka.feature.editor.shell.WellButton
 import com.woka.feature.editor.shell.WellToggle
 import com.woka.feature.editor.tools.sound.SoundTool
+import com.woka.feature.editor.tools.trim.ChapterMark
 import com.woka.feature.editor.tools.trim.TrimClip
 import com.woka.feature.editor.tools.trim.TrimTool
+import com.woka.feature.editor.tools.trim.chapterFrameMs
+import com.woka.feature.editor.tools.trim.chaptersOf
+import com.woka.feature.editor.tools.trim.onResult
+import com.woka.feature.editor.tools.trim.totalMs
 import com.woka.feature.editor.tools.trim.wholeSource
+import com.woka.feature.viewer.video.engine.frameRate
+import com.woka.feature.viewer.video.usesHours
 import com.woka.feature.viewer.shell.ViewerTooltip
 
 internal const val CLIP_PANEL_TAG = "editor-clip-panel"
@@ -38,9 +45,10 @@ internal const val CLIP_DELETE_TAG = "editor-clip-delete"
 internal const val CLIP_MORE_TAG = "editor-clip-more"
 
 /**
- * The Clip tab (RD-302, `panels.js` `clipPanel`): the selected clip's Speed and `Mute sound` in a
+ * The Clips tab (RD-302, `panels.js` `clipPanel`): the selected clip's Speed and `Mute sound` in a
  * well, Split | Delete, and `More actions` — the timeline's clip menu, opened under the button.
- * A still frame has no speed and no sound, so only the buttons.
+ * A still frame has no speed and no sound, so only the buttons. With a chapter selected, its
+ * panel; with nothing, every clip and chapter (R110-004).
  *
  * **Drawn by the engine, not the schema**: every row acts on the timeline's clips and play head,
  * which the holder lends while the timeline is on screen (`VideoPlayerHolder.strip`). They are
@@ -48,9 +56,10 @@ internal const val CLIP_MORE_TAG = "editor-clip-more"
  * Each action is one history step and pushes nothing when it changes nothing.
  */
 @Composable
-internal fun ClipPanel(holder: VideoPlayerHolder, document: EditDocument, selectedClip: String?) {
+internal fun ClipPanel(holder: VideoPlayerHolder, document: EditDocument, selectedClip: String?, embedded: List<ChapterMark> = emptyList()) {
     val clips = TrimTool.clipsIn(document) ?: wholeSource(holder.state?.durationMs ?: 0L)
-    val clip = clips.firstOrNull { it.id == selectedClip } ?: return
+    val clip = clips.firstOrNull { it.id == selectedClip }
+    if (clip == null) return ClipsOrChapter(holder, clips, chaptersOf(TrimTool.chaptersIn(document), embedded, clips), selectedClip)
     // The clip's own sound, which `Mute sound` flips — read here, where the document keys it.
     val sound = holder.strip?.edits?.ownOps(clip.key)?.lastOrNull { it.toolId == SoundTool.manifest.id }?.params ?: ParamSet()
     Column(
@@ -109,3 +118,12 @@ private fun VideoPlayerHolder.muteClip(clip: TrimClip, muted: Boolean) {
 }
 
 private val MENU_LIFT = 4.dp
+
+/** The selected chapter's panel, or — with nothing selected — the clips and chapters (R110-004). */
+@Composable
+private fun ClipsOrChapter(holder: VideoPlayerHolder, clips: List<TrimClip>, marks: List<ChapterMark>, selected: String?) {
+    val ranges = marks.onResult(clips, chapterFrameMs(holder.state?.frameRate()))
+    val withHours = usesHours(clips.totalMs())
+    val chapter = ranges.firstOrNull { selected != null && it.markId == selected }
+    if (chapter != null) ChapterPanel(holder, chapter, withHours) else ClipsOverview(holder, clips, ranges, withHours)
+}

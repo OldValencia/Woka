@@ -3,6 +3,8 @@ package com.woka.feature.viewer.video.engine.probe
 import org.bytedeco.ffmpeg.avformat.AVChapter
 import org.bytedeco.ffmpeg.global.avutil.av_dict_get
 import org.bytedeco.javacv.FFmpegFrameGrabber
+import com.woka.feature.editor.tools.trim.ChapterMark
+import com.woka.feature.editor.tools.trim.WHOLE_SOURCE_ID
 import com.woka.feature.viewer.video.model.MediaChapter
 
 /**
@@ -39,6 +41,23 @@ internal fun probeChapters(grabber: FFmpegFrameGrabber, durationMs: Long): List<
     }.filter { it.endMs > it.startMs }
 
     return if (chapters.size < 2) emptyList() else chapters
+}
+
+/**
+ * The container's chapters as the editor imports them (R110-004): **every** start, clamped
+ * into the file, with its stored title or none, each a mark on the whole-file clip. Unlike
+ * [probeChapters] there is no two-chapter floor and no "Chapter N": one chapter, repeated
+ * titles and empty ones are all the author's to keep. The ids are the chapters' places in
+ * the file, so reading the same file twice gives equal marks — what lets `Done` tell an edit
+ * from the file's own list.
+ */
+internal fun probeChapterMarks(grabber: FFmpegFrameGrabber, durationMs: Long): List<ChapterMark> {
+    val fc = grabber.formatContext ?: return emptyList()
+    val raw = (0 until fc.nb_chapters()).mapNotNull { fc.chapters(it)?.toRawChapter() }
+    val limit = if (durationMs > 0L) durationMs else raw.maxOfOrNull { maxOf(it.start, it.end) } ?: 0L
+    return raw.mapIndexed { index, chapter ->
+        ChapterMark("embedded-$index", WHOLE_SOURCE_ID, chapter.start.coerceIn(0L, limit), chapter.title.orEmpty())
+    }
 }
 
 private class RawChapter(val start: Long, val end: Long, val title: String?)

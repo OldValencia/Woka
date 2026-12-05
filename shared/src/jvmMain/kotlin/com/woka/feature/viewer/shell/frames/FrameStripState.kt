@@ -13,6 +13,10 @@ import com.woka.core.data.isAnimation
 import com.woka.core.data.MediaItem
 import com.woka.core.data.mediaKind
 import com.woka.core.data.MediaKind
+import com.woka.core.data.withGifTiming
+import com.woka.core.ui.image.AppliedStillEdits
+import com.woka.core.ui.image.copiesAsFileOnly
+import com.woka.core.ui.image.rememberReloadKey
 import com.woka.feature.viewer.shell.MediaThumbnails
 import java.io.File
 
@@ -26,8 +30,13 @@ import java.io.File
  */
 data class FrameStripModel(
     val frames: List<ImageFrame> = emptyList(),
-    val motion: File? = null
+    val motion: File? = null,
+    val gifSpeed: Float = 1f
 ) {
+    private val editedFrames = if (gifSpeed == 1f) frames else frames.withGifTiming(gifSpeed)
+
+    fun framesFor(original: Boolean): List<ImageFrame> = if (original) frames else editedFrames
+
     /** Nothing to show: one picture and no clip beside it. */
     val isSingle: Boolean get() = frames.size <= 1
 
@@ -71,11 +80,13 @@ data class FrameStripModel(
 @Composable
 internal fun rememberFrameStrip(item: MediaItem?): FrameStripModel {
     var model by remember(item) { mutableStateOf(FrameStripModel()) }
-    LaunchedEffect(item) {
+    val reloadKey = rememberReloadKey(item?.file?.takeIf { it.copiesAsFileOnly }?.absolutePath)
+    LaunchedEffect(item, reloadKey) {
         if (item == null || item is MediaItem.Video) return@LaunchedEffect
         val set = MediaThumbnails.frameSet(item)
         val motion = motionSiblingOf(item.file)
-        model = FrameStripModel(framesOf(set, motion != null), motion)
+        val gifSpeed = if (set.isAnimated && item.file.copiesAsFileOnly) AppliedStillEdits.gifSpeed(item.file) else 1f
+        model = FrameStripModel(framesOf(set, motion != null), motion, gifSpeed)
     }
     return model
 }

@@ -2,6 +2,7 @@ package com.woka.feature.viewer.image
 
 import com.woka.core.data.StillColorInfo
 import com.woka.core.data.TransferKind
+import com.woka.core.ui.image.copiesAsFileOnly
 import org.bytedeco.ffmpeg.avformat.AVFormatContext
 import org.bytedeco.ffmpeg.global.avutil.AVCOL_PRI_BT2020
 import org.bytedeco.ffmpeg.global.avutil.AVCOL_TRC_ARIB_STD_B67
@@ -23,9 +24,10 @@ import java.io.File
  * Cost is paid where it is owed: a HEIF or AVIF carries its colour in a
  * container box that opening already read, and only the formats FFmpeg does
  * *not* decode here — PNG, JPEG, TIFF — need the deeper probe, those being the
- * small files anyway.
+ * small files anyway. A GIF has no colour description at all, so it is SDR without a probe —
+ * the probe walked a 400 MB GIF's stream for 70 ms (R110-005).
  */
-internal fun readStillColor(file: File): StillColorInfo = if (isJpeg(file)) StillColorInfo.Sdr else runCatching {
+internal fun readStillColor(file: File): StillColorInfo = if (isJpeg(file) || file.copiesAsFileOnly) StillColorInfo.Sdr else runCatching {
     // A container that FFmpeg also decodes carries its colour in a box that
     // `avformat_open_input` has already read. Everything else keeps it in the
     // codec header, where only `find_stream_info` finds it — measured: without

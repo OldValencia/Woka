@@ -39,7 +39,7 @@ fun SidebarItem(
     val isHovered by interactionSource.collectIsHoveredAsState()
     val bgColor by animateColorAsState(
         targetValue = when {
-            isSelected -> Theme.colors.textPrimary.copy(alpha = 0.12f)
+            isSelected -> Theme.colors.accentSoft
             isHovered -> Theme.colors.textPrimary.copy(alpha = 0.05f)
             else -> Color.Transparent
         },
@@ -73,7 +73,7 @@ fun SidebarItem(
                 style = TextStyle(
                     color = contentColor,
                     fontSize = 13.sp,
-                    fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                 )
             )
         }
@@ -90,22 +90,5 @@ fun SectionLabel(text: String) {
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.6.sp
         )
-    )
-}
-
-/**
- * The one line of explanatory text a panel draws under its [SectionLabel].
- *
- * `private` to `VideoPlayerSettingsPanel` (now [ViewerSettingsPanel], RD-701) until
- * ME-115 gave the package a second panel that wants the same six lines. The
- * rejected alternative was a second copy of them in `EditorSettingsPanel`, which is
- * how two panels on one card end up drawing their hints at different sizes — the
- * pair is only ever looked at one at a time, so nothing would have caught the drift.
- */
-@Composable
-fun PanelHint(text: String) {
-    BasicText(
-        text = text,
-        style = TextStyle(color = Theme.colors.textSecondary, fontSize = 11.sp)
     )
 }

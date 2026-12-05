@@ -5,15 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -32,7 +26,7 @@ import com.woka.core.ui.theme.Theme
 
 /**
  * A title, a subtitle and a button — the action counterpart of [SettingsToggleRow].
- * [statusMessage] appears under the subtitle when set, for the outcome of the action.
+ * [statusMessage] stands in for the subtitle while set, for the outcome of the action.
  */
 @Composable
 internal fun SettingsActionRow(
@@ -67,45 +61,7 @@ internal fun SettingsActionRow(
         Theme.colors.textPrimary
     }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Theme.colors.surfacePressed)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            BasicText(
-                text = title,
-                style = TextStyle(
-                    color = Theme.colors.textPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            )
-            Spacer(Modifier.height(3.dp))
-            BasicText(
-                text = subtitle,
-                style = TextStyle(
-                    color = Theme.colors.textTertiary,
-                    fontSize = 11.sp
-                )
-            )
-            if (statusMessage != null) {
-                Spacer(Modifier.height(4.dp))
-                BasicText(
-                    text = statusMessage,
-                    style = TextStyle(
-                        color = Theme.colors.accent,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                )
-            }
-        }
-        Spacer(Modifier.width(16.dp))
+    SettingsRow(title = title, description = statusMessage ?: subtitle) {
         Box(
             modifier = Modifier
                 .height(32.dp)

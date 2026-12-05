@@ -3,11 +3,7 @@ package com.woka.feature.editor.engine.video.render
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.unit.IntSize
 import com.woka.core.data.StillColorInfo
-import com.woka.core.data.TransferKind
 import com.woka.feature.editor.engine.image.RasterRecipe
-import com.woka.feature.editor.engine.video.hdrStageFor
-import com.woka.feature.editor.save.renderAtNativeScale
-import com.woka.feature.viewer.video.engine.decode.toComposeBitmap
 import com.woka.feature.viewer.video.engine.probe.scenePeak
 import org.bytedeco.ffmpeg.avutil.AVFrame
 import org.bytedeco.javacv.Frame
@@ -40,15 +36,14 @@ import java.nio.ByteBuffer
  * data on `frame.opaque` is that frame's own (ME-237).
  */
 internal class RecipePicture(
-    private val sourceSize: IntSize,
+    sourceSize: IntSize,
     private val recipe: RasterRecipe,
     /** The film's colour under the HDR mode, or null for a picture that needs none. */
-    private val colour: StillColorInfo?,
+    colour: StillColorInfo?,
     private val buffersOf: (EvenSize) -> RenderBuffers
 ) : FramePicture {
 
-    private var staged = recipe.copy(source = hdrStageFor(colour))
-    private var stagedPeak: Float? = null
+    private val drawing = RenderPictureDrawing(sourceSize, recipe, colour)
 
     override val outputSize = evenSize(recipe.outputSize.width, recipe.outputSize.height)
 
@@ -57,7 +52,7 @@ internal class RecipePicture(
 
     override fun draw(frame: Frame, atMs: Long): Frame {
         val (out, pixels) = buffersOf(outputSize)
-        val drawn = renderAtNativeScale(frame.toComposeBitmap(), sourceSize, stagedFor(frame).copy(atMs = atMs))
+        val drawn = drawing.draw(frame, (frame.opaque as? AVFrame)?.scenePeak(), atMs)
         try {
             // The top-left even-sized region: an odd crop loses its last row or column.
             drawn.readPixels(pixels, 0, 0)
@@ -72,16 +67,6 @@ internal class RecipePicture(
         return out
     }
 
-    /** The recipe with this frame's scene peak in its HDR stage, rebuilt only at a cut. */
-    private fun stagedFor(frame: Frame): RasterRecipe {
-        val scene = colour ?: return staged
-        if (scene.transfer != TransferKind.PQ) return staged
-        val peak = (frame.opaque as? AVFrame)?.scenePeak()
-        if (peak == stagedPeak) return staged
-        stagedPeak = peak
-        staged = recipe.copy(source = hdrStageFor(scene.copy(whitePoint = peak ?: scene.whitePoint)))
-        return staged
-    }
 }
 
 /**

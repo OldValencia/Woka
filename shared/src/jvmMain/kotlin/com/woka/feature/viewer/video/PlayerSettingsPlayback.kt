@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.woka.core.data.RepeatMode
 import com.woka.core.ui.theme.Theme
-import com.woka.feature.viewer.shell.PopoverSectionLabel
 
 /**
  * Repeat, Shuffle and Playback Speed rows of the Settings ⚙ popover (§6).
@@ -39,7 +38,6 @@ internal fun PlaybackModeRows(
     onShuffleToggle: () -> Unit,
     onTimeLabelToggle: () -> Unit
 ) {
-    PopoverSectionLabel("Playback")
     ValueRow(
         label = "Repeat",
         value = repeat.label,

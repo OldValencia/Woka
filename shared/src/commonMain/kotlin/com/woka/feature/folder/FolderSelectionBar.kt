@@ -33,6 +33,7 @@ internal fun FolderSelectionBar(
     path: String,
     state: FolderState,
     viewModel: FolderViewModel,
+    overlays: FolderOverlayState,
     modifier: Modifier = Modifier
 ) {
     val selected = state.selectedPaths.toList()
@@ -73,9 +74,9 @@ internal fun FolderSelectionBar(
             finish()
         })
         Divider()
+        // Select mode ends on the yes, not here: a Cancel keeps the selection (R110-008).
         AccessoryPill("Delete", enabled = any, isDanger = true, isSmall = true, onClick = {
-            viewModel.deleteFiles(selected)
-            finish()
+            overlays.pendingDelete = PendingDelete(selected, endsSelectMode = true)
         })
         Divider()
         AccessoryPill("Done", isActive = true, isSmall = true, onClick = finish)

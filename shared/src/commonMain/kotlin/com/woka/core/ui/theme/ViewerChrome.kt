@@ -28,6 +28,13 @@ object ViewerChrome {
     /** Toolbar popovers and the zoom HUD card. */
     val popoverScrim: Color = Color.Black.copy(alpha = 0.6f)
 
+    /**
+     * The video bar's Settings, Volume and Subtitles drop-ups (`--black-88`, R110-003):
+     * at 60 % their text went grey over a bright frame. An animation's speed popover
+     * keeps [popoverScrim].
+     */
+    val dropUpScrim: Color = Color.Black.copy(alpha = 0.88f)
+
     /** Tooltips — denser, because they are small and must stay readable over anything. */
     val tooltipScrim: Color = Color.Black.copy(alpha = 0.7f)
 
@@ -94,6 +101,9 @@ object ViewerChrome {
 
     /** Fixed, so popover content can grow without the cursor dropping out of the card. */
     val popoverWidth = 210.dp
+
+    /** The pinned subtitle appearance panel (`.subtitle-style-dropup`, R110-003). */
+    val subtitlePanelWidth = 300.dp
 
     val popoverPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)
     val hudPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)

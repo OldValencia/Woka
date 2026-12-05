@@ -59,7 +59,12 @@ sealed interface ViewerMedia {
     }
 
     @Stable
-    class Video(val player: VideoPlayerState, override val poster: ImageBitmap) : ViewerMedia {
+    class Video(
+        val player: VideoPlayerState,
+        override val poster: ImageBitmap,
+        /** The stream's size known before the tracks are read: a player rebuilt after the editor (R110-002). */
+        private val nativeHint: IntSize = IntSize.Zero
+    ) : ViewerMedia {
 
         /** The frame to draw right now; falls back to the poster before the first decode. */
         val frame: ImageBitmap
@@ -84,7 +89,7 @@ sealed interface ViewerMedia {
                     if (swapsSides(player.pictureFilter.turns)) IntSize(track.height, track.width)
                     else IntSize(track.width, track.height)
                 } else {
-                    IntSize(frame.width, frame.height)
+                    nativeHint.takeIf { it != IntSize.Zero } ?: IntSize(frame.width, frame.height)
                 }
             }
     }
@@ -116,17 +121,18 @@ fun rememberViewerMedia(
     poster: ImageBitmap?,
     player: VideoPlayerState?,
     sourceSize: IntSize = IntSize.Zero,
-    color: StillColorInfo = StillColorInfo.Sdr
+    color: StillColorInfo = StillColorInfo.Sdr,
+    nativeHint: IntSize = IntSize.Zero
 ): ViewerMedia? {
     val unsupported = player?.videoFailure?.message
-    return remember(poster, player, sourceSize, color, unsupported) {
+    return remember(poster, player, sourceSize, color, unsupported, nativeHint) {
         when {
             // A track shows without a cover, so it does not wait for one.
             player?.isAudioOnly == true -> AudioMedia(player, poster)
             player != null && unsupported != null -> ViewerMedia.Video(player, NO_COVER)
             poster == null -> null
-            player != null -> ViewerMedia.Video(player, poster)
-            else -> ViewerMedia.Still(poster, sourceSize, color)
+            player != null -> ViewerMedia.Video(player, poster, nativeHint)
+            else -> ViewerMedia.Still(poster, nativeHint.takeIf { it != IntSize.Zero } ?: sourceSize, color)
         }
     }
 }

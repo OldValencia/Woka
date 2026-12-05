@@ -2,7 +2,7 @@ package com.woka.feature.viewer.video.engine.decode
 
 import com.woka.feature.viewer.video.engine.VideoPlayerState
 import com.woka.feature.viewer.video.engine.launchResumeSaver
-import com.woka.feature.viewer.video.engine.resumePositionMs
+import com.woka.feature.viewer.video.engine.startPositionMs
 import com.woka.feature.viewer.video.engine.seek
 import com.woka.feature.viewer.video.engine.sync.videoSeekTo
 import com.woka.feature.viewer.video.engine.track.reopenVideoGrabber
@@ -45,10 +45,11 @@ internal fun VideoPlayerState.startDecoderLoop(videoChannel: Channel<VideoFrame>
             var videoSeekGen = generation.seek
             var durationChecked = durationMs > 0L
 
-            // Resume (§4) goes through the ordinary seek path, and only after
-            // videoSeekGen has been captured — set before it, the generation bump
-            // would already be accounted for and the loop would never act on it.
-            resumePositionMs()?.let { seek(it) }
+            // Resume (§4) — or the place a viewer left for the editor (R110-002) — goes
+            // through the ordinary seek path, and only after videoSeekGen has been captured:
+            // set before it, the generation bump would already be accounted for and the
+            // loop would never act on it.
+            startPositionMs()?.let { seek(it) }
             launchResumeSaver(this)
 
             while (isActive) {

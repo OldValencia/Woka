@@ -6,8 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.woka.feature.editor.core.EditorTimelineScope
 import com.woka.feature.editor.core.ToolOp
+import com.woka.feature.editor.tools.trim.ChapterMark
 import com.woka.feature.editor.tools.trim.TrimClip
-import com.woka.feature.editor.tools.trim.TrimTool
 import com.woka.feature.editor.tools.trim.cutsNothing
 import com.woka.feature.viewer.video.engine.VideoPlayerState
 
@@ -85,19 +85,25 @@ internal class StripState(val player: VideoPlayerState, val walk: ClipWalk) {
         private set
     var durationMs: Long = 0L
         private set
+    var chapterSource = ChapterSource()
+        private set
 
-    fun refresh(clips: List<TrimClip>, edits: EditorTimelineScope, durationMs: Long) {
+    fun refresh(clips: List<TrimClip>, edits: EditorTimelineScope, durationMs: Long, chapters: ChapterSource) {
         this.clips = clips
         this.edits = edits
         this.durationMs = durationMs
+        this.chapterSource = chapters
     }
+
+    /** The chapter lane's title focus and pick-up (R110-004). */
+    val lane = ChapterLaneState()
 
     var drag: StripDrag? by mutableStateOf(null)
 
     /** The clip bar's clipboard (ME-267): one clip's own work, for the sitting. */
     var copiedLook: List<ToolOp>? by mutableStateOf(null)
 
-    fun preview(next: List<TrimClip>) = edits.preview(TrimTool.opFor(next))
+    fun preview(next: List<TrimClip>) = edits.preview(stripOp(next, chapters))
 
     /**
      * Ends a drag on [last], the list the gesture previewed most recently: one history
@@ -109,15 +115,18 @@ internal class StripState(val player: VideoPlayerState, val walk: ClipWalk) {
         val started = drag?.from
         drag = null
         if (started == null || last == started) return edits.cancel()
-        // Dragged back to the whole film: written as no cut, not as one long clip.
-        if (last.cutsNothing(durationMs)) edits.preview(TrimTool.opFor(emptyList()))
+        // Dragged back to the whole film: written as no cut, not as one long clip (`stripOp`).
+        if (last.cutsNothing(durationMs)) edits.preview(stripOp(last, chapters))
         edits.commit()
     }
 
-    /** A one-shot edit from a button: previewed and committed as one step. */
-    fun apply(next: List<TrimClip>) {
-        if (next == clips) return
-        edits.preview(TrimTool.opFor(if (next.cutsNothing(durationMs)) emptyList() else next))
+    /**
+     * A one-shot edit from a button: previewed and committed as one step — the clips and the
+     * chapter marks they carry ([marks]) together (R110-004).
+     */
+    fun apply(next: List<TrimClip>, marks: List<ChapterMark> = chapters) {
+        if (next == clips && marks == chapters) return
+        edits.preview(stripOp(next, marks))
         edits.commit()
     }
 }

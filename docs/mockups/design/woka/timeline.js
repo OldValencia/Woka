@@ -1,11 +1,12 @@
 let skimTime=null,timelineDragging=false,trimView=null;
 /* RD-301: music on the timeline is ME-244 (1.1.0) — drawn only in the scene that shows that release. */
-const SOURCE_SECONDS=40;
+function sourceDuration(scene=currentScene){return scene==='video'?32:40;}
+function fullClip(scene){return {id:'original',duration:sourceDuration(scene),sourceStart:0,speed:1,settings:{}};}
 function musicOn(){return currentScene==='audio';}
 /* RD-301: frame-accurate, as the app's readout (ME-219), on a 30 fps grid. */
 function timecode(seconds){const f=Math.floor(seconds*30+1e-6),s=Math.floor(f/30);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}:${String(f%30).padStart(2,'0')}`;}
 /* While an outer end is dragged the trimmed source is laid out beside the film, dimmed (RD-301). */
-function outerTrim(){const first=state.clips[0],last=state.clips[state.clips.length-1];return {lead:first.sourceStart||0,tail:Math.max(0,SOURCE_SECONDS-((last.sourceStart||0)+last.duration*(last.speed||1)))};}
+function outerTrim(){const first=state.clips[0],last=state.clips[state.clips.length-1];return {lead:first.sourceStart||0,tail:Math.max(0,sourceDuration()-((last.sourceStart||0)+last.duration*(last.speed||1)))};}
 function viewSpan(){const lead=trimView?.lead||0,tail=trimView?.tail||0;return {lead,span:duration()+lead+tail};}
 const EASE='cubic-bezier(.22,1,.36,1)';
 function duration(){return state.clips.reduce((sum,clip)=>sum+clip.duration,0);}
@@ -16,6 +17,11 @@ function waveform(seed=1,count=160){
   return `<svg class="waveform" viewBox="0 0 ${count*4} 30" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${bars}</svg>`;
 }
 function clipLabel(clip){return clip.freeze?'Still frame':`Clip ${state.clips.indexOf(clip)+1}`;}
+function clipTileLabel(clip){
+  const badge=clip.freeze?' · still':clip.speed!==1?` · ${clip.speed}×`:'';
+  return `${clip.duration.toFixed(1)} s${badge}`;
+}
+function clipAriaLabel(clip){return `${clipLabel(clip)}, ${clip.duration.toFixed(1)} seconds`;}
 function clipAt(time){let at=0;for(const clip of state.clips){if(time<at+clip.duration)return {clip,start:at};at+=clip.duration;}const last=state.clips[state.clips.length-1];return {clip:last,start:duration()-last.duration};}
 function lookAt(time){const clip=clipAt(time).clip;return {...state.settings,...(clip?clip.settings:{})};}
 function splittable(){let at=0;for(const clip of state.clips){if(state.time>at+.3&&state.time<at+clip.duration-.3)return true;at+=clip.duration;}return false;}
@@ -29,11 +35,11 @@ function renderTimeline(){
   let ruler='';
   for(let i=0;i<marks;i++)ruler+=`<span style="left:${i/marks*100}%">${formatTime(total*i/marks)}</span>`;
   let html=`<div class="track-line ruler-row"><div class="track-label"></div><div class="ruler" id="ruler" aria-label="Playback position" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${state.time}">${ruler}</div></div>`;
+  html+=chapterRowHtml(pos,span);
   let at=0;
   const clips=state.clips.map((clip,index)=>{
     const silent=clip.freeze||clip.detached,muted=silent||clip.settings.mute||state.settings.mute;
-    const badge=clip.freeze?' · still':clip.speed!==1?` · ${clip.speed}×`:'';
-    const markup=`<button class="clip ${state.selection===clip.id?'selected':''}" data-clip="${clip.id}" style="left:${pos(at)}%;width:calc(${clip.duration/span*100}% - 3px)" aria-label="${clipLabel(clip)}, ${clip.duration.toFixed(1)} seconds"><span class="thumb-strip" style="filter:hue-rotate(${index*6}deg)">${photoSvg(VIDEO_VIEW)}${photoSvg(VIDEO_VIEW)}${photoSvg(VIDEO_VIEW)}</span><span class="clip-name">${clip.duration.toFixed(1)} s${badge}</span><span class="clip-wave ${muted?'muted':''}" data-wave>${silent?'':waveform(index,90)}</span><span class="clip-handle left" data-trim="left"></span><span class="clip-handle right" data-trim="right"></span></button>`;
+    const markup=`<button class="clip ${state.selection===clip.id?'selected':''}" data-clip="${clip.id}" style="left:${pos(at)}%;width:calc(${clip.duration/span*100}% - 3px)" aria-label="${escapeHtml(clipAriaLabel(clip))}"><span class="thumb-strip" style="filter:hue-rotate(${index*6}deg)">${photoSvg(VIDEO_VIEW)}${photoSvg(VIDEO_VIEW)}${photoSvg(VIDEO_VIEW)}</span><span class="clip-name">${escapeHtml(clipTileLabel(clip))}</span><span class="clip-wave ${muted?'muted':''}" data-wave>${silent?'':waveform(index,90)}</span><span class="clip-handle left" data-trim="left"></span><span class="clip-handle right" data-trim="right"></span></button>`;
     at+=clip.duration;return markup;
   }).join('');
   const ghosts=trimView?`<span class="trim-ghost" style="left:0;width:${lead/span*100}%"></span><span class="trim-ghost" style="left:${pos(total)}%;width:${trimView.tail/span*100}%"></span>`:'';
@@ -53,7 +59,7 @@ function rulerX(time){const ruler=document.querySelector('#ruler'),{lead,span}=v
 function updatePlayhead(){
   const time=document.querySelector('#time');if(time)time.innerHTML=`${timecode(state.time)} <span>/ ${timecode(duration())}</span>`;
   const ruler=document.querySelector('#ruler'),head=document.querySelector('#playhead');
-  if(ruler&&head){head.style.left=`${rulerX(state.time)}px`;ruler.setAttribute('aria-valuenow',state.time.toFixed(1));}
+  if(ruler&&head){head.style.left=`${rulerX(state.time)}px`;head.style.top=`${document.querySelector('#timeline-scroll').scrollTop+24}px`;ruler.setAttribute('aria-valuenow',state.time.toFixed(1));}
   const scissors=document.querySelector('#playhead-split');if(scissors)scissors.disabled=playing||!splittable();
   document.querySelector('#play').innerHTML=icon(playing?'pause':'play');
   document.querySelector('#play').setAttribute('aria-label',playing?'Pause (Space)':'Play (Space)');
@@ -85,7 +91,21 @@ function flipLane(change){
 function splitClip(){
   let at=0;const index=state.clips.findIndex(clip=>{const inside=state.time>at+.3&&state.time<at+clip.duration-.3;if(!inside)at+=clip.duration;return inside;});
   if(index<0){toast('Move the playhead inside a clip, away from its edges.');return;}
-  flipLane(()=>commit(()=>{const clip=state.clips[index],left=state.time-at,right={...structuredClone(clip),id:uid('clip'),duration:clip.duration-left,sourceStart:(clip.sourceStart||0)+left*(clip.speed||1)};clip.duration=left;state.clips.splice(index+1,0,right);state.selection=right.id;state.tool='clip';}));
+  flipLane(()=>commit(()=>{
+    const clip=state.clips[index],left=state.time-at;
+    const right={...structuredClone(clip),id:uid('clip'),duration:clip.duration-left,sourceStart:(clip.sourceStart||0)+left*(clip.speed||1)};
+    clip.duration=left;state.clips.splice(index+1,0,right);chaptersSplit(clip,right);state.selection=right.id;state.tool='clip';
+  }));
+}
+function joinClips(){
+  const clip=selectedClip();
+  if(!clip||!joinable(clip))return;
+  const next=state.clips[state.clips.indexOf(clip)+1];
+  flipLane(()=>commit(()=>{
+    clip.duration+=next.duration;
+    chaptersJoin(next,clip);
+    state.clips.splice(state.clips.indexOf(next),1);
+  }));
 }
 function addAudio(name='Sea breeze.m4a',length=24,detached=false,at=state.time){
   let id;
@@ -113,6 +133,7 @@ function zoomTimeline(step,anchorX){
 }
 function selectFromTimeline(node,onWave){
   const wasAudio=!!selectedAudio();
+  if(node.dataset.chapter){state.selection=node.dataset.chapter;state.tool='clip';return;}
   state.selection=node.dataset.clip||node.dataset.audio||'caption';
   if(node.dataset.caption!==undefined)state.tool='markup';
   else if(node.dataset.clip){if(onWave)state.tool='sound';else if(wasAudio||['crop','markup'].includes(state.tool))state.tool='clip';}
@@ -181,16 +202,26 @@ function initDrop(){
 function initTimeline(){
   const tracks=document.querySelector('#tracks');
   tracks.addEventListener('pointerdown',event=>{
+    if(document.activeElement.id==='chapter-title')document.activeElement.blur();
     if(event.button!==0||event.target.closest('#playhead-split'))return;
     if(event.target.closest('#ruler')){event.preventDefault();hideSkim();timelineDragging=true;seek(event);const move=e=>seek(e);document.addEventListener('pointermove',move);document.addEventListener('pointerup',()=>{timelineDragging=false;document.removeEventListener('pointermove',move);},{once:true});return;}
+    const start=event.target.closest('[data-chapter-start]');if(start){dragChapterStart(event,start.closest('[data-chapter]').dataset.chapter);return;}
+    const chapter=event.target.closest('[data-chapter]');if(chapter){hideSkim();selectFromTimeline(chapter,false);render();return;}
     const node=event.target.closest('[data-clip],[data-audio],[data-caption]');if(node)dragItem(event,node);
   });
   tracks.addEventListener('pointermove',skim);
   tracks.addEventListener('pointerleave',hideSkim);
   tracks.addEventListener('click',event=>{
-    if(event.detail!==0)return;const node=event.target.closest('[data-clip],[data-audio],[data-caption]');if(node){selectFromTimeline(node,false);render();}
+    if(event.detail!==0)return;
+    const node=event.target.closest('[data-chapter],[data-clip],[data-audio],[data-caption]');
+    if(!node)return;
+    if(document.activeElement.id==='chapter-title')document.activeElement.blur();
+    selectFromTimeline(node,false);render();
+    if(node.dataset.chapter)focusChapterTitle();
   });
   tracks.addEventListener('keydown',event=>{if(event.target.id==='ruler'&&['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();state.time=event.key==='Home'?0:event.key==='End'?duration():clamp(state.time+(event.key==='ArrowRight'?.1:-.1),0,duration());updatePlayhead();}});
+  /* The lanes scroll under a sticky ruler; the playhead's head rides with the ruler. */
+  document.querySelector('#timeline-scroll').addEventListener('scroll',updatePlayhead,{passive:true});
   document.querySelector('#timeline-scroll').addEventListener('wheel',event=>{if(!event.ctrlKey&&!event.metaKey)return;event.preventDefault();zoomTimeline(event.deltaY<0?.25:-.25,event.clientX);},{passive:false});
   document.querySelector('#tl-zoom-in').onclick=()=>zoomTimeline(.5);
   document.querySelector('#tl-zoom-out').onclick=()=>zoomTimeline(-.5);

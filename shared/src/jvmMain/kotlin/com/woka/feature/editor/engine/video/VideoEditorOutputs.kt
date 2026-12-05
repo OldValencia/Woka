@@ -1,6 +1,7 @@
 package com.woka.feature.editor.engine.video
 
 import androidx.compose.ui.unit.IntSize
+import com.woka.core.data.HdrViewMode
 import com.woka.feature.editor.core.EditCapability
 import com.woka.feature.editor.core.EditDocument
 import com.woka.feature.editor.core.EditLayers
@@ -10,6 +11,7 @@ import com.woka.feature.editor.core.EditorEngine
 import com.woka.feature.editor.core.EditorExport
 import com.woka.feature.editor.core.EditorToolRegistry
 import com.woka.feature.editor.core.ToolOp
+import com.woka.feature.editor.engine.video.render.RenderChoices
 import com.woka.feature.editor.engine.video.render.RenderVideo
 import com.woka.feature.editor.engine.video.render.SaveFramePhoto
 import com.woka.feature.editor.engine.video.render.saveFramePhoto
@@ -38,7 +40,10 @@ internal abstract class VideoEditorOutputs(
     private val file: File,
     private val registry: EditorToolRegistry,
     capability: EditCapability
-) : EditorEngine {
+) : EditorEngine, VideoGifOutput {
+
+    /** The file's own chapters (R110-004), read once: what the lane and a render use until the document says otherwise. */
+    protected val embeddedChapters by lazy { codedChapters(file) }
 
     /** What a write does to the file, and the stamp it carries — see `VideoEditorWrites`. */
     private val writes = VideoEditorWrites(file, capability)
@@ -76,11 +81,17 @@ internal abstract class VideoEditorOutputs(
                 // The copy's own size replaces any Resize, the film's or a clip's (RD-401).
                 val looks = looksFor(layers)
                 val unsized = { key: Int -> looks(key).filterNot { it.toolId == ResizeTool.manifest.id } }
-                renderVideo(file, layers.base.sizedFor(export.size), unsized, registry, sourceSize, { job.isActive }, progress)
+                val choices = RenderChoices(embeddedChapters, export.container)
+                renderVideo(file, layers.base.sizedFor(export.size), unsized, registry, sourceSize, { job.isActive }, progress, choices)
             }
         }
 
     abstract override val sourceSize: IntSize
+
+    protected open val gifVideoStream: Int? get() = null
+
+    override suspend fun captureGifSource(layers: EditLayers, mode: HdrViewMode): GifExportSource =
+        captureGifExportSource(file, layers.base, registry, mode, gifVideoStream) { looksFor(layers) }
 
     /**
      * Each clip's own look for a render (ME-215): this sitting's where it touched the clip,

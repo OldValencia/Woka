@@ -2,18 +2,29 @@ const $=selector=>document.querySelector(selector);
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 let counter=10,playing=false,lastTick=0,history=[],future=[],clipboard=null,inputBefore=null,toastTimer,relinkId=null;
 const uid=prefix=>`${prefix}-${++counter}`;
-function initialState(){return {mode:'photo',tool:'styles',group:'light',portrait:false,ratio:'Free',crop:{x:0,y:0,w:100,h:100},rotation:0,straighten:0,flipped:false,zoom:1,dirty:false,selection:null,time:8,timelineZoom:1,snap:true,showWave:false,captionVisible:false,settings:{},clips:[{id:'c1',name:'By the sea',duration:12,sourceStart:0,speed:1,settings:{}},{id:'c2',name:'A sunny afternoon',duration:8,sourceStart:15,speed:1,settings:{}},{id:'c3',name:'Evening light',duration:12,sourceStart:28,speed:1,settings:{}}],audio:[]};}
+function initialState(){return {mode:'photo',tool:'styles',group:'light',portrait:false,ratio:'Free',crop:{x:0,y:0,w:100,h:100},rotation:0,straighten:0,flipped:false,zoom:1,dirty:false,selection:null,time:8,timelineZoom:1,snap:true,showWave:false,captionVisible:false,settings:{},chapters:[],clips:[{id:'c1',duration:12,sourceStart:0,speed:1,settings:{}},{id:'c2',duration:8,sourceStart:15,speed:1,settings:{}},{id:'c3',duration:12,sourceStart:28,speed:1,settings:{}}],audio:[]};}
 let state=initialState();
 function selectedClip(){return state.clips.find(clip=>clip.id===state.selection);}
 function selectedAudio(){return state.audio.find(audio=>audio.id===state.selection);}
 function settings(){if(state.mode==='photo'&&state.frames&&state.frameScope==='single')return state.frames[state.frameIndex].settings;return (selectedAudio()||selectedClip()||state).settings;}
 function remember(before){history.push(before);if(history.length>70)history.shift();future=[];}
 function normalizeTimeline(){const end=duration();state.time=clamp(state.time,0,end);state.audio.forEach(audio=>{audio.start=Math.min(audio.start,Math.max(0,end-.5));audio.duration=clamp(audio.duration,.5,end-audio.start);});}
-function commit(change){const before=JSON.stringify(state);change();state.dirty=true;normalizeTimeline();remember(before);render();}
+function commit(change,refresh=render){const before=JSON.stringify(state);change();state.dirty=true;normalizeTimeline();remember(before);refresh();}
 function undo(){if(!history.length)return;future.push(JSON.stringify(state));state=JSON.parse(history.pop());render();}
 function redo(){if(!future.length)return;history.push(JSON.stringify(state));state=JSON.parse(future.pop());render();}
 function toast(message,canUndo=false){$('#toast').innerHTML=`<span>${escapeHtml(message)}</span>${canUndo?button('toast-undo','Undo','quiet'):''}`;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,canUndo?7000:4500);}
-function modal(title,html,cls=''){$('#dialog').className=cls;$('#dialog-title').textContent=title;$('#dialog-content').innerHTML=html;$('#dialog').showModal();}
+let dialogReturnFocus=null;
+function modal(title,html,cls=''){
+  const dialog=$('#dialog');
+  dialog.className=cls;
+  $('#dialog-title').textContent=title;
+  $('#dialog-content').innerHTML=html;
+  // The scene bar belongs to the prototype. Only the app behind the dialog is inert.
+  if(dialog.open){$('#close-dialog').focus();return;}
+  dialogReturnFocus=document.activeElement;
+  dialog.show();
+  $('#app-shell').inert=true;
+}
 /* A scene's document as it opens. withKeptEdits=false is the file with nothing kept on it, which is
    what "is this file edited" compares against; Palms.jpg opens with the Warm style already kept, so
    the prototype has an edited file without a round trip through the editor. */
@@ -22,7 +33,12 @@ function sceneState(scene,withKeptEdits=true){
   s.mode=['video','audio'].includes(scene)||media?.video||media?.audioOnly?'video':'photo';
   if(scene==='crop'){s.portrait=true;s.tool='crop';}
   if(media?.frames>1){s.frames=Array.from({length:media.frames},()=>({settings:{}}));s.frameIndex=0;s.frameScope='all';}
-  if(scene==='video'){s.tool='clip';s.selection='c2';}
+  if(media?.video&&scene!=='audio'){
+    /* R110-004: a film's own chapters open as marks on its one clip; nothing is split. */
+    s.clips=[fullClip(scene)];
+    s.chapters=(playerFixtures[scene]?.chapters??[]).map(([name,start],index)=>({id:`ch${index+1}`,clip:'original',source:start,name}));
+  }
+  if(scene==='video')s.tool='clip';
   if(scene==='audio'){s.tool='sound';s.audio=[{id:'a1',name:'Sea breeze.m4a',start:4,duration:26,settings:{volume:55,fadeIn:1.5,fadeOut:3}}];s.selection='a1';}
   if(withKeptEdits&&scene==='palm')s.settings={style:'warm'};
   return s;
@@ -36,6 +52,7 @@ function setScene(scene){
   playing=false;state=sceneState(scene);history=[];future=[];inputBefore=null;
   const remembered=sceneSessions.get(scene);
   if(remembered){state=JSON.parse(remembered.state);history=remembered.history;future=remembered.future;savedSnapshot=remembered.saved;}else savedSnapshot=JSON.stringify(state);
+  endPickup(false);
   viewerMode=false;$('#editor').classList.remove('viewing','focus');$('.header-actions').hidden=false;$('.viewer-actions').hidden=true;
   document.documentElement.style.setProperty('--timeline-height',scene==='audio'?'320px':'220px');
   pan={x:0,y:0};render();
@@ -68,11 +85,15 @@ function updatePicture(){
   syncWokaChrome();
   syncCaption();
 }
-function render(){
+function renderEditStatus(){
   syncDirty();
-  const video=state.mode==='video';$('#editor').classList.toggle('video',video);$('#timeline').hidden=!video;
   showDirty();
   $('#undo').disabled=!history.length;$('#redo').disabled=!future.length;
+}
+function render(){
+  renderEditStatus();
+  const video=state.mode==='video';$('#editor').classList.toggle('video',video);$('#timeline').hidden=!video;
+  syncExportButton();
   renderFrameStrip();renderInspector();renderTimeline();updatePicture();
 }
 function setTool(tool){
@@ -102,25 +123,45 @@ function setValue(key,value){
   else{settings()[key]=value;if(key==='caption')state.captionVisible=true;}
   normalizeTimeline();state.dirty=true;updatePicture();if(state.mode==='video')renderTimeline();showDirty();refreshControlStates();
 }
-function outputDialog(kind='copy'){
-  if(kind!=='copy'){
-    const frame=kind==='frame';
-    modal(frame?'Save frame as photo':'Save audio',`<div class="output-option"><div><strong>${frame?'Current frame · PNG':'Audio · M4A'}</strong><p>${frame?formatTime(state.time):'With your cuts, volume and fades.'}</p></div>${button('demo-export','Save','primary',`data-label="${frame?'Saving frame':'Saving audio'}"`)}</div>`);
-    return;
+function syncExportButton(){
+  const output=$('#output'),video=state.mode==='video';
+  $('#output-label').textContent=video?'Export':'Export…';
+  output.querySelector('.export-caret').hidden=!video;
+  if(video){
+    output.setAttribute('aria-haspopup','menu');
+    if(!output.hasAttribute('aria-expanded'))output.setAttribute('aria-expanded','false');
+  }else{
+    output.removeAttribute('aria-haspopup');
+    output.removeAttribute('aria-expanded');
   }
+}
+function openExport(){
+  const output=$('#output');
+  if(state.mode!=='video'){outputDialog();return;}
+  if(output.getAttribute('aria-expanded')==='true'){closeMenu(true);return;}
+  const media=currentMedia(),hasVideo=Boolean(media.video&&duration()>0);
+  openMenu(0,0,[
+    {label:'Export video…',action:'export-video',disabled:!hasVideo},
+    {label:'Export GIF…',action:'export-gif',disabled:!hasVideo},
+    {label:'Export audio…',action:'export-audio',disabled:!hasVideo||media.hasAudio===false}
+  ],output);
+}
+function outputDialog({container}={}){
   const intro='<p>A new file with your edits. The original stays as it is.</p>';
   // The copy is what the screen shows (2026-11-27): no SDR switch, a note when the colour mode retones it.
   const mode=$('#hdr-mode').firstChild.textContent,item=currentMedia();
   const retoned=(item.hdr&&mode==='SDR')||(!item.hdr&&mode==='HDR');
   const note=retoned?`<p class="output-note">Colour is set to ${mode} on screen. The copy follows it, so its tone mapping changes too.</p>`:'';
-  sizedOutputDialog({copy:true,intro,options:note});
+  const avi=state.mode==='video'&&(container??item.name.split('.').pop().toLowerCase())==='avi'&&chapterRanges().some(range=>range.chapter);
+  sizedOutputDialog({copy:true,intro,options:note+(avi?aviFormatGroup():''),onSize:avi?aviFormatFollows:undefined});
+  if(avi)initAviFormat();
 }
 
 function action(name,node){
   if(name.startsWith('tool-')){setTool(name.slice(5));return;}
   if(name.startsWith('mute-track:')){const audio=state.audio.find(a=>a.id===name.slice(11));commit(()=>audio.settings.mute=!audio.settings.mute);return;}
   const commands={
-    'scope-all':()=>{const wasAudio=!!selectedAudio();state.selection=null;if(wasAudio)state.tool='sound';if(['clip','markup'].includes(state.tool))state.tool='styles';render();},
+    'scope-all':()=>{const wasAudio=!!selectedAudio();state.selection=null;if(wasAudio)state.tool='sound';if(state.tool==='markup')state.tool='styles';render();},
     'frame':()=>{frameClock.playing=false;state.frameIndex=+node.dataset.frame;render();},
     'frame-scope':()=>{state.frameScope=node.dataset.scope;render();},
     'adjust-group':()=>{state.group=node.dataset.group;renderInspector();},
@@ -146,11 +187,11 @@ function action(name,node){
     'appear-here':()=>commit(()=>settings().appearsAt=Math.round(state.time*10)/10),
     split:splitClip,
     'move-left':()=>moveClip(-1),'move-right':()=>moveClip(1),
-    'duplicate-clip':()=>{const clip=selectedClip();if(clip)flipLane(()=>commit(()=>{const copy={...structuredClone(clip),id:uid('clip')};state.clips.splice(state.clips.indexOf(clip)+1,0,copy);state.selection=copy.id;}));},
-    'join-clip':()=>{const clip=selectedClip();if(clip&&joinable(clip))flipLane(()=>commit(()=>{const next=state.clips[state.clips.indexOf(clip)+1];clip.duration+=next.duration;state.clips.splice(state.clips.indexOf(next),1);}));},
-    'reset-cuts':()=>{if(cut())flipLane(()=>commit(()=>{state.clips=[{id:'original',name:'Original video',duration:SOURCE_SECONDS,sourceStart:0,speed:1,settings:{}}];state.selection=null;}));},
-    freeze:()=>{const clip=selectedClip()||clipAt(state.time).clip;if(clip)flipLane(()=>commit(()=>{const freeze={id:uid('clip'),name:'Freeze frame',duration:2,sourceStart:clip.sourceStart,speed:1,freeze:true,settings:{...clip.settings}};state.clips.splice(state.clips.indexOf(clip)+1,0,freeze);state.selection=freeze.id;}));},
-    'delete-clip':()=>{if(state.clips.length===1){toast('Keep at least one clip on the timeline.');return;}flipLane(()=>commit(()=>{state.clips=state.clips.filter(c=>c.id!==state.selection);state.selection=null;}));toast('Clip removed. The remaining clips close the gap.',true);},
+    'duplicate-clip':()=>{const clip=selectedClip();if(clip)flipLane(()=>commit(()=>{const copy={...structuredClone(clip),id:uid('clip')};state.clips.splice(state.clips.indexOf(clip)+1,0,copy);chaptersDuplicate(clip,copy);state.selection=copy.id;}));},
+    'join-clip':joinClips,
+    'reset-cuts':()=>{if(cut())flipLane(()=>commit(()=>{state.clips=[fullClip()];chaptersOnto(state.clips[0]);state.selection=null;}));},
+    freeze:()=>{const clip=selectedClip()||clipAt(state.time).clip;if(clip)flipLane(()=>commit(()=>{const freeze={id:uid('clip'),duration:2,sourceStart:clip.sourceStart,speed:1,freeze:true,settings:{...clip.settings}};state.clips.splice(state.clips.indexOf(clip)+1,0,freeze);state.selection=freeze.id;}));},
+    'delete-clip':()=>{if(state.clips.length===1){toast('Keep at least one clip on the timeline.');return;}flipLane(()=>commit(()=>{chaptersDelete(state.selection);state.clips=state.clips.filter(c=>c.id!==state.selection);state.selection=null;}));toast('Clip removed. The remaining clips close the gap.',true);},
     'copy-look':()=>{clipboard=structuredClone(settings());toast('Clip settings copied.');},
     'paste-look':()=>{if(!clipboard){toast('Copy the settings from another clip first.');return;}const kind=node.dataset.kind||'both',soundKeys=['volume','mute','fadeIn','fadeOut','even'];commit(()=>{const target=settings();const accepts=key=>kind==='both'||(kind==='sound')===soundKeys.includes(key);Object.keys(target).filter(accepts).forEach(key=>delete target[key]);Object.keys(clipboard).filter(accepts).forEach(key=>target[key]=clipboard[key]);});},
     detach:detachAudio,
@@ -162,14 +203,26 @@ function action(name,node){
     'mute-selected':()=>{const audio=selectedAudio();if(audio)commit(()=>audio.settings.mute=!audio.settings.mute);},
     relink:()=>{relinkId=state.selection;$('#audio-file').click();},
     cover:()=>{commit(()=>state.settings.coverTime=state.time);toast(`Frame ${formatTime(state.time)} is now the cover in this preview.`);},
-    'frame-photo':()=>outputDialog('frame'),
-    extract:()=>{},
+    'frame-photo':()=>modal('Save frame as photo',`<div class="output-option"><div><strong>Current frame · PNG</strong><p>${formatTime(state.time)}</p></div>${button('demo-export','Save','primary','data-label="Saving frame"')}</div>`),
+    'export-video':outputDialog,
+    'export-gif':gifExportDialog,
+    'export-audio':audioExportDialog,
     'demo-export':()=>{$('#dialog').close();startJob(node.dataset.label||'Creating copy');},
     'job-cancel':()=>{jobAnimation?.cancel();jobAnimation=null;toast('Cancelled. Nothing was saved.');},
     'toast-dismiss':hideToast,
     'clip-menu':()=>{const rect=node.getBoundingClientRect();openMenu(rect.left,rect.bottom+4,clipMenu());},
+    'select-clip':()=>{state.selection=node.dataset.id;state.tool='clip';render();},
+    'select-chapter':()=>{state.selection=node.dataset.id;state.tool='clip';render();focusChapterTitle();},
+    'add-chapter':()=>addChapter(),
+    'chapter-lead':()=>addChapter(0),
+    'rename-chapter':focusChapterTitle,
+    'pickup-chapter':()=>pickUpChapter(state.selection),
+    'merge-chapter-previous':()=>mergeChapter(state.selection,false),
+    'merge-chapter-next':()=>mergeChapter(state.selection,true),
+    'delete-chapter':()=>deleteChapter(),
+    'save-chapter':()=>leaveChapter(),
     'close-modal':()=>$('#dialog').close(),
-    'confirm-reset':()=>{$('#dialog').close();commit(()=>{const mode=state.mode;state=initialState();state.mode=mode;state.tool='styles';state.audio=[];if(mode==='video')state.clips=[{id:'original',name:'Original video',duration:40,sourceStart:0,speed:1,settings:{}}];});}
+    'confirm-reset':()=>{$('#dialog').close();commit(()=>{const mode=state.mode;state=initialState();state.mode=mode;state.tool='styles';state.audio=[];if(mode==='video'){state.clips=[fullClip()];state.chapters=sceneState(currentScene,false).chapters;}});}
   };
   commands[name]?.();
 }
@@ -211,22 +264,59 @@ document.addEventListener('input',event=>{
   }
   setValue(key,value);document.querySelectorAll(`[data-value="${key}"]`).forEach(other=>{if(other!==node)other.value=other.dataset.scale==='log'?Math.log2(value):value;});
 });
-document.addEventListener('change',event=>{if(!event.target.dataset.value)return;flushInput();render();});
+document.addEventListener('change',event=>{
+  if(event.target.id==='chapter-title'){saveChapterTitle(event.target);return;}
+  if(event.target.id==='chapter-start'){saveChapterStart(event.target);return;}
+  if(!event.target.dataset.value)return;
+  flushInput();render();
+});
 document.addEventListener('dblclick',event=>{const node=event.target;if(node.type==='range'&&node.dataset.value){commit(()=>setValue(node.dataset.value,clamp(defaultValue(node.dataset.value),+node.min,+node.max)));}});
 $('#undo').innerHTML=icon('undo');$('#redo').innerHTML=icon('redo');$('#focus').innerHTML=icon('focus');$('#theme').innerHTML=icon('sun');$('#play').innerHTML=icon('play');$('#split').innerHTML=icon('clips')+' Split';$('#add-audio').innerHTML=icon('music')+' Audio';$('#compare').innerHTML=icon('compare')+'<span>Original</span>';
 $('#undo').onclick=undo;$('#redo').onclick=redo;$('#play').onclick=play;$('#split').onclick=splitClip;$('#add-audio').onclick=()=>action('add-audio');;
 $('#theme').onclick=()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';};
 $('#focus').onclick=()=>{$('#editor').classList.toggle('focus');updatePlayhead();};
-$('#output').onclick=()=>outputDialog();
+$('#output').onclick=openExport;
+$('#output').onkeydown=event=>{
+  if(state.mode==='video'&&(event.key==='ArrowDown'||event.key==='ArrowUp')){
+    event.preventDefault();
+    openExport();
+    if(event.key==='ArrowUp')$('#context-menu button:last-of-type:not(:disabled)')?.focus();
+  }
+};
 $('#reset').onclick=()=>modal('Revert to original?',`<p>All edits to ${state.mode==='video'?'the video, including cuts,':'the photo'} will be reset. This cannot be undone.</p>${button('confirm-reset','Revert to original','primary wide')}${button('close-modal','Cancel','quiet wide')}`);
 $('#close-dialog').onclick=()=>$('#dialog').close();
+$('#dialog').addEventListener('close',()=>{
+  if($('#dialog').open)return;
+  $('#app-shell').inert=false;
+  const active=document.activeElement;
+  if((active===document.body||$('#dialog').contains(active))&&dialogReturnFocus?.isConnected){
+    dialogReturnFocus.focus({preventScroll:true});
+  }
+  dialogReturnFocus=null;
+});
 $('#audio-file').onchange=event=>{
   const file=event.target.files[0];if(!file)return;
   if(relinkId){commit(()=>{const audio=state.audio.find(a=>a.id===relinkId);if(audio){audio.name=file.name;audio.missing=false;}});relinkId=null;event.target.value='';return;}
   readAudioFile(file);event.target.value='';
 };
 document.addEventListener('keydown',event=>{
-  if($('#dialog').open||document.activeElement.isContentEditable||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;
+  if(['chapter-title','chapter-start'].includes(event.target.id)&&['Enter','Escape'].includes(event.key)&&!event.isComposing){
+    event.preventDefault();
+    if(event.key==='Escape'){event.target.value=event.target.defaultValue;event.target.blur();return;}
+    // Enter applies the field and leaves the chapter, as "Save chapter" does — unless the start was refused.
+    const kept=event.target.id==='chapter-start'?saveChapterStart(event.target):(saveChapterTitle(event.target),true);
+    if(kept)leaveChapter();
+    return;
+  }
+  const dialog=$('#dialog');
+  if(dialog.open){
+    if(event.key==='Escape'&&!event.defaultPrevented){
+      event.preventDefault();
+      dialog.close();
+    }
+    return;
+  }
+  if(document.activeElement.isContentEditable||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;
   // Hold \ to see the original (RD-502): the editor always, the viewer for an edited file, never in fullscreen.
   if(event.key==='\\'&&!event.repeat&&(!viewerMode||editedIds.has(currentScene))&&!$('#app-shell').classList.contains('focus-view')){event.preventDefault();heldBackslash=compareOriginal;toggleComparison(true);}
   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?redo():undo();}
@@ -235,9 +325,9 @@ document.addEventListener('keydown',event=>{
   if((event.key==='Home'||event.key==='End')&&state.mode==='video'&&!viewerMode){event.preventDefault();state.time=event.key==='Home'?0:duration();updatePlayhead();}
   if(event.key==='F6'){event.preventDefault();$('#focus').click();}
   if(event.key==='Escape'){if(!$('#tooltip').hidden){hideTooltip();return;}if(compareOriginal)toggleComparison(false);else if($('#editor').classList.contains('focus'))$('#focus').click();else if(state.selection){state.selection=null;render();}else requestExit();}
-  if(event.key==='Delete'&&!viewerMode){if(selectedAudio())action('delete-audio');else if(selectedClip())action('delete-clip');else if(state.selection==='caption')action('remove-text');}
+  if(event.key==='Delete'&&!viewerMode){if(selectedChapter())deleteChapter();else if(selectedAudio())action('delete-audio');else if(selectedClip())action('delete-clip');else if(state.selection==='caption')action('remove-text');}
 });
 let heldBackslash=null;
 document.addEventListener('keyup',event=>{if(event.key==='\\'&&heldBackslash!==null){toggleComparison(heldBackslash);heldBackslash=null;}});
 window.addEventListener('resize',updatePlayhead);
-initTimeline();initCrop();initWoka();initTransport();initNowPlaying();initFullscreen();initDialogs();initSettings();initLibrary();setScene('photo');initExperience();initRefine();initInstruments();
+initTimeline();initChapters();initCrop();initWoka();initTransport();initNowPlaying();initFullscreen();initDialogs();initSettings();initLibrary();setScene('photo');initExperience();initRefine();initInstruments();

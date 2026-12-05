@@ -75,6 +75,14 @@ class FixtureTimeline : EditorTimelineScope {
         pasted = key to ops.filter(taken)
     }
 
+    /** The Undo toast's presses (RD-401): the fixture keeps no history, so it only counts them. */
+    var undos = 0
+        private set
+
+    override fun undo() {
+        undos++
+    }
+
     /** Starts the fixture from [document] — a film with Markup shapes already on it. */
     fun load(document: EditDocument) {
         this.document = document

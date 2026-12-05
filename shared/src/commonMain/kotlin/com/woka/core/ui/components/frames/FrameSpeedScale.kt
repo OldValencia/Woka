@@ -11,7 +11,7 @@ import kotlin.math.roundToInt
  *
  * **Two logarithmic halves**, 0.25–1× on the left and 1–5× on the right: a single log scale over
  * 0.25–5× puts its centre at 1.12×, and the normal speed belongs where the knob rests.
- * The film's own slider stays 0.5–2× (`PlaybackSpeed`); this one is only for looking.
+ * The film's own slider stays 0.5–2× (`PlaybackSpeed`).
  */
 object FrameSpeedScale {
     const val MIN = 0.25f

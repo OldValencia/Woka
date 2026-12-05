@@ -94,4 +94,19 @@ internal class FrameRetention {
             live.removeFirst()
         }
     }
+
+    /**
+     * Once the decoder has stopped for good — a player released under the editor (R110-002):
+     * closes every frame nothing drew and every drawn one the margin behind the newest, by the
+     * same rule as [register], except [keep], the picture handed on as the poster. The few in
+     * between go to the collector, as [MAX_TRACKED]'s drop does. Call only after the decode
+     * jobs have finished: [live] is the decoder thread's.
+     */
+    fun releaseAll(keep: Bitmap?) {
+        val closeBelow = lastDrawnId - CLOSE_MARGIN_FRAMES
+        live.forEach { frame ->
+            if (frame.bitmap !== keep && (frame.id > lastDrawnId || frame.id <= closeBelow)) frame.bitmap.close()
+        }
+        live.clear()
+    }
 }

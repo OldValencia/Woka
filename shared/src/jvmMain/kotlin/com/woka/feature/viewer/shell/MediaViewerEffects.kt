@@ -9,6 +9,7 @@ import com.woka.core.data.CarouselVisibility
 import com.woka.core.data.SettingsRepository
 import com.woka.app.shell.LocalTopBarAccessories
 import com.woka.core.ui.components.OriginalCompare
+import java.io.File
 
 @Composable
 fun MediaViewerTopBarSetup(
@@ -29,7 +30,11 @@ fun MediaViewerTopBarSetup(
     /** See `MediaViewerNormalControls.showSizeControl` — false while a track is open. */
     showSizeControl: Boolean = true,
     /** See `MediaViewerNormalControls.original` — null while the file carries no edit. */
-    original: OriginalCompare? = null
+    original: OriginalCompare? = null,
+    /** See `MediaViewerNormalControls.position`. */
+    position: CarouselPosition? = null,
+    /** See `MediaViewerNormalControls.opening`. */
+    opening: SizeMode? = null
 ) {
     val topBarAccessories = LocalTopBarAccessories.current
 
@@ -46,6 +51,8 @@ fun MediaViewerTopBarSetup(
     val curShowHdr by rememberUpdatedState(showHdrMode)
     val curShowSize by rememberUpdatedState(showSizeControl)
     val curOriginal by rememberUpdatedState(original)
+    val curPosition by rememberUpdatedState(position)
+    val curOpening by rememberUpdatedState(opening)
     val curOnSizeModeChange by rememberUpdatedState(onSizeModeChange)
     val curOnOffsetReset by rememberUpdatedState(onOffsetReset)
     val curOnClose by rememberUpdatedState(onClose)
@@ -56,11 +63,15 @@ fun MediaViewerTopBarSetup(
         // Saved and given back rather than cleared by key: the viewer is an overlay
         // over a screen that is still composed underneath, not a screen replacing it.
         val previousRight = topBarAccessories.rightAccessory
+        val previousLeading = topBarAccessories.leadingAccessory
 
         topBarAccessories.backActionOverride = { curOnClose(curCurrentId) }
         // The grid's density control goes with the grid. Over a photograph, S/M/L
         // sets the size of tiles that are not on screen.
         topBarAccessories.rightAccessory = null
+        // The file's name after Back (R110-003). The editor takes the slot for Cancel
+        // and gives it back, as this gives back whatever the screen underneath had.
+        topBarAccessories.leadingAccessory = { ViewerFileName(File(curCurrentId).name) }
         topBarAccessories.centerAccessory = {
             MediaViewerNormalControls(
                 sizeMode = curSizeMode,
@@ -82,13 +93,16 @@ fun MediaViewerTopBarSetup(
                 isInfoOpen = curIsInfoOpen,
                 showHdrMode = curShowHdr,
                 showSizeControl = curShowSize,
-                original = curOriginal
+                original = curOriginal,
+                position = curPosition,
+                opening = curOpening
             )
         }
         onDispose {
             topBarAccessories.backActionOverride = null
             topBarAccessories.centerAccessory = null
             topBarAccessories.rightAccessory = previousRight
+            topBarAccessories.leadingAccessory = previousLeading
         }
     }
 }

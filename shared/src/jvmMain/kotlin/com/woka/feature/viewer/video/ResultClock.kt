@@ -14,8 +14,8 @@ import com.woka.feature.viewer.video.engine.seekInRanges
  *
  * **The same instance the walk moves** — it is cached with the folded edit — so the play
  * head is placed by the range the walk says it is in. Re-read when a save moves
- * `AppliedVideoEdits.generation`. Chapters are source time; the caller lays them on the
- * result (`chapterSegmentsOnResult`).
+ * `AppliedVideoEdits.generation`. Its chapters come with the edit, already on the result
+ * (`rememberShownChapters`, R110-004).
  */
 @Composable
 internal fun rememberResultClock(player: VideoPlayerState?): EditedClock? {

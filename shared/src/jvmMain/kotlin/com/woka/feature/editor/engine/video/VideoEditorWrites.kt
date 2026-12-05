@@ -6,6 +6,7 @@ import com.woka.feature.editor.core.EditDocument
 import com.woka.feature.editor.core.EditLayers
 import com.woka.feature.editor.core.EditSaveResult
 import com.woka.feature.editor.core.EditScope
+import com.woka.feature.editor.core.ToolOp
 import com.woka.feature.editor.engine.image.recordRecipe
 import com.woka.feature.editor.engine.image.revertRecipe
 import com.woka.feature.editor.save.SourceStamp
@@ -89,7 +90,14 @@ internal class VideoEditorWrites(
 private fun EditLayers.onlyLiveClips(stored: Set<Int>): EditLayers {
     val keys = (TrimTool.clipsIn(base) ?: listOf(TrimClip(WHOLE_SOURCE_ID, 0L, 0L))).map { it.key }.toSet()
     // A cut reset or joined back to the whole film is no edit, and is not written as one —
-    // or the file stays marked edited with nothing to show for it (reported 2026-11-04).
-    val cut = base.copy(ops = base.ops.filterNot { it.toolId == TrimTool.manifest.id && TrimTool.clipsIn(EditDocument(listOf(it))) == null })
+    // or the file stays marked edited with nothing to show for it (reported 2026-11-04). Unless
+    // it states chapters (R110-004): an uncut film's list, an emptied one included, is an edit.
+    val cut = base.copy(ops = base.ops.filterNot { it.toolId == TrimTool.manifest.id && it.cutsAndNamesNothing() })
     return copy(base = cut, frames = frames.filterKeys { it in keys }, touched = touched + frames.keys + stored - keys)
+}
+
+/** A Trim op with neither a cut nor a chapter list: what a reset or a join back leaves. */
+private fun ToolOp.cutsAndNamesNothing(): Boolean {
+    val alone = EditDocument(listOf(this))
+    return TrimTool.clipsIn(alone) == null && TrimTool.chaptersIn(alone) == null
 }

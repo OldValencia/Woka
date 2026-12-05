@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import com.woka.feature.editor.core.EditDocument
 import com.woka.feature.editor.core.ParamSet
@@ -77,6 +78,8 @@ class MarkupLaneUiTest {
     @Test
     fun `a drag on the body moves the window as one step`() = onTimeline(document = film) { holder, edits ->
         val total = holder.state!!.durationMs
+        // Under the chapter lane since R110-004, the lanes scroll: the box's row is brought into view.
+        onNodeWithTag(MARKUP_LANE_TAG).performScrollTo()
         onNodeWithTag(MARKUP_LANE_TAG).performMouseInput {
             val y = rowY(1)
             moveTo(Offset(xOf(1_000L, total), y))
@@ -97,6 +100,8 @@ class MarkupLaneUiTest {
         val total = holder.state!!.durationMs
         holder.state!!.seek(2_000L)
         waitForIdle()
+        // Under the chapter lane since R110-004, the lanes scroll: the box's row is brought into view.
+        onNodeWithTag(MARKUP_LANE_TAG).performScrollTo()
         onNodeWithTag(MARKUP_LANE_TAG).performMouseInput {
             val y = rowY(1)
             moveTo(Offset(xOf(1_500L, total) - 3f, y))
@@ -111,6 +116,8 @@ class MarkupLaneUiTest {
     @Test
     fun `a click selects the shape and opens Markup, and writes nothing`() = onTimeline(document = film) { holder, edits ->
         val total = holder.state!!.durationMs
+        // Under the chapter lane since R110-004, the lanes scroll: the box's row is brought into view.
+        onNodeWithTag(MARKUP_LANE_TAG).performScrollTo()
         onNodeWithTag(MARKUP_LANE_TAG).performMouseInput { click(Offset(xOf(1_000L, total), rowY(1))) }
         waitForIdle()
         assertEquals("r", edits.selectedShape)

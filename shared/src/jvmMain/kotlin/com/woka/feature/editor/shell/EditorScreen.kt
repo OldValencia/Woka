@@ -65,7 +65,7 @@ internal fun EditorScreen(
     var helpOpen by remember { mutableStateOf(false) }
 
     // The editor takes over the shell's bar rather than drawing a second one — see EditorTopBarSetup.
-    EditorTopBarSetup(
+    val openExport = EditorTopBarSetup(
         // "This photograph carries an edit", not `isDirty`, which is the exit dialog's question.
         isEdited = !document.isEmpty,
         canUndo = canUndo,
@@ -76,6 +76,7 @@ internal fun EditorScreen(
         onUndo = session::undo,
         onRedo = session::redo,
         onDone = onDone,
+        video = engine.kind == MediaKind.Video,
         onHelp = { helpOpen = true }
     )
 
@@ -87,9 +88,7 @@ internal fun EditorScreen(
     val scope = perFrame?.scope ?: EditScope.AllFrames
     val blocked = unavailable + engine.unavailableIn(scope)
 
-    // Clip's tab only while a clip is selected (RD-302).
-    val clipOnly = if (clipSelection == null) tools.filter { it.manifest.clipOnly }.map { it.manifest.id }.toSet() else emptySet()
-    val tabs = rememberEditorTabs(tools, blocked, clipOnly)
+    val tabs = rememberEditorTabs(tools, blocked)
     val tab = tabs.tab
     val film = rememberFilmSelection(session, tabs, selection, engine.frames.clips, canvasKeys)
     // The scope line (RD-204): a frame set's switch, or any film's crumbs — cut or not.
@@ -104,13 +103,12 @@ internal fun EditorScreen(
     }
     val canvasDocument = canvasDocumentFor(activeTool, document, original.active)
     val skipped = skippedOps(document, registry, engine.kind)
-    val onCopy = LocalDoneChoices.current.onCopy
     if (helpOpen) {
         EditorHelpSheet(
             video = engine.kind == MediaKind.Video,
             onStep = { step ->
                 helpOpen = false
-                tabs.follow(step, session, onCopy)
+                tabs.follow(step, session, openExport)
             },
             onDismiss = { helpOpen = false }
         )
@@ -126,7 +124,7 @@ internal fun EditorScreen(
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 EditorCanvasLayer(engine, session, tools, activeTool, canvasDocument, perFrame, canvasKeys, selection, original)
-                EditorFrameBand(perFrame, engine.frameTransport, session.media.file)
+                EditorFrameBand(perFrame, engine.frameTransport, session.media.file, gifSpeedControl(session, document))
                 EditorBottomPanel(session, engine, registry, skipped)
             }
             engine.Timeline(document, timelineScopeOf(session, tools, clipSelection, tabs, selection), Modifier.fillMaxWidth())

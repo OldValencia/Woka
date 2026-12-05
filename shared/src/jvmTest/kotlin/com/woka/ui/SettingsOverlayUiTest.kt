@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performMouseInput
 import com.woka.core.data.SettingsRepositoryImpl
 import com.woka.feature.settings.SettingsOverlay
 import com.woka.support.onUiWithSettings
+import com.woka.support.settingsCategory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -74,12 +75,8 @@ class SettingsOverlayUiTest {
     fun `an open overlay renders its title and every category`() = onUiWithSettings { repository ->
         setContent(openOverlay(repository))
         onNodeWithText("Settings").assertIsDisplayed()
-        onNodeWithText("Appearance").assertIsDisplayed()
-        onNodeWithText("Library").assertIsDisplayed()
-        onNodeWithText("Viewer").assertIsDisplayed()
-        onNodeWithText("Editor").assertIsDisplayed()
-        onNodeWithText("OS Integration").assertIsDisplayed()
-        onNodeWithText("About").assertIsDisplayed()
+        listOf("Appearance", "Library", "Viewer", "Playback", "Editor", "OS Integration", "About")
+            .forEach { settingsCategory(it).assertIsDisplayed() }
         onNodeWithText("Media Viewer").assertDoesNotExist()
         onNodeWithText("Video Player").assertDoesNotExist()
         onNodeWithText("PiP").assertDoesNotExist()
@@ -89,6 +86,7 @@ class SettingsOverlayUiTest {
     fun `picking a theme reaches the repository`() = onUiWithSettings { repository ->
         assertEquals("System", repository.settings.value.theme, "the fixture assumed the default")
         setContent(openOverlay(repository))
+        settingsCategory("Appearance").performClick()
         onNodeWithText("Dark").assertHasClickAction().performClick()
         waitForIdle()
         assertEquals("Dark", repository.settings.value.theme, "the click never reached the repository")
@@ -97,6 +95,7 @@ class SettingsOverlayUiTest {
     @Test
     fun `the segmented control holds no state of its own`() = onUiWithSettings { repository ->
         setContent(openOverlay(repository))
+        settingsCategory("Appearance").performClick()
         onNodeWithText("Dark").performClick()
         waitForIdle()
         onNodeWithText("Light").performClick()
@@ -105,19 +104,18 @@ class SettingsOverlayUiTest {
     }
 
     @Test
-    fun `selecting a category swaps the panel`() = onUiWithSettings { repository ->
+    fun `the card opens on Viewer and a category swaps the panel`() = onUiWithSettings { repository ->
         setContent(openOverlay(repository))
-        onNodeWithText("System").assertExists()
-        onNodeWithText("Library").performClick()
+        onNodeWithText("Opening size").assertIsDisplayed()
+        settingsCategory("Library").performClick()
         waitForIdle()
-        onNodeWithText("Show Item Titles").assertIsDisplayed()
-        onNodeWithText("System").assertDoesNotExist()
+        onNodeWithText("Show file names").assertIsDisplayed()
+        onNodeWithText("Opening size").assertDoesNotExist()
 
-        // `SectionLabel` upper-cases what it is given, so that is what is on screen.
-        onNodeWithText("Viewer").performClick()
+        settingsCategory("Playback").performClick()
         waitForIdle()
-        onNodeWithText("OPENING").assertIsDisplayed()
-        onNodeWithText("Show Item Titles").assertDoesNotExist()
+        onNodeWithText("Player controls").assertIsDisplayed()
+        onNodeWithText("Show file names").assertDoesNotExist()
     }
 
     @Test
@@ -134,7 +132,7 @@ class SettingsOverlayUiTest {
     fun `clicking the scrim beside the card closes the overlay`() = onUiWithSettings { repository ->
         var closed = false
         setContent(openOverlay(repository) { closed = true })
-        // The card is 560x420 and centred, so the top-left corner is scrim.
+        // The card is centred, at least 16 dp in from the sides: the corner is scrim.
         onRoot().performMouseInput { click(Offset(4f, 4f)) }
         waitForIdle()
         assertTrue(closed, "the scrim did not absorb the click into onClose")
@@ -150,14 +148,14 @@ class SettingsOverlayUiTest {
             BasicText(text = "reopen", modifier = Modifier.clickable { isOpen = true })
             SettingsOverlay(isOpen = isOpen, onClose = { isOpen = false }, repo = repository)
         }
-        onNodeWithText("Library").performClick()
+        settingsCategory("Library").performClick()
         waitForIdle()
         onNodeWithContentDescription("Close settings").performClick()
         waitForIdle()
-        onNodeWithText("Show Item Titles").assertDoesNotExist()
+        onNodeWithText("Show file names").assertDoesNotExist()
 
         onNodeWithText("reopen").performClick()
         waitForIdle()
-        onNodeWithText("Show Item Titles").assertExists()
+        onNodeWithText("Show file names").assertExists()
     }
 }

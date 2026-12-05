@@ -140,7 +140,8 @@ fun MediaViewerPlayer(
             soundBoost = soundBoost,
             onSoundBoostChange = onSoundBoostChange,
             framePlaying = if (strip.isAnimated) state.isFramePlaying else null,
-            frameTransport = frameTransport
+            frameTransport = frameTransport,
+            onEditChapters = actions.onEditChapters
         )
     }
 }

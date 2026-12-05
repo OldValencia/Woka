@@ -3,6 +3,7 @@ package com.woka.feature.viewer.shell
 import androidx.compose.runtime.*
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.unit.IntSize
 import com.woka.app.AppDependencies
 import com.woka.core.data.MediaItem
 import com.woka.core.system.AwakeLevel
@@ -56,8 +57,11 @@ fun MediaViewerScreen(
     val strip = rememberFrameStrip(activeItem)
     val playedItem = rememberPlayedItem(activeItem, state.frameIndex, strip)
 
+    // Let go under a covering editor and built again after it (R110-002).
+    val handoff = remember(playedItem) { VideoHandoff() }
+    StillHandoffEffect(state, activeItem, isFrozen, thumbnails)
     val videoState = rememberViewerVideoState(
-        playedItem, itemReady, mediaVolume, state, settings, mediaItems
+        playedItem, itemReady, mediaVolume, state, settings, mediaItems, handoff, isFrozen
     )
 
     // A film keeps the screen on; a track's hold is `AudioSession`'s, which outlives the viewer (RD-802).
@@ -71,6 +75,7 @@ fun MediaViewerScreen(
     val copyAction = rememberCopyAction(activeItem, state.frameIndex)
     val infoAction = { if (activeItem != null) showInfoDialog = true }
     val editAction = viewerEditAction(videoState != null, activeItem, state, strip, onEdit)
+    val editChapters = viewerEditChapters(editAction, state, onEdit)
     val onSizeModeChange = sizeModeSetter(state, activeItem, settings)
     val toggleFullscreen = { enterFullscreen(state, videoState, activeItem, onClose) }
 
@@ -86,7 +91,9 @@ fun MediaViewerScreen(
     // strip already knows, so nothing is opened twice to find out.
     val exportEntries = rememberFrameExportEntry(activeItem, strip)
 
-    val media = rememberViewerMedia(state.imageBitmap, videoState, state.sourceSize, state.stillColor)
+    val media = rememberViewerMedia(
+        state.imageBitmap, videoState, state.sourceSize, state.stillColor, handoff.snapshot?.nativeSize ?: IntSize.Zero
+    )
 
     ViewerOriginalEffect(state, activeItem)
 
@@ -101,7 +108,7 @@ fun MediaViewerScreen(
                 activeItem = activeItem,
                 mediaVolume = mediaVolume,
                 chrome = ViewerChromeState(settings.mediaViewerCarouselMode, isFullscreen, settings.ambientFill),
-                actions = ViewerActions(editAction, copyAction, infoAction, extra = exportEntries),
+                actions = ViewerActions(editAction, copyAction, infoAction, extra = exportEntries, onEditChapters = editChapters),
                 showInfoDialog = showInfoDialog,
                 onShowInfoDialogChange = { showInfoDialog = it },
                 onVolumeChange = { mediaVolume = it },
@@ -133,6 +140,9 @@ fun MediaViewerScreen(
         showHdrMode = activeItem !is MediaItem.Audio && hdrControlVisible(videoState?.streamHdrInfo?.toColour() ?: state.stillColor),
         showSizeControl = activeItem !is MediaItem.Audio,
         original = state.offeredOriginal(),
+        // From the list the carousel draws, so the two never disagree (R110-003).
+        position = remember(state.currentId, mediaItems) { carouselPosition(state.currentId, mediaItems) },
+        opening = startSizeMode(settings, activeItem),
         playerContent = playerContent
     )
 }

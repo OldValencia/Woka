@@ -14,9 +14,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -32,9 +32,13 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import com.woka.core.data.SettingsRepository
 import com.woka.core.data.WokaSettings
 import com.woka.core.ui.theme.Theme
+
+private val CARD_WIDTH = 760.dp
+private val CARD_HEIGHT = 568.dp
 
 /**
  * Takes the settings object and the repository rather than eight
@@ -57,15 +61,16 @@ fun SettingsOverlay(
 ) {
     val settings by repo.settings.collectAsState()
     // Owned here, outside the AnimatedVisibility, so closing and reopening Settings
-    // returns to the category the user was last on.
-    var selectedCategory by remember { mutableStateOf("Appearance") }
+    // returns to the category the user was last on. Viewer first (R110-003): it is
+    // the category opened most, and Appearance is set once.
+    var selectedCategory by remember { mutableStateOf("Viewer") }
     AnimatedVisibility(
         visible = isOpen,
         enter = fadeIn(tween(220)),
         exit = fadeOut(tween(180)),
         modifier = Modifier.fillMaxSize()
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.42f))
@@ -93,22 +98,22 @@ fun SettingsOverlay(
                             animationSpec = tween(150)
                         ) { it / 2 }
                     )
-                    .width(560.dp)
-                    .height(420.dp)
+                    // `.set-card`: up to 760 × 568, never closer than 16 / 24 dp to the window.
+                    .width(min(CARD_WIDTH, maxWidth - 32.dp))
+                    .height(min(CARD_HEIGHT, maxHeight - 48.dp))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
                     ) { /* absorb clicks */ }
                     .shadow(
                         elevation = 48.dp,
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(16.dp),
                         ambientColor = Color.Black.copy(alpha = 0.30f),
                         spotColor = Color.Black.copy(alpha = 0.45f)
                     )
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(Theme.colors.surfaceElevated)
-                    .border(1.dp, Theme.colors.border, RoundedCornerShape(20.dp))
-                    .padding(28.dp)
+                    .border(1.dp, Theme.colors.border, RoundedCornerShape(16.dp))
             ) {
                 SettingsOverlayContent(
                     selectedCategory = selectedCategory,

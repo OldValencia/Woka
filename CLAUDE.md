@@ -23,7 +23,8 @@ Read the relevant doc before planning or implementing; never invent behaviour th
 - `docs/general_idea.md` — vision, use cases · `docs/roadmap.md` — phases · `docs/launch.md` for CLI routing
 - `docs/conventions/` — how to work here: `mandates.md` (gates) · `code-style/README.md` (**router** —
   open it, then the one file for what you are writing) · `layout.md` (package map) ·
-  `feature-docs.md` · `plans.md` · `tickets.md` · `commits.md` (no attribution trailer)
+  `feature-docs.md` · `plans.md` · `tickets.md` · `commits.md` (no attribution trailer) ·
+  `release-notes.md`
 - `docs/features/pending/` — approved, unshipped; **work comes from here** · `implemented/` — shipped
 - `docs/mockups/design/woka.html` — visual truth, a scene per screen, `#section/scene` links ·
   `docs/mockups/design/legacy/` — earlier mockups · `docs/assets/brand/` — branding

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -43,6 +44,8 @@ fun BoxScope.MediaViewerFullscreenOverlays(
     // and the level it shows is the player's own field rather than the screen's.
     val settings by settingsRepo.settings.collectAsState()
     val windowHeight = with(LocalDensity.current) { PipManager.containerSize.height.toDp() }
+    // Fullscreen and PiP are two windows to the user: a pin does not cross between them.
+    LaunchedEffect(isPipWindow) { hover.unpin() }
 
     if (videoState != null) {
         VolumeVerticalOverlay(
@@ -69,14 +72,17 @@ fun BoxScope.MediaViewerFullscreenOverlays(
             bottomPadding = bottomPadding,
             alignment = alignment,
             player = videoState,
-            onHover = { hover.setHovered(HoverTarget.Subtitle, it) }
+            onHover = { hover.setHovered(HoverTarget.Subtitle, it); hover.overPinned = it },
+            customizing = hover.pinned == HoverTarget.Subtitle,
+            onCustomizeChange = { if (it) hover.pin(HoverTarget.Subtitle) else hover.unpin() }
         )
         PlayerSettingsOverlay(
             isVisible = hover.visibleTarget == HoverTarget.Settings,
             bottomPadding = bottomPadding,
             alignment = alignment,
             player = videoState,
-            onHover = { hover.setHovered(HoverTarget.Settings, it) }
+            onHover = { hover.setHovered(HoverTarget.Settings, it) },
+            isFullscreen = !isPipWindow
         )
     }
 
@@ -110,7 +116,9 @@ fun BoxScope.MediaViewerFullscreenTopControls(
     isUiVisible: Boolean,
     isPipWindow: Boolean,
     onTogglePipWindow: () -> Unit,
-    onSizeModeChange: (SizeMode) -> Unit
+    onSizeModeChange: (SizeMode) -> Unit,
+    /** The film's opening size, for the zoom menu's magnet and Reset (R110-003). */
+    opening: SizeMode? = null
 ) {
     AnimatedVisibility(
         visible = isUiVisible,
@@ -131,7 +139,8 @@ fun BoxScope.MediaViewerFullscreenTopControls(
                 PipManager.offsetY = 0f
             },
             isPipWindow = isPipWindow,
-            onTogglePipWindow = onTogglePipWindow
+            onTogglePipWindow = onTogglePipWindow,
+            opening = opening
         )
     }
 }

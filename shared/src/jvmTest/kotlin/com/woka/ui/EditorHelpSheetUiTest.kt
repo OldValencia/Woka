@@ -7,9 +7,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.woka.app.shell.TopBarAccessoriesState
+import com.woka.core.data.MediaKind
 import com.woka.feature.editor.shell.EditorHelpSheet
 import com.woka.feature.editor.shell.HelpStep
 import com.woka.support.EditorUnderShell
+import com.woka.support.FixtureEngine
 import com.woka.support.FixtureTool
 import com.woka.support.MainDispatcherRule
 import com.woka.support.onEditor
@@ -48,7 +50,7 @@ class EditorHelpSheetUiTest {
         setContent { EditorHelpSheet(video = true, onStep = { steps += it }, onDismiss = {}) }
 
         onNodeWithText("A short edit, step by step").assertIsDisplayed()
-        onNodeWithText("2. Keep the edit or make a finished copy").assertIsDisplayed()
+        onNodeWithText("2. Keep the edit or export a file").assertIsDisplayed()
         onNodeWithTag("editor-help-step-3").assertDoesNotExist()
         onNodeWithText("music", substring = true).assertDoesNotExist()
         onNodeWithText("The line above the tabs", substring = true).assertIsDisplayed()
@@ -72,6 +74,23 @@ class EditorHelpSheetUiTest {
                 onNodeWithText("A quick photo edit").assertDoesNotExist()
                 onNodeWithTag("editor-tab-adjust").assertIsSelected()
             }
+        }
+    }
+
+    @Test
+    fun `the film's export help opens the same format menu as the header`() = onEditor(emptyList()) { harness ->
+        onUi {
+            val engine = FixtureEngine(kind = MediaKind.Video)
+            setContent { EditorUnderShell(harness, TopBarAccessoriesState(), engine = engine) }
+
+            onNodeWithTag("editor-export").performClick()
+            onNodeWithText("Export video…").assertIsDisplayed().performClick()
+            onNodeWithText("Export video…").assertDoesNotExist()
+
+            onNodeWithTag("editor-help-button").performClick()
+            onNodeWithTag("editor-help-step-2").performClick()
+            onNodeWithText("A short edit, step by step").assertDoesNotExist()
+            onNodeWithText("Export video…").assertIsDisplayed()
         }
     }
 }

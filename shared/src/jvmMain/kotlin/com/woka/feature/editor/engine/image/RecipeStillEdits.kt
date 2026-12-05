@@ -8,6 +8,8 @@ import com.woka.core.ui.image.StillCopy
 import com.woka.core.ui.image.StillEdits
 import com.woka.core.ui.image.copiesAsFileOnly
 import com.woka.feature.editor.core.EditorToolRegistry
+import com.woka.feature.editor.core.GIF_SPEED_OP
+import com.woka.feature.editor.core.gifSpeed
 import com.woka.feature.editor.recipe.EditRecipe
 import com.woka.feature.editor.save.bakeGif
 import com.woka.feature.editor.save.renderAtNativeScale
@@ -40,7 +42,7 @@ internal class RecipeStillEdits(
         if (document.isEmpty) return StillCopy(file)
         val size = nativeFrameSize(file, frameIndex)
         val recipe = fold(document, registry, size)
-        if (file.copiesAsFileOnly) return StillCopy(bakeGif(file, size, recipe, directory))
+        if (file.copiesAsFileOnly) return StillCopy(bakeGif(file, size, recipe, document.gifSpeed(), directory))
         var picture: ImageBitmap? = null
         val target = renderStill(file, frameIndex, size, recipe, directory, onImage = {
             picture = it.toComposeImageBitmap()
@@ -52,6 +54,9 @@ internal class RecipeStillEdits(
         withContext(ImageBitmapCache.ioDispatcher) {
             runCatching { EditRecipe.carries(file) }.getOrDefault(false)
         }
+
+    override suspend fun gifSpeed(file: File): Float =
+        withContext(ImageBitmapCache.ioDispatcher) { storedBaseIn(file).gifSpeed() }
 
     /**
      * The payload's keys, and nothing derived from them (ME-157).
@@ -90,7 +95,7 @@ internal class RecipeStillEdits(
      */
     override fun apply(file: File, frameIndex: Int, decoded: ImageBitmap): ImageBitmap {
         val document = EditRecipe.documentIn(file, frameIndex) ?: return decoded
-        if (document.isEmpty) return decoded
+        if (document.without(GIF_SPEED_OP).isEmpty) return decoded
 
         return runCatching {
             val drawn = IntSize(decoded.width, decoded.height)
@@ -101,9 +106,26 @@ internal class RecipeStillEdits(
         }.getOrDefault(decoded)
     }
 
-    /** Null rather than throwing: a decoder that cannot measure must not stop a draw. */
-    private fun nativeSizeOf(file: File, frameIndex: Int): IntSize? =
-        runCatching { stillDecoderFor(file).nativeSize(file, frameIndex) }
+    /**
+     * Null rather than throwing: a decoder that cannot measure must not stop a draw.
+     *
+     * **The last answer is kept** for the same file, length and time: skia measures a GIF by
+     * reading all of it, and a GIF played frame by frame asked for every frame (R110-005).
+     */
+    private fun nativeSizeOf(file: File, frameIndex: Int): IntSize? {
+        // Every GIF frame is drawn on one logical screen, so one answer serves them all.
+        val frame = if (file.extension.equals("gif", ignoreCase = true)) 0 else frameIndex
+        val key = MeasuredKey(file.absolutePath, frame, file.length(), file.lastModified())
+        measured?.takeIf { it.first == key }?.let { return it.second }
+        val size = runCatching { stillDecoderFor(file).nativeSize(file, frameIndex) }
             .getOrNull()
             ?.takeIf { it.width > 0 && it.height > 0 }
+        measured = key to size
+        return size
+    }
+
+    @Volatile
+    private var measured: Pair<MeasuredKey, IntSize?>? = null
 }
+
+private data class MeasuredKey(val path: String, val frame: Int, val length: Long, val modified: Long)

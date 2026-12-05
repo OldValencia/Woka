@@ -2,31 +2,29 @@ package com.woka.feature.editor.save
 
 import androidx.compose.ui.unit.IntSize
 import org.bytedeco.ffmpeg.global.avutil.AV_PIX_FMT_PAL8
+import org.bytedeco.ffmpeg.global.avutil.AV_PIX_FMT_RGB32
 import org.bytedeco.ffmpeg.global.avutil.AV_PIX_FMT_RGBA
 import org.bytedeco.javacv.FFmpegFrameFilter
 import org.bytedeco.javacv.FFmpegFrameRecorder
-import org.bytedeco.javacv.Frame
-import org.jetbrains.skia.Bitmap
-import org.jetbrains.skia.ColorAlphaType
-import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Image
-import org.jetbrains.skia.ImageInfo
 import java.io.File
-import java.nio.ByteBuffer
-
-/** GIF counts time in hundredths of a second; the recorder's clock matches it. */
-private const val GIF_CLOCK = 100.0
-
-/** The shortest delay GIF can say, and what keeps two frames off the same tick. */
-private const val MIN_DELAY_MS = 10
 
 /**
  * A palette per frame, chosen from that frame's own colours, transparency kept: what most
  * GIFs already carry, and a chain that answers one frame per frame — nothing waits for
- * the whole animation, so memory stays at one frame however long the GIF is.
+ * the whole animation, so memory stays at one frame however long the GIF is. For an edited
+ * GIF's copy (R110-001), whose frames are the source's own.
  */
-private const val PALETTE_CHAIN =
+private const val PER_FRAME_CHAIN =
     "split[a][b];[a]palettegen=stats_mode=single:reserve_transparent=1[p];[b][p]paletteuse=new=1:alpha_threshold=128"
+
+/**
+ * A video's frames mapped onto one shared palette (ME-296 rework). Error diffusion: of the
+ * three dithers it alone left neither a grid (ordered) nor blotches (none) on the concert
+ * fixture, for +12–30 % in size. `diff_mode=rectangle` keeps the unchanged area's indices
+ * still, which is what lets the encoder pack frames.
+ */
+private const val SHARED_CHAIN = "[0:v][1:v]paletteuse=dither=sierra2_4a:diff_mode=rectangle[v]"
 
 /**
  * Frames in, an animated GIF out, through the bundled ffmpeg — Skia has no GIF encoder.
@@ -37,64 +35,74 @@ private const val PALETTE_CHAIN =
  * copies it after the indices and the recorder's `av_image_fill_arrays` reads it from
  * there. **The clock is ours**: the filter renumbers pts, so each frame is placed at the sum
  * of the delays before it.
+ *
+ * With a [palette] every frame shares it, and the encoder's default `gifflags`
+ * (offsetting, transdiff) pack each frame down to what changed.
  */
 internal class GifWriter(
     target: File,
     size: IntSize,
     private val delaysMs: List<Int>,
-    repeatCount: Int?
+    repeatCount: Int?,
+    private val palette: GifPalette? = null
 ) : AutoCloseable {
-    private val width = size.width
-    private val height = size.height
     private val starts = mutableListOf<Long>()
     private var nextUs = 0L
     private var written = 0
+    private var finished = false
+    private val input = GifFrameInput(size)
 
-    private val filter = FFmpegFrameFilter(PALETTE_CHAIN, width, height).apply {
+    private val filter = FFmpegFrameFilter(if (palette == null) PER_FRAME_CHAIN else SHARED_CHAIN, size.width, size.height).apply {
         pixelFormat = AV_PIX_FMT_RGBA
         frameRate = GIF_CLOCK
-        start()
+        if (palette != null) {
+            videoInputs = 2
+            videoFilterArgs = arrayOf(null, palette.filterArgs)
+        }
     }
 
-    private val recorder = FFmpegFrameRecorder(target, width, height, 0).apply {
+    private val recorder = FFmpegFrameRecorder(target, size.width, size.height, 0).apply {
         format = "gif"
         videoCodecName = "gif"
         pixelFormat = AV_PIX_FMT_PAL8
         frameRate = GIF_CLOCK
         setOption("loop", loopOption(repeatCount))
-        setOption("final_delay", (delayOf(delaysMs.lastIndex) / 10).toString())
-        start()
+        setOption("final_delay", (delaysMs.last() / 10).toString())
+        // Per-frame palettes and packing corrupt frames: the encoder compares a frame's palette
+        // with the *first* frame's only, so a frame whose colours match frame 0 is diffed
+        // against an index buffer drawn in a different palette, and the previous frame shows
+        // through (red/green/red fixture, 2026-12-01). With one palette the comparison is true.
+        if (palette == null) setVideoOption("gifflags", "0")
     }
 
-    private val input = Frame(width, height, Frame.DEPTH_UBYTE, 4, width * 4)
-
-    // `also`, not `apply`: inside `apply` the names `width` and `height` are the empty bitmap's own.
-    private val pixels = Bitmap().also {
-        it.allocPixels(ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.PREMUL))
+    init {
+        try {
+            filter.start()
+            recorder.start()
+            palette?.frame()?.use { filter.push(1, it, AV_PIX_FMT_RGB32) }
+            if (palette != null) filter.push(1, null)
+        } catch (failure: Throwable) {
+            close()
+            throw failure
+        }
     }
-
-    /** Straight alpha out: a palette entry is a colour, and premultiplied edges would darken. */
-    private val straight = ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL)
 
     fun add(image: Image) {
-        check(image.readPixels(pixels, 0, 0)) { "the frame could not be drawn for the GIF" }
-        val bytes = pixels.readPixels(straight, straight.minRowBytes, 0, 0)
-            ?: error("the frame could not be read back")
-        val buffer = input.image[0] as ByteBuffer
-        buffer.rewind()
-        buffer.put(bytes, 0, minOf(bytes.size, buffer.capacity()))
-        buffer.rewind()
+        val frame = input.fill(image)
         starts += nextUs
-        input.timestamp = nextUs
-        nextUs += delayOf(starts.lastIndex) * 1000L
-        filter.push(input, AV_PIX_FMT_RGBA)
+        frame.timestamp = nextUs
+        nextUs += delaysMs[starts.lastIndex] * 1000L
+        filter.push(0, frame, AV_PIX_FMT_RGBA)
         drain()
     }
 
     /** Every frame that went in has come out; anything else is a broken GIF. */
     fun finish() {
+        if (palette != null) filter.push(0, null)
         drain()
-        check(written == starts.size) { "the GIF encoder wrote $written of ${starts.size} frames" }
+        check(written == delaysMs.size) { "the GIF encoder wrote $written of ${delaysMs.size} frames" }
+        recorder.stop()
+        finished = true
     }
 
     private fun drain() {
@@ -105,15 +113,12 @@ internal class GifWriter(
         }
     }
 
-    private fun delayOf(index: Int): Int = maxOf(MIN_DELAY_MS, delaysMs.getOrElse(index) { 0 })
-
     override fun close() {
         runCatching { filter.stop() }
         runCatching { filter.release() }
-        runCatching { recorder.stop() }
+        if (!finished) runCatching { recorder.stop() }
         runCatching { recorder.release() }
         input.close()
-        pixels.close()
     }
 }
 

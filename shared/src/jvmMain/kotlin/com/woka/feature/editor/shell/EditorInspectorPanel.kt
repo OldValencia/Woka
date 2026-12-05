@@ -80,7 +80,7 @@ internal fun EditorInspectorPanel(
             .testTag("editor-panel")
     ) {
         scope?.invoke()
-        EditorTabBar(tabs, tab?.id, unavailable, onSelectTab)
+        if (tabs.isNotEmpty()) EditorTabBar(tabs, tab?.id, unavailable, onSelectTab)
         Column(
             modifier = Modifier
                 .weight(1f)
