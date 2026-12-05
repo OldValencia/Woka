@@ -6,15 +6,19 @@ The release tickets cover saved GIF timing, viewer resource release during editi
 
 ## Status
 
-| Ticket | Outcome | State |
-|---|---|---|
-| [R110-001](tickets/R110-001-save-gif-speed.md) | Save and replay an animated GIF's edited speed | Done (2026-11-30) |
-| [R110-002](tickets/R110-002-release-viewer-player-under-editor.md) | Release the viewer's video resources and restore playback on return | Specified, measurement first |
-| [ME-296](tickets/ME-296-render-gif.md) | Select up to 30 seconds of an edited video, preview the GIF and its exact size, and save it under a chosen name | Done (2026-12-01, reworked after the author's first check) |
-| [R110-005](tickets/R110-005-stream-gif-playback.md) | Play a long GIF in the viewer from one forward decode | Done (2026-12-01) |
-| [ME-245](tickets/ME-245-export-edited-audio.md) | Export one audio track, picked in the dialog, with or without the editor's changes, in a user-selected format | Draft, prototype and format research first |
-| [R110-003](tickets/R110-003-viewer-settings-and-video-menus.md) | Show file identity and opening-size zoom, reorganize Settings and shorten the video drop-ups | Done (2026-12-04) |
-| [R110-004](tickets/R110-004-chapter-lane.md) | Edit chapters on their own lane in the video editor, import embedded ones, show them in the viewer and write them on render | Done (2026-12-05) |
+✅ done · 📏 measurement first · 📝 draft, research or prototype first · ⬜ specified, not started
+
+| Ticket | Status | Outcome | State |
+|---|:---:|---|---|
+| [R110-001](tickets/R110-001-save-gif-speed.md) | ✅ | Save and replay an animated GIF's edited speed | Done (2026-11-30) |
+| [R110-002](tickets/R110-002-release-viewer-player-under-editor.md) | 📏 | Release the viewer's video resources and restore playback on return | Specified, measurement first |
+| [ME-296](tickets/ME-296-render-gif.md) | ✅ | Select up to 30 seconds of an edited video, preview the GIF and its exact size, and save it under a chosen name | Done (2026-12-01, reworked after the author's first check) |
+| [R110-005](tickets/R110-005-stream-gif-playback.md) | ✅ | Play a long GIF in the viewer from one forward decode | Done (2026-12-01) |
+| [ME-245](tickets/ME-245-export-edited-audio.md) | 📝 | Export one audio track, picked in the dialog, with or without the editor's changes, in a user-selected format | Draft, prototype and format research first |
+| [R110-003](tickets/R110-003-viewer-settings-and-video-menus.md) | ✅ | Show file identity and opening-size zoom, reorganize Settings and shorten the video drop-ups | Done (2026-12-04) |
+| [R110-004](tickets/R110-004-chapter-lane.md) | ✅ | Edit chapters on their own lane in the video editor, import embedded ones, show them in the viewer and write them on render | Done (2026-12-05) |
+| [R110-006](tickets/R110-006-recheck-f5-render-crash.md) | 📏 | Recheck the intermittent native render crash (F5) on the current build | Specified, measurement only |
+| [R110-007](tickets/R110-007-editor-return-memory.md) | 📏 | Measure memory and return time around the editor, to decide R110-002 | Specified, measurement only |
 
 Suggested order is R110-001, R110-002, then ME-296. The GIF tickets share an encoder and can be verified in either order.
 

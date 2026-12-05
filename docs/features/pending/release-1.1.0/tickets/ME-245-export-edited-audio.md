@@ -20,6 +20,79 @@
 - Choose the initial format list, default format and quality defaults from those results. Decide whether the first dialog needs a quality control. Show user-facing format names and file extensions. If both AAC and ALAC ship in M4A, make their quality difference visible in the choice labels.
 - Use the [November 10 extraction probe](../../video-editor/audio/audio.md#me-245--extract-edited-audio-to-m4a) as the baseline. It verified whole-track AAC and ALAC copy to M4A, found inaccurate boundaries when copying packets across arbitrary cuts, and found that the recorder can use another stream's codec parameters when given the full input context. Reuse `AudioExtractProbe` for additional formats and verify the selected stream on readback.
 
+## Measured and mapped (2026-12-05, for the implementing session)
+
+**Encoders in the bundled FFmpeg 8.1.2.** A temporary probe called `avcodec_find_encoder_by_name`
+for each encoder and asked each muxer about it with `avformat_query_codec`, at normal compliance.
+
+| Encoder | Muxers that take it |
+|---|---|
+| `aac`, `aac_mf` | `mp4`, `ipod` (M4A), `matroska`, `wav`, `adts` |
+| `libmp3lame`, `mp3_mf` | `mp4`, `matroska`, `mp3`, `wav` |
+| `flac` | `mp4`, `matroska`, `flac`, `ogg`, `wav` |
+| `alac` | `mp4`, `ipod`, `matroska` |
+| `libopus`, `opus` | `mp4`, `matroska` (`ogg` answered no) |
+| `vorbis` (native) | `mp4`, `matroska`, `wav` |
+| `ac3` | `mp4`, `ipod`, `matroska`, `wav`, `ac3` |
+| `eac3` | `mp4`, `matroska`, `wav`, `eac3` |
+| `pcm_s16le`, `pcm_s24le` | `mp4`, `matroska`, `wav` |
+| `wavpack` | `matroska` |
+| `dca`, `truehd` | `mp4`, `matroska` |
+
+`libfdk_aac` and `libvorbis` are absent. A muxer's yes is not a player's: whether Windows players
+play the result is still the research step's question.
+
+**Where the code attaches.** Paths under `shared/src/jvmMain/kotlin/com/woka/`.
+
+- **The menu entry exists, disabled.** `feature/editor/shell/ExportButton.kt:116` has
+  `DropdownItem("Export audio…", enabled = false)`; `ExportMenu(onDismiss, onGif, onVideo)` is
+  at :101.
+- **Wire it as GIF export is wired:**
+  - `onExportGif` in `DoneChoices` (`DoneChoices.kt`);
+  - `gifExportAction` (`EditorHostControls.kt:70`, guard in `EditorGifExport.kt:18`);
+  - `EditorQuestion.GifExport`, routed in `EditorHostDialogs.kt:112`;
+  - `captureGifSource` (`VideoGifOutput.kt:57`);
+  - `GifExportState`, with job generation, progress, cancel and error (`GifExportState.kt`);
+  - the toast through `EditorRenderStatus.rendered`, and `Show in Woka` through
+    `EditorRevealEffect`.
+
+  Naming and publish (`render/GifExportTarget.kt`: `gifBasename`, `publishGif`, the scratch
+  sweep) are GIF-specific. Generalise them with an extension parameter rather than copy them.
+- **Sound to reuse:**
+  - `RenderAudio` (`within`, `record`/`drain`, `padTo`) is generic PCM. Only `count()`/`write()`
+    touch the recorder.
+  - `RenderSound.apply` is pure. `renderSoundOf` (`VideoRender.kt`) is private: make it internal.
+  - `clipTempo` (`RenderPace.kt`) is reusable.
+  - `recordClips` (`FrameRender.kt:62`) interleaves picture and sound: the sound tail hangs on
+    `pictureDone`, and holds go through `recordFreeze`. An audio-only walk keeps its sound branch
+    and pads holds with `padTo`.
+- **No app code records audio-only yet.** The probes do:
+  - `jvmTest/.../probe/AudioProbePcm.kt:66` uses `FFmpegFrameRecorder(file, channels)` with
+    `audioCodecName`; ALAC needs `S16P`.
+  - `AudioPacketProbe.kt` copies packets.
+- **The track.**
+  - `VideoPlayerTracks.selectedAudioIndex` (`feature/viewer/video/engine/track/VideoPlayerTracks.kt:52`)
+    is the absolute stream index. It is resolved from the file's preference, then the folder's,
+    then the default.
+  - The editor reaches it through `playback.state?.tracks`, as `gifVideoStream`
+    (`VideoEditorEngine.kt:52`) does.
+  - Name a track with `MediaTrack.label` (title, else language, else `Track n`) and
+    `audioDetail` (codec · channel layout, `FileInfoFormat.kt:53`), as File Info does
+    (`FileInfoStreamCards.kt:56`).
+  - The ⚙ → Tracks page lists video only; audio is picked in the volume popover
+    (`MediaViewerAudioExtension.kt`).
+- **`encodeClips` never sets `audioStream`**, so a video render takes JavaCV's first audio track,
+  not the one playing. That is R117-001's to fix in 1.1.7. This ticket opens its own grabber on
+  the picked stream.
+- **"As it is" by copy.**
+  - `CopyMuxer` writes the picked stream's own codec parameters, so it avoids the wrong-track
+    trap the November probe found (`recorder.start(fullInputContext)` took the last audio
+    stream's).
+  - But it requires a picture stream (its `video` throws without one), and `copySpan` anchors on
+    a video keyframe.
+  - An audio-only copy needs a picked-stream parameter in `CopyMuxer` and a plain whole-stream
+    walk instead of `copySpan`.
+
 ## Workflow and implementation
 
 0. **Prototype first.** In `audioExportDialog` (`docs/mockups/design/woka/dialogs.js`), add the track list and the checkbox. Show a track as title, language, codec and channels, named as ⚙ → Tracks names them. Show the list only on a film with more than one track. Check it headless and have the author approve it.
