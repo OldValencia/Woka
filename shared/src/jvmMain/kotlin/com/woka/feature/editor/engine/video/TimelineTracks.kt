@@ -33,14 +33,15 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * The tracks under the transport (`.timeline-scroll`): the ruler, the clip lane and — once the
- * film carries a Markup shape — the Markup lane, each beside its 44 dp label, with the play
+ * The tracks under the transport (`.timeline-scroll`): the ruler, the chapter lane (R110-004),
+ * the clip lane and — once the film carries a Markup shape — the Markup lane, each beside its 44 dp label, with the play
  * head, the skim line and the snap guide drawn once across all of them (RD-301).
  *
  * **One geometry for every lane.** The ruler's labels, a Markup bar and the play head are placed
  * by the clip lane's `StripGeometry`, so a zoom, a scroll or an edge drag moves them together
- * and a bar snapped to a join is drawn on it. The lanes scroll vertically when the author's
- * height is less than they need; the overlay scrolls with them.
+ * and a bar snapped to a join is drawn on it. The lanes — chapters, video, Markup — scroll
+ * vertically under the pinned ruler when the author's height is less than they need; the play
+ * head, the skim line and the guide are drawn over the visible part (R110-004).
  */
 @Composable
 internal fun TimelineTracks(
@@ -76,32 +77,39 @@ internal fun TimelineTracks(
         Box(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .stripZoomWheel(zoom, layout, labelPx)
                 .trackPointer(view, state, labelPx)
                 .emptyPlaceMenu(view.menu)
+                .pickUpBounds(state.lane)
         ) {
-            Column {
+            Column(Modifier.fillMaxSize()) {
+                // Pinned: the lanes scroll under the ruler, as the prototype's sticky `.ruler-row` (R110-004).
                 TrackLine(null, TimelineTokens.rulerHeight) { TimelineRuler(state, clips, geometry) }
                 Spacer(Modifier.height(TimelineTokens.rulerGap))
-                TrackLine(Icons.Static.Video, TimelineTokens.videoLaneHeight) {
-                    ClipStrip(state, clips, edits, geometry, view, cells, peaks)
-                }
-                if (bars.isNotEmpty()) {
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    TrackLine(Icons.Static.Bookmark, TimelineTokens.chapterLaneHeight) { ChapterLane(state, clips, geometry, view) }
                     Spacer(Modifier.height(TimelineTokens.rowGap))
-                    TrackLine(Icons.Static.PencilLine, markupLaneHeight(bars)) {
-                        MarkupLane(bars, clips, edits, document, geometry, view, state)
+                    TrackLine(Icons.Static.Video, TimelineTokens.videoLaneHeight) {
+                        ClipStrip(state, clips, edits, geometry, view, cells, peaks)
                     }
+                    if (bars.isNotEmpty()) {
+                        Spacer(Modifier.height(TimelineTokens.rowGap))
+                        TrackLine(Icons.Static.PencilLine, markupLaneHeight(bars)) {
+                            MarkupLane(bars, clips, edits, document, geometry, view, state)
+                        }
+                    }
+                    if (zoom.zoomed) TrackLine(null, OVERVIEW_GRIP) { Box(Modifier.fillMaxSize()) { ZoomOverview(zoom, geometry) } }
+                    Spacer(Modifier.height(TimelineTokens.rowGap))
                 }
-                if (zoom.zoomed) TrackLine(null, OVERVIEW_GRIP) { Box(Modifier.fillMaxSize()) { ZoomOverview(zoom, geometry) } }
-                Spacer(Modifier.height(TimelineTokens.rowGap))
             }
+            // Over the visible lanes, not the scrolled ones: the play head's cap stays on the ruler.
             Box(Modifier.matchParentSize().padding(start = TimelineTokens.labelWidth, end = TimelineTokens.laneEnd)) {
                 SkimLine(view, state)
                 SnapGuide(view)
                 PlayHead(state, clips, geometry)
             }
             TimelineMenu(view.menu, state, clips, edits, document)
+            ChapterPickUp(state, clips, view)
         }
     }
 }

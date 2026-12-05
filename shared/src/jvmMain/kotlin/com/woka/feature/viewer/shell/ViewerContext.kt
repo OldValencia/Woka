@@ -31,7 +31,9 @@ data class ViewerActions(
     val onCopy: () -> Unit,
     val onInfo: () -> Unit,
     val showFileActions: Boolean = true,
-    val extra: List<ViewerMenuEntry> = emptyList()
+    val extra: List<ViewerMenuEntry> = emptyList(),
+    /** The Chapters page's pencil (R110-004): Edit, on the chapter at a result millisecond. */
+    val onEditChapters: ((Long) -> Unit)? = null
 )
 
 /** For surfaces with no file actions of their own, such as the fullscreen window. */

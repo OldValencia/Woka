@@ -8,6 +8,7 @@ import com.woka.core.data.MediaKind
 import com.woka.core.data.StillColorInfo
 import com.woka.core.data.mediaKind
 import com.woka.core.ui.image.AppliedVideoEdit
+import com.woka.core.ui.image.EditedChapter
 import com.woka.core.ui.image.EditedClock
 import com.woka.core.ui.image.SoundMix
 import com.woka.core.ui.image.SourceRange
@@ -57,9 +58,11 @@ internal class RecipeVideoEdits(private val registry: EditorToolRegistry) : Vide
 
     private fun foldFile(file: File): AppliedVideoEdit? {
         val payload = EditRecipe.read(file)?.takeIf { !it.isEmpty } ?: return null
-        val sourceSize = codedFrameSize(file)
+        val header = foldHeader(file)
+        val sourceSize = header.size
         if (sourceSize == IntSize.Zero) return null
-        val clips = TrimTool.clipsIn(EditDocument(payload.ops)).orEmpty()
+        val document = EditDocument(payload.ops)
+        val clips = TrimTool.clipsIn(document).orEmpty()
         val ranges = clips.map { it.toSourceRange(SoundTool.mixIn(payload.frames[it.key]?.ops.orEmpty())) }
         // One recipe per layer the cut draws (ME-215); an uncut film is clip 0 alone.
         val keys = ranges.map { it.key }.ifEmpty { listOf(0) }.distinct()
@@ -67,7 +70,8 @@ internal class RecipeVideoEdits(private val registry: EditorToolRegistry) : Vide
             previewFold(payload.documentFor(key), registry, sourceSize).takeUnless { it.isIdentity(sourceSize) }
         }
         val cover = CoverTool.coverIn(payload.ops)?.let { coverIn(clips, it, CoverTool.anchorIn(payload.ops)) }
-        return FoldedVideoEdit(EditedClock(ranges), sourceSize, recipes, SoundTool.mixIn(payload.ops), cover)
+        val chapters = resultChapters(TrimTool.chaptersIn(document), clips, header)
+        return FoldedVideoEdit(EditedClock(ranges), sourceSize, recipes, SoundTool.mixIn(payload.ops), cover, chapters)
     }
 }
 
@@ -95,7 +99,8 @@ private class FoldedVideoEdit(
     private val recipes: Map<Int, RasterRecipe?>,
     override val wholeSound: SoundMix?,
     /** The chosen cover's source millisecond and clip layer (ME-287), or null. */
-    private val cover: Pair<Long, Int>?
+    private val cover: Pair<Long, Int>?,
+    override val chapters: List<EditedChapter>?
 ) : AppliedVideoEdit {
 
     override val coverMs: Long? get() = cover?.first

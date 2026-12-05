@@ -47,7 +47,9 @@ internal fun MediaViewerPlayerOverlays(
      */
     framePlaying: Boolean? = null,
     /** An animation's clock, for its speed popover (RD-501). */
-    frameTransport: FrameTransport? = null
+    frameTransport: FrameTransport? = null,
+    /** The Chapters page's pencil (R110-004), or null for a disabled one. */
+    onEditChapters: ((Long) -> Unit)? = null
 ) {
     // Read unconditionally: inside the `||` below it would be a conditional
     // composable call, which Compose cannot key.
@@ -111,7 +113,8 @@ internal fun MediaViewerPlayerOverlays(
             bottomPadding = bottomPadding,
             alignment = alignment,
             player = player,
-            onHover = { state.hover.setHovered(HoverTarget.Settings, it) }
+            onHover = { state.hover.setHovered(HoverTarget.Settings, it) },
+            onEditChapters = onEditChapters
         )
     }
     if (showInfoDialog && activeItem != null) {

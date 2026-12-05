@@ -35,7 +35,8 @@ internal class EditorAnswers(
     val discard: () -> Unit,
     /** `Save`: the photo's chosen size first (null for a film), then the save. */
     val save: (SizeChoice?) -> Unit,
-    val copy: (IntSize?) -> Unit,
+    /** `Export`: the copy's size, and the container an AVI with chapters picked (R110-004). */
+    val copy: (IntSize?, String?) -> Unit,
     val frame: () -> Unit,
     val dismiss: () -> Unit
 )
@@ -104,7 +105,8 @@ private fun Questions(
             },
             retone = retoneOf(engine.sourceColor),
             onCreate = answers.copy,
-            onCancel = answers.dismiss
+            onCancel = answers.dismiss,
+            formats = if (video) engine.exportFormats(session.document.value) else null
         )
         EditorQuestion.Frame -> FramePhotoDialog(frameAtMs, answers.frame, answers.dismiss)
         EditorQuestion.GifExport -> EditorGifExport(engine, session, revertScope, answers.dismiss, onSaved)

@@ -88,9 +88,7 @@ internal fun EditorScreen(
     val scope = perFrame?.scope ?: EditScope.AllFrames
     val blocked = unavailable + engine.unavailableIn(scope)
 
-    // Clip's tab only while a clip is selected (RD-302).
-    val clipOnly = if (clipSelection == null) tools.filter { it.manifest.clipOnly }.map { it.manifest.id }.toSet() else emptySet()
-    val tabs = rememberEditorTabs(tools, blocked, clipOnly)
+    val tabs = rememberEditorTabs(tools, blocked)
     val tab = tabs.tab
     val film = rememberFilmSelection(session, tabs, selection, engine.frames.clips, canvasKeys)
     // The scope line (RD-204): a frame set's switch, or any film's crumbs — cut or not.

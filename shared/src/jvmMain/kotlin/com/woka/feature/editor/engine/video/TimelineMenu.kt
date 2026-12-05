@@ -28,10 +28,11 @@ import com.woka.feature.editor.shell.RoomControls
 import com.woka.feature.editor.tools.trim.TrimClip
 import kotlin.math.roundToInt
 
-/** What a right press landed on: a clip, a Markup bar, or neither. */
+/** What a right press landed on: a clip, a Markup bar, a chapter (R110-004), or neither. */
 internal sealed interface MenuTarget {
     data class Clip(val id: String) : MenuTarget
     data class Shape(val id: String) : MenuTarget
+    data class Chapter(val id: String) : MenuTarget
     data object Empty : MenuTarget
 }
 
@@ -96,6 +97,7 @@ internal fun TimelineMenu(
         when (target) {
             is MenuTarget.Clip -> ClipItems(items, target.id, state, clips, edits, document)
             is MenuTarget.Shape -> ShapeItems(items, target.id, edits, document)
+            is MenuTarget.Chapter -> ChapterItems(items, target.id, state)
             MenuTarget.Empty -> EmptyItems(items, state, clips, edits, document)
         }
     }

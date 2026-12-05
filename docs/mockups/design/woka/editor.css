@@ -370,6 +370,10 @@ button.crumb:hover{color:var(--e-text);background:var(--e-hover-strong)}
 .chapter-title:focus-within svg{color:var(--e-accent)}
 .chapter-title .text-input{height:25px;padding:0;background:transparent;border:0;border-radius:0;font-size:15px;font-weight:600}
 .chapter-title .text-input:focus{outline:none}
+.chapter-title-name{display:grid;min-width:0;gap:3px;cursor:text}
+.chapter-start-row{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--e-muted);font-size:11px;cursor:text}
+.chapter-start-input{width:92px;height:22px;padding:0 7px;text-align:right;font:400 11px var(--mono);color:var(--e-text);background:var(--e-well);border:1px solid var(--e-line);border-radius:6px;transition:background 140ms ease,border-color 140ms ease}
+.chapter-start-input:focus{outline:none;border-color:var(--e-accent-line);background:var(--e-well-2)}
 .chapter-title .text-input::placeholder{color:var(--e-muted);font-weight:400}
 .inspector .scope .segmented{flex:1;margin:0}
 .inspector .scope{flex-wrap:wrap}

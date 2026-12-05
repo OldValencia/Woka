@@ -37,6 +37,21 @@ internal fun viewerEditAction(
 }
 
 /**
+ * The Chapters page's pencil (R110-004): the viewer's [edit], opened on the chapter at a result
+ * millisecond — and null wherever that Edit is, an audio track's or a disabled video editor's.
+ */
+internal fun viewerEditChapters(
+    edit: (() -> Unit)?,
+    state: MediaViewerState,
+    onEdit: (EditorTarget) -> Unit
+): ((Long) -> Unit)? = edit?.let {
+    { atMs ->
+        state.original.end()
+        onEdit(EditorTarget(state.currentId, chapterAtMs = atMs))
+    }
+}
+
+/**
  * Applies a size change to the file on screen and writes nothing (RD-701): it lasts
  * while this file is shown, and the next one opens at its kind's default.
  */

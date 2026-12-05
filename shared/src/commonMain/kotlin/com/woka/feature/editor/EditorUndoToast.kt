@@ -11,8 +11,8 @@ import com.woka.core.ui.components.ToastAction
 import com.woka.core.ui.components.ToastText
 import com.woka.core.ui.components.rememberToastTimer
 
-/** A removal that can still be taken back: what it says, and the session's undo. */
-class PendingUndo(val message: String, val undo: () -> Unit)
+/** A removal that can still be taken back: what it says, and the session's undo — none for a note. */
+class PendingUndo(val message: String, val undo: (() -> Unit)?)
 
 /**
  * The last removal in the editor, for as long as its toast is up (RD-401, `app.js`
@@ -33,10 +33,18 @@ object EditorUndoToast {
         pending = PendingUndo(message, undo)
     }
 
+    /**
+     * A note with nothing to take back, in the same place for the same time — why `Add chapter
+     * at playhead` added nothing, how `Move start…` is placed (R110-004, the prototype's `toast`).
+     */
+    fun say(message: String) {
+        pending = PendingUndo(message, null)
+    }
+
     fun undo() {
         val last = pending ?: return
         pending = null
-        last.undo()
+        last.undo?.invoke()
     }
 
     fun dismiss(of: PendingUndo? = pending) {
@@ -51,6 +59,6 @@ fun EditorUndoBanner() {
     val onHover = rememberToastTimer(last, TOAST_UNDO_MS) { EditorUndoToast.dismiss(last) }
     Toast("editor-undo-toast", onHover = onHover) {
         ToastText(last.message)
-        ToastAction("Undo", "editor-undo-toast-undo") { EditorUndoToast.undo() }
+        if (last.undo != null) ToastAction("Undo", "editor-undo-toast-undo") { EditorUndoToast.undo() }
     }
 }

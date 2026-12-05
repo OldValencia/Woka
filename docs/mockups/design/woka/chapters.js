@@ -60,6 +60,24 @@ function saveChapterTitle(input){
   if(name===(chapter.name??''))return;
   commit(()=>{chapter.name=name;},()=>{renderTimeline();renderEditStatus();});
 }
+/* "Starts at": h:mm:ss.f, m:ss.f or seconds; past a neighbour as Move start… goes. False, with the reason, where none can start. */
+function parseChapterTime(text){
+  const parts=text.trim().split(':');
+  if(parts.length>3||!/^\d+(\.\d*)?$/.test(parts.at(-1))||parts.slice(0,-1).some(part=>!/^\d+$/.test(part)))return null;
+  const seconds=Number(parts.at(-1)),units=parts.slice(0,-1).map(Number);
+  if((units.length&&seconds>=60)||(units.length===2&&units[1]>=60))return null;
+  return units.reduce((total,unit)=>total*60+unit,0)*60+seconds;
+}
+function saveChapterStart(input){
+  const chapter=chapterOf(input.dataset.chapter);if(!chapter)return false;
+  const range=chapterRanges().find(each=>each.chapter?.id===chapter.id);
+  if(!range||input.value.trim()===formatTime(range.start))return true;
+  const time=parseChapterTime(input.value);
+  const why=time===null?'Type a time like 1:05.5, or seconds.':time>=duration()?`The video ends at ${formatTime(duration())}.`:!chapterFree(time,chapter.id)?(time>=duration()-CHAPTER_FRAME?'A chapter cannot start on the last frame.':'A chapter already starts here.'):null;
+  if(why){toast(why);input.value=input.defaultValue;return false;}
+  commit(()=>Object.assign(chapter,sourceAt(time)));
+  return true;
+}
 /* Clip edits carry their marks: a split hands the later ones on, a join takes them back, a copy copies them. */
 function chaptersSplit(clip,right){(state.chapters||[]).forEach(chapter=>{if(chapter.clip===clip.id&&chapter.source>=right.sourceStart)chapter.clip=right.id;});}
 function chaptersJoin(from,into){(state.chapters||[]).forEach(chapter=>{if(chapter.clip===from.id)chapter.clip=into.id;});}
@@ -117,13 +135,16 @@ function chapterScopeHtml(chapter){
   const range=chapterRanges().find(each=>each.chapter?.id===chapter.id);
   return `<div class="scope clip-scope">
       ${button('scope-all',`${icon('chevronLeft')} Whole video`,'crumb clip-scope-back','data-tip="Back to settings for the whole video (Esc)"')}
-      <label class="chapter-title" for="chapter-title">
-        <span class="chapter-title-heading"><span id="chapter-title-label">Chapter title</span><span class="chapter-duration">${range?`${formatTime(range.start)} – ${formatTime(range.end)}`:''}</span></span>
-        <span class="chapter-title-entry">
-          <input id="chapter-title" class="text-input" data-chapter="${chapter.id}" value="${escapeHtml(chapter.name??'')}" placeholder="Untitled" aria-labelledby="chapter-title-label">
-          ${icon('markup')}
-        </span>
-      </label>
+      <div class="chapter-title">
+        <label class="chapter-title-name" for="chapter-title">
+          <span class="chapter-title-heading"><span id="chapter-title-label">Chapter title</span><span class="chapter-duration">${range?`${formatTime(range.start)} – ${formatTime(range.end)}`:''}</span></span>
+          <span class="chapter-title-entry">
+            <input id="chapter-title" class="text-input" data-chapter="${chapter.id}" value="${escapeHtml(chapter.name??'')}" placeholder="Untitled" aria-labelledby="chapter-title-label">
+            ${icon('markup')}
+          </span>
+        </label>
+        <label class="chapter-start-row" for="chapter-start"><span>Starts at</span><input id="chapter-start" class="chapter-start-input" data-chapter="${chapter.id}" value="${range?formatTime(range.start):''}" spellcheck="false"></label>
+      </div>
     </div>`;
 }
 /* The Clips tab with nothing selected: every clip and every chapter, each row selecting what it names. */
@@ -134,7 +155,10 @@ function clipsOverview(){
   const chapters=ranges.map(range=>range.lead?row('chapter-lead',null,`${icon('plus')} Add chapter`,formatTime(range.start),'ghost'):row('select-chapter',range.chapter.id,escapeHtml(chapterTitle(range.chapter)),formatTime(range.start),range.chapter.name?'':'untitled')).join('');
   return `${section('Clips',`<div class="overview-list">${clips}</div>${wellButton('split','clips','Split at playhead','','data-tip="Split the clip under the playhead (S)"')}`)}${section('Chapters',`${ranges.length?`<div class="overview-list">${chapters}</div>`:'<p class="chapter-note">No chapters yet. Add one where a part of the video begins.</p>'}${wellButton('add-chapter','plus','Add chapter at playhead')}`)}`;
 }
-function chapterPanel(){return `<p class="chapter-note">A chapter runs until the next one starts. Drag its start on the timeline, or use Move start… to place it past a neighbour.</p>${textAction('delete-chapter','trash','Delete chapter')}`;}
+/* "Save chapter" saves nothing the edit has not already taken: it leaves the chapter as "Whole video" does,
+   a close the hand looks for under the fields (the author, 2026-12-05). Enter in either field does the same. */
+function chapterPanel(){return `<p class="chapter-note">A chapter runs until the next one starts. Drag its start on the timeline, or use Move start… to place it past a neighbour.</p>${wellButton('save-chapter','check','Save chapter')}${textAction('delete-chapter','trash','Delete chapter')}`;}
+function leaveChapter(){state.selection=null;render();}
 function initChapters(){
   document.addEventListener('pointermove',movePickup);
   document.addEventListener('pointerdown',event=>{if(!chapterPickup)return;event.preventDefault();event.stopPropagation();endPickup(event.button===0&&!!event.target.closest('#timeline'));},true);

@@ -134,9 +134,9 @@ internal fun EditorHostControls(
                 choice?.let(session::saveSize)
                 write()
             },
-            copy = { size ->
+            copy = { size, container ->
                 question = null
-                copyExport?.let { run(it.copy(size = size), false) }
+                copyExport?.let { run(it.copy(size = size, container = container), false) }
             },
             frame = {
                 question = null

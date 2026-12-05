@@ -21,7 +21,9 @@ internal class SourceProbe(
     val keyframesMs: List<Long>,
     val format: String,
     /** The stream's colour — a PQ or HLG source is tone mapped on the encode path. */
-    val hdr: HdrInfo
+    val hdr: HdrInfo,
+    /** The video's frame rate, or null where it does not say — a chapter's last-frame rule (R110-004). */
+    val frameRate: Double? = null
 )
 
 internal fun probeSource(source: File, alive: () -> Boolean = { true }): SourceProbe = withGrabber(source) { grabber ->
@@ -30,7 +32,8 @@ internal fun probeSource(source: File, alive: () -> Boolean = { true }): SourceP
     val keyframes = keyframesMs(grabber, alive)
     // The player's length, which counts a file whose header states none (VF-001); the header's
     // 0 rendered a `[0, 0)` film into an empty file reported as saved (1.0.6 review).
-    SourceProbe(grabber.lengthMs(source), keyframes, grabber.format.orEmpty(), declaredColour(grabber))
+    val fps = grabber.videoFrameRate.takeIf { it.isFinite() && it > 1.0 }
+    SourceProbe(grabber.lengthMs(source), keyframes, grabber.format.orEmpty(), declaredColour(grabber), fps)
 }
 
 /**

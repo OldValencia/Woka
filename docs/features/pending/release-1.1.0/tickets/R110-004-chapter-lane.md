@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **State** | Specified (2026-12-04) |
+| **State** | Implemented (2026-12-05), awaiting the author's desktop check |
 | **Order** | After R110-003. Comes before [ME-220](ME-220-optional-timeline-snapping.md) |
 | **Depends on** | R110-003 (the ⚙ Chapters page and its Edit chapters pencil) |
 | **Feature** | [Woka 1.1.0](../release-1.1.0.md) |
@@ -294,3 +294,67 @@ built and tested before any UI.
   group and writes MP4 with chapters. An AVI with no chapters shows no group.
 - **Checks.** Anti-FQN grep is clean, every touched `.kt` is at most 150 lines, and
   `./gradlew.bat :shared:build` is green.
+
+## Decided while building (2026-12-05)
+
+- **A cut film with no chapter list** shows its embedded chapters in the viewer laid out by the
+  import rule, the same way the editor lane shows them (the author). `resultChapters` in
+  `VideoEditorReads.kt` is the one computation both use; an uncut film with no list keeps the
+  embedded table as before.
+- **Selecting a chapter is a history step**, the same as selecting a clip (the author).
+- **Render uses a remux pass.** `FFmpegFrameRecorder` keeps its format context private and writes
+  the header inside `start()`, so there is no hook before the header. After the main pass,
+  `writeChapters` (`render/RenderChapters.kt`, `ChapterRemux.kt`) stream-copies the output once more
+  with the chapters attached, and replaces it. Only `mp4`/`m4v`, `mov`, `mkv` and `webm` get the
+  pass; a Dolby Vision profile 5 copy keeps `strict unofficial`.
+- **The pencil** opens the editor on the chapter under the play head (result time, through the
+  clock). In the untitled stretch before the first mark nothing is selected. In fullscreen and PiP
+  the pencil stays disabled: those overlays have no Edit. *Taken without asking — to confirm.*
+- **`chapterSegmentsOnResult` is gone.** The slider's segments and the ⚙ page both read
+  `rememberShownChapters`, so ME-285's hiding on a cut film is removed.
+- **Bugs found on the way:**
+  - `VideoPlayerHolder.strip` was a plain field, so a Clips overview composed before the timeline
+    stayed empty. It is snapshot state now.
+  - Save dropped a Trim op that cut nothing but carried chapters (`onlyLiveClips`). It now keeps any
+    op that states a chapter list, an emptied one included.
+- **A chapter on the film's last frames vanished from the lane** (the author, 2026-12-05): a cell
+  was drawn from start to start less a 2 px gap with no floor, so on an hour-long film at Fit, one a
+  frame from the end was 0 px wide — not drawn, not grabbable, and the panel could only rename it.
+  Decided with the author:
+  - A cell is never narrower than `chapterMinWidth` (9 dp, the handle and a sliver). A cell too
+    narrow grows leftwards, laid out from the end back, so the last one stays inside the lane and
+    none hides under the next. Near the end the handle is drawn a little left of its true time.
+    The drag limit is unchanged: a frame short of the end.
+  - **`Starts at`** is a second row in the title card (`ChapterStartField.kt`): `h:mm:ss.f`,
+    `m:ss.f` or seconds. Enter or leaving it applies one step, past the neighbours if typed, as
+    `Move start…` does; Esc puts it back. On another start, on the last frame, past the end or
+    unreadable, a toast says why and the field keeps the old start. In the prototype too
+    (`chapterScopeHtml`), since 2026-12-05.
+- **`Save chapter` and Enter** (the author, 2026-12-05). The panel had no close under its fields,
+  and Enter only dropped the focus, so an edit felt unfinished. `Save chapter` (a well button
+  with Phosphor's `check`, above `Delete chapter`) saves nothing the edit has not already taken:
+  it leaves the chapter as `‹ Whole video` does. Enter in the title or in `Starts at` applies the
+  field and leaves the same way; a refused start keeps the panel and the field focused. Named
+  "Save chapter", not "Save", so it does not read as writing the file, which only `Done` does.
+  Prototype: `chapters.js` `chapterPanel`, `saveChapterStart`; `app.js` key handling.
+- **One chapter in the viewer** (the author, 2026-12-05): ⚙ → Chapters lists it, and the seek bar
+  stays undivided, which is right for a single chapter.
+- **The ⚙ menu closed on the way into a shorter page** (the author, 2026-12-05). It is docked by
+  its bottom, so Chapters with one row dropped its top below the pointer and the Exit closed it.
+  Every page shorter than the first had the same flaw. Decided with the author: the menu never
+  shrinks while open; each opening keeps the tallest page shown so far, a shorter page sits at the
+  top (`PlayerSettingsOverlay`). The first attempt reset the height in a `LaunchedEffect`, which
+  runs after the first measure and zeroed it, so the menu still shrank; the height and the page
+  now live inside the popover's content, which each opening composes afresh.
+- **The new lane pushes the lower lanes down,** so `MarkupLaneUiTest` scrolls each row into view
+  before pointer input.
+- **Native image.** The remux calls JavaCPP entry points the JVM build had not used before
+  (`avformat_alloc_output_context2`, `av_mallocz`, `avcodec_parameters_copy`,
+  `av_interleaved_write_frame`); none is in `desktopApp/native-image/app/reachability-metadata.json`.
+  Run the native-image agent audit before the MSI build.
+
+## Left for the author's desktop check
+
+- `ffprobe -show_chapters` and another player on a rendered MP4 and MKV (the tests read the
+  chapters back through FFmpeg only).
+- The pencil from ⚙ → Chapters on a cut film, and the AVI Format group in the real dialog.

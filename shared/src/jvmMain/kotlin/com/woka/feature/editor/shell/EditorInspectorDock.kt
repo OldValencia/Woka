@@ -52,10 +52,12 @@ internal fun EditorInspectorDock(
     Box(modifier = Modifier.width(panelWidth).fillMaxHeight().clipToBounds()) {
         Row(modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true)) {
             Box(Modifier.width(1.dp).fillMaxHeight().background(Theme.room.line))
+            // A chapter (R110-004): no tool applies, so no tabs and no scope — the engine's panel alone.
+            val aside = engine.selectsAside(document, selectedClip)
             EditorInspectorPanel(
-                scope = scope,
-                tabs = tabs.shown,
-                tab = tabs.tab,
+                scope = scope.takeUnless { aside },
+                tabs = if (aside) emptyList() else tabs.tabs,
+                tab = if (aside) tabs.tabs.firstOrNull { tab -> tab.tools.any { engine.drawsPanel(it.manifest.id) } } else tabs.tab,
                 unavailable = unavailable,
                 onSelectTab = tabs::choose,
                 session = session,

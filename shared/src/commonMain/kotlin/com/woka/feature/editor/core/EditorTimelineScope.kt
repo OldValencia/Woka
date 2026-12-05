@@ -42,6 +42,9 @@ interface EditorTimelineScope {
      */
     fun pick(id: String?, key: Int, step: Boolean = true) = select(id)
 
+    /** Selects [id] as the state the sitting opened in, before any edit: no step, never undone (R110-004). */
+    fun openOn(id: String) = select(id)
+
     /** Gives layer [to] the look of layer [from] — a split's new half, a duplicate. */
     fun copyLayer(from: Int, to: Int) {}
 

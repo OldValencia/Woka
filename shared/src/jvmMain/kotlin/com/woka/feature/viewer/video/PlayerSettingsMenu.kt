@@ -37,13 +37,18 @@ internal fun PlayerSettingsMenuList(
     page: PlayerSettingsPage = Main,
     onPage: (PlayerSettingsPage) -> Unit = {},
     isFullscreen: Boolean = false,
-    onEditChapters: (() -> Unit)? = null
+    onEditChapters: ((Long) -> Unit)? = null
 ) {
     val repo = remember { AppDependencies.settingsRepository }
     val settings by repo.settings.collectAsState()
     val audio = videoState.isAudioOnly
-    // Hidden on a film `Done` cut (ME-285): its rows seek in source time, which a cut moved.
-    val hasChapters = videoState.tracks.chapters.isNotEmpty() && rememberResultClock(videoState) == null
+    // On the result, a cut film's included (R110-004): what the edit states, else the file's table.
+    val hasChapters = rememberShownChapters(videoState).isNotEmpty()
+    val clock = rememberResultClock(videoState)
+    // Where the play head is on the result, read as the pencil is pressed.
+    val editChapters = onEditChapters?.let { edit ->
+        { edit(clock?.toTimeline(videoState.currentPositionMs) ?: videoState.currentPositionMs) }
+    }
     val hasSync = videoState.tracks.hasAnySubtitle || videoState.hasAudio
     // A page whose subject has gone — another file, a cut — falls back to the first.
     val shown = when (page) {
@@ -56,7 +61,7 @@ internal fun PlayerSettingsMenuList(
     Column(modifier = Modifier.fillMaxWidth()) {
         if (shown != Main) {
             PlayerMenuHeader(shown.title, onBack = { onPage(Main) }) {
-                if (shown == Chapters) EditChaptersButton(onEditChapters)
+                if (shown == Chapters) EditChaptersButton(editChapters)
             }
         }
         Column(

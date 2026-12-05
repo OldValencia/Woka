@@ -64,6 +64,18 @@ fun EditorSession.focusClip(id: String?, key: Int) {
     _document.value = next
 }
 
+/**
+ * Opens the film with [id] selected, as the state the sitting started in (R110-004: the viewer's
+ * Edit chapters pencil): no step, so Undo never walks back past it. Before any edit only; after
+ * one it is [focusClip], a selection inside the step in hand.
+ */
+fun EditorSession.openOnSelection(id: String) {
+    focusClip(id, NO_CLIP)
+    val history = _history.value
+    if (!film.linear || history.canUndo || history.canRedo) return
+    _history.value = history.copy(shots = history.shots.map { shotNow() })
+}
+
 /** The one push a step goes through: a linear session keeps its whole state beside it. */
 internal fun EditorSession.record(document: EditDocument, change: LayerChange? = null) {
     _history.value = _history.value.push(document, change, shotNow().takeIf { film.linear })

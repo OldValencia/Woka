@@ -38,5 +38,18 @@ data class EditorExport(
      * A still of the moment under the play head rather than the whole edit — the timeline's
      * `Save frame as photo…`. The shell uses this to identify the frame export.
      */
-    val frame: Boolean = false
+    val frame: Boolean = false,
+    /** The container the export dialog's Format group picked (R110-004), or null for the engine's own. */
+    val container: String? = null
 )
+
+/** A container the export dialog offers (R110-004): its [key], its button's [label], the note once picked. */
+@Immutable
+data class ExportFormat(val key: String, val label: String, val note: String)
+
+/**
+ * The export dialog's Format group (R110-004), its first choice the default. [resizedNote] is
+ * what it says while a size other than Original rules the choice out.
+ */
+@Immutable
+data class ExportFormats(val choices: List<ExportFormat>, val resizedNote: String)

@@ -64,7 +64,8 @@ internal fun convertToMp4(source: File, alive: () -> Boolean, progress: (Float) 
 
 private class Mp4Probe(val durationMs: Long, val copies: Boolean)
 
-private fun copiesIntoMp4(grabber: FFmpegFrameGrabber): Boolean =
+/** Whether `mp4` holds the streams [grabber] opened as they are; the AVI Format group asks it too (R110-004). */
+internal fun copiesIntoMp4(grabber: FFmpegFrameGrabber): Boolean =
     grabber.videoCodec in COPYABLE_VIDEO &&
         (grabber.audioChannels == 0 || grabber.audioCodec in COPYABLE_AUDIO)
 

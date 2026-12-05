@@ -7,6 +7,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -29,11 +30,13 @@ private const val PAN_PX = 60f
  * around the pointer; sideways — or with Shift, which Windows turns into sideways — pans. A
  * plain wheel is left unconsumed for the lanes' own vertical scroll, which a tall Markup lane
  * needs now the timeline has the height the author gives it. [startPx] is the label column the
- * lanes start after.
+ * lanes start after. **On the `Initial` pass**, since the ruler was pinned above the scrolling
+ * lanes (R110-004): the wheel is read on the tracks around the scroll, and has to be taken before
+ * the scroll, inside, sees it.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 internal fun Modifier.stripZoomWheel(zoom: StripZoom, layout: StripLayout, startPx: Float) =
-    onPointerEvent(PointerEventType.Scroll) { event ->
+    onPointerEvent(PointerEventType.Scroll, PointerEventPass.Initial) { event ->
         val change = event.changes.first()
         val delta = change.scrollDelta
         when {

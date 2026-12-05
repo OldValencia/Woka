@@ -55,7 +55,9 @@ internal fun EditorHost(
     var frameIndex by remember(target.path) { mutableStateOf(target.frameIndex) }
 
     val engine: EditorEngine? = remember(target.path, frameIndex) {
-        dependencies.factory.create(target.path, frameIndex, target.clock)
+        dependencies.factory.create(target.path, frameIndex, target.clock)?.also { engine ->
+            target.chapterAtMs?.let { engine.openOnChapterAt(it) }
+        }
     }
 
     if (engine == null) {

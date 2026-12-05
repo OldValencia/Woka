@@ -220,6 +220,7 @@ function action(name,node){
     'merge-chapter-previous':()=>mergeChapter(state.selection,false),
     'merge-chapter-next':()=>mergeChapter(state.selection,true),
     'delete-chapter':()=>deleteChapter(),
+    'save-chapter':()=>leaveChapter(),
     'close-modal':()=>$('#dialog').close(),
     'confirm-reset':()=>{$('#dialog').close();commit(()=>{const mode=state.mode;state=initialState();state.mode=mode;state.tool='styles';state.audio=[];if(mode==='video'){state.clips=[fullClip()];state.chapters=sceneState(currentScene,false).chapters;}});}
   };
@@ -265,6 +266,7 @@ document.addEventListener('input',event=>{
 });
 document.addEventListener('change',event=>{
   if(event.target.id==='chapter-title'){saveChapterTitle(event.target);return;}
+  if(event.target.id==='chapter-start'){saveChapterStart(event.target);return;}
   if(!event.target.dataset.value)return;
   flushInput();render();
 });
@@ -298,10 +300,12 @@ $('#audio-file').onchange=event=>{
   readAudioFile(file);event.target.value='';
 };
 document.addEventListener('keydown',event=>{
-  if(event.target.id==='chapter-title'&&['Enter','Escape'].includes(event.key)&&!event.isComposing){
+  if(['chapter-title','chapter-start'].includes(event.target.id)&&['Enter','Escape'].includes(event.key)&&!event.isComposing){
     event.preventDefault();
-    if(event.key==='Escape')event.target.value=event.target.defaultValue;
-    event.target.blur();
+    if(event.key==='Escape'){event.target.value=event.target.defaultValue;event.target.blur();return;}
+    // Enter applies the field and leaves the chapter, as "Save chapter" does — unless the start was refused.
+    const kept=event.target.id==='chapter-start'?saveChapterStart(event.target):(saveChapterTitle(event.target),true);
+    if(kept)leaveChapter();
     return;
   }
   const dialog=$('#dialog');

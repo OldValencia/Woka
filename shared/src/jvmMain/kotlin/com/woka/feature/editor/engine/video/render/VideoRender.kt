@@ -45,7 +45,9 @@ internal fun renderVideo(
     registry: EditorToolRegistry,
     sourceSize: IntSize,
     alive: () -> Boolean,
-    progress: (Float) -> Unit
+    progress: (Float) -> Unit,
+    /** The file's own chapters and an AVI's picked container (R110-004). */
+    choices: RenderChoices = RenderChoices()
 ): EditSaveResult {
     var scratch: File? = null
     return try {
@@ -69,7 +71,8 @@ internal fun renderVideo(
         // A clip at another speed, or a freeze, is retimed — which a packet copy cannot do.
         val copies = !pixelWork && sound == null && copiesInto(source.extension) && clips.all { it.speed == 1f && !it.isFreeze } &&
             clips.all { clip -> probe.keyframesMs.any { it in clip.fromMs..clip.fromMs + KEYFRAME_SLACK_MS } }
-        val target = renderTargetBeside(source, renderExtension(source.extension, copies))
+        // An AVI with chapters copies into the container its export picked (R110-004); an encode is MP4.
+        val target = renderTargetBeside(source, choices.container?.takeIf { copies } ?: renderExtension(source.extension, copies))
         scratch = scratchBeside(target)
         val format = containerFormat(target.extension, probe.format)
         if (copies) {
@@ -85,6 +88,9 @@ internal fun renderVideo(
                 buffers.values.forEach { it.close() }
             }
         }
+        // The chapters on the result, where the container holds them (R110-004).
+        val chapters = renderChapters(document, choices.embedded, clips, probe.frameRate)
+        writeChapters(scratch, format, chapters, copies && probe.hdr.dolbyVisionProfile5, alive)
         if (!alive()) {
             scratch.delete()
             return EditSaveResult.NothingToDo
@@ -110,6 +116,10 @@ private fun copyClips(
 ) = withGrabber(source) { grabber ->
     val recorder = FFmpegFrameRecorder(target, grabber.imageWidth, grabber.imageHeight, grabber.audioChannels)
     recorder.format = format
+    // Another container's tags are not this one's, and its muxer refuses them (`copyWhole`'s reason).
+    if (format != containerFormat(source.extension, format)) grabber.formatContext.let { context ->
+        for (stream in 0 until context.nb_streams()) context.streams(stream).codecpar().codec_tag(0)
+    }
     // movenc otherwise drops the dvcC/dvvC record while retaining P5 packets (DV5-102).
     if (grabber.isDoviProfile5()) recorder.setOption("strict", "unofficial")
     recorder.start(grabber.formatContext)

@@ -111,9 +111,7 @@ fun MediaViewerTimeSlider(
                 onHoverChange(fraction != null)
                 preview?.request(fraction?.let { clock.sourceOf((it * shownMs).toLong()) })
             },
-            segments = videoState?.tracks?.chapters.orEmpty().let { chapters ->
-                if (clock == null) chapterSegments(chapters, sourceMs) else chapterSegmentsOnResult(chapters, clock.ranges)
-            },
+            segments = rememberChapterSegments(videoState, shownMs),
             style = defaultMediaSliderStyle(),
             modifier = Modifier.weight(1f).testTag("viewer-seek")
         )

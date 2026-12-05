@@ -2,7 +2,6 @@ package com.woka.unit
 
 import androidx.compose.runtime.mutableStateOf
 import com.woka.feature.editor.shell.EditorTabState
-import com.woka.feature.editor.shell.tabFor
 import com.woka.feature.editor.shell.tabsOf
 import com.woka.feature.editor.tools.adjust.AdjustTool
 import com.woka.feature.editor.tools.cover.CoverTool
@@ -17,7 +16,6 @@ import com.woka.feature.editor.tools.trim.TrimTool
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 /** The inspector's tabs as the prototype names them (RD-201), from the real tools. */
 class EditorTabsTest {
@@ -33,7 +31,7 @@ class EditorTabsTest {
     fun `a film puts Clip first and Sound last, and Cover has no tab`() {
         val film = photo + listOf(TrimTool, SoundTool, CoverTool)
         assertEquals(
-            listOf("Clip", "Styles", "Adjust", "Transform", "Markup", "Sound"),
+            listOf("Clips", "Styles", "Adjust", "Transform", "Markup", "Sound"),
             tabsOf(film).map { it.title }
         )
     }
@@ -58,18 +56,10 @@ class EditorTabsTest {
     }
 
     @Test
-    fun `a hidden Clip is not shown, the first shown tab opens, and a clip click still finds it`() {
+    fun `a film opens on Clips, which is always there and first`() {
         val film = photo + listOf(TrimTool, SoundTool, CoverTool)
-        val chosen = mutableStateOf<String?>(TrimTool.manifest.id)
-        val state = EditorTabState(tabsOf(film), emptyMap(), chosen, hidden = setOf(TrimTool.manifest.id))
-        assertTrue(state.shown.none { it.id == TrimTool.manifest.id }, "Clip is drawn with no clip selected")
-        assertEquals("Styles", state.tab?.title)
-        assertEquals(TrimTool.manifest.id, tabFor(state.tabs, state.tab, TrimTool.manifest.id, null)?.id)
-    }
-
-    @Test
-    fun `only Clip comes and goes with the selection`() {
-        val film = photo + listOf(TrimTool, SoundTool, CoverTool)
-        assertEquals(listOf(TrimTool.manifest.id), film.filter { it.manifest.clipOnly }.map { it.manifest.id })
+        val state = EditorTabState(tabsOf(film), emptyMap(), mutableStateOf(null))
+        assertEquals(TrimTool.manifest.id, state.tabs.first().id)
+        assertEquals("Clips", state.tab?.title)
     }
 }

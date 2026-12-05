@@ -14,13 +14,15 @@ import com.woka.feature.editor.core.pickClip
 import com.woka.feature.editor.shell.CanvasKeys
 import com.woka.feature.editor.shell.EditorFrameControls
 
-/** A film for the shell: three clips once [cut], the second 2.4 s long, or one uncut. */
-internal class FilmFixture(private val cut: Boolean) :
+/** A film for the shell: three clips once [cut], the second 2.4 s long, or one uncut; [aside] its chapters. */
+internal class FilmFixture(private val cut: Boolean, private val aside: Set<String> = emptySet()) :
     EditorEngine by FixtureEngine(kind = MediaKind.Video, frames = EditorFrames(clips = true)) {
     override fun framesIn(document: EditDocument): EditorFrames = EditorFrames(count = if (cut) 3 else 1, clips = true)
 
     override fun clipScopeOf(document: EditDocument, id: String?): ClipScope? =
         if (cut && id == "c2") ClipScope(number = 2, lengthMs = 2_400) else null
+
+    override fun selectsAside(document: EditDocument, id: String?): Boolean = id in aside
 }
 
 /**
@@ -33,10 +35,12 @@ internal fun onFilm(
     cut: Boolean,
     selected: String?,
     keys: CanvasKeys? = null,
+    /** Ids the engine selects aside — chapters (R110-004). */
+    aside: Set<String> = emptySet(),
     block: ComposeUiTest.(EditorHarness) -> Unit
 ) = onEditor(tools) { harness ->
     onUi {
-        val engine = FilmFixture(cut)
+        val engine = FilmFixture(cut, aside)
         setContent {
             EditorUnderShell(
                 harness = harness,

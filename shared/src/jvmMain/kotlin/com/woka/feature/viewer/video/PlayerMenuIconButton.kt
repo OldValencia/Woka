@@ -28,8 +28,9 @@ import org.jetbrains.compose.resources.painterResource
 internal const val EDIT_CHAPTERS_TAG = "player-edit-chapters"
 
 /**
- * The pencil beside the Chapters heading. Disabled — drawn, never clickable — while
- * [onEdit] is null: until the clip-based chapter editor (R110-004) can take the file.
+ * The pencil beside the Chapters heading: the editor, on the chapter the play head is in
+ * (R110-004). Disabled — drawn, never clickable — while [onEdit] is null: where the viewer
+ * offers no Edit, the fullscreen and PiP window among them.
  */
 @Composable
 internal fun EditChaptersButton(onEdit: (() -> Unit)?) {

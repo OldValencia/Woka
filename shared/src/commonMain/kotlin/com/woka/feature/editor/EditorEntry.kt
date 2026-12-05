@@ -18,7 +18,9 @@ data class EditorTarget(
     val path: String,
     val frameIndex: Int = 0,
     /** An animation's clock as the viewer left it (RD-501); the defaults are a fresh open. */
-    val clock: FrameClockStart = FrameClockStart()
+    val clock: FrameClockStart = FrameClockStart(),
+    /** A film's play head on the result, from the viewer's Edit chapters (R110-004): its chapter opens selected. */
+    val chapterAtMs: Long? = null
 )
 
 /**

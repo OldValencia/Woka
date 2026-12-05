@@ -2,16 +2,24 @@ package com.woka.feature.editor.engine.video
 
 import androidx.compose.ui.unit.IntSize
 import com.woka.core.data.StillColorInfo
+import com.woka.core.ui.image.EditedChapter
 import com.woka.feature.editor.core.EditPayload
 import com.woka.feature.editor.recipe.EditRecipe
+import com.woka.feature.editor.tools.trim.ChapterMark
+import com.woka.feature.editor.tools.trim.TrimClip
+import com.woka.feature.editor.tools.trim.chapterFrameMs
+import com.woka.feature.editor.tools.trim.chaptersOf
+import com.woka.feature.editor.tools.trim.onResult
+import com.woka.feature.editor.tools.trim.wholeSource
+import com.woka.feature.viewer.video.engine.probe.probeChapterMarks
 import com.woka.feature.viewer.video.engine.probe.toColour
 import com.woka.feature.viewer.video.engine.track.readStreamHdrInfo
 import org.bytedeco.javacv.FFmpegFrameGrabber
 import java.io.File
 
 /**
- * The two questions the video engine asks a file before anything has been edited: how
- * large its picture is, and what it already carries.
+ * The questions the video engine asks a file before anything has been edited: how large
+ * its picture is, what colour it is, which chapters it has and what it already carries.
  *
  * Split out of `VideoEditorEngine` when ME-288 gave it a save and pushed that file past
  * the size mandate — `ImageEditorReads`' cut, made for the same reason and along the same
@@ -41,6 +49,42 @@ internal fun codedFrameSize(file: File): IntSize =
  */
 internal fun codedColour(file: File): StillColorInfo =
     onHeader(file) { it.readStreamHdrInfo().toColour() } ?: StillColorInfo.Sdr
+
+/**
+ * The file's own chapters, every one a mark on the whole-file clip (R110-004) — read through
+ * the same capped probe: the container states its chapters in its header, which opening it
+ * reads whatever `probesize` allows. None on any failure.
+ */
+internal fun codedChapters(file: File): List<ChapterMark> =
+    onHeader(file) { probeChapterMarks(it, it.lengthInTime / 1000L) }.orEmpty()
+
+/**
+ * What the viewer's fold asks a film's header (R110-004), in the one open `codedFrameSize`
+ * already made: the size the fold is addressed in, and what the chapters are laid on — the
+ * length an uncut film's one clip spans, the frame no chapter starts on, the file's own marks.
+ */
+internal class FoldHeader(val size: IntSize, val durationMs: Long, val frameRate: Double?, val chapters: List<ChapterMark>)
+
+/** [FoldHeader] for [file]; a zero size and no chapters on any failure, as `codedFrameSize`. */
+internal fun foldHeader(file: File): FoldHeader = onHeader(file) {
+    val durationMs = it.lengthInTime / 1000L
+    val fps = it.videoFrameRate.takeIf { rate -> rate.isFinite() && rate > 1.0 }
+    FoldHeader(IntSize(it.imageWidth, it.imageHeight), durationMs, fps, probeChapterMarks(it, durationMs))
+} ?: FoldHeader(IntSize.Zero, 0L, null, emptyList())
+
+/**
+ * The chapters the viewer shows (R110-004): the recipe's marks, else — on a cut film — the
+ * file's own, laid on the clips by the editor's import rule (the author, 2026-12-04), so the
+ * viewer shows what the editor would open on. Null on an uncut film whose recipe states none:
+ * its table stands, in source time, which is then the result's.
+ */
+internal fun resultChapters(stored: List<ChapterMark>?, clips: List<TrimClip>, header: FoldHeader): List<EditedChapter>? {
+    if (stored == null && clips.isEmpty()) return null
+    val laidOn = clips.ifEmpty { wholeSource(header.durationMs) }
+    return chaptersOf(stored, header.chapters, laidOn)
+        .onResult(laidOn, chapterFrameMs(header.frameRate))
+        .map { EditedChapter(it.startMs, it.endMs, it.title) }
+}
 
 private fun <T> onHeader(file: File, read: (FFmpegFrameGrabber) -> T): T? = runCatching {
     val grabber = FFmpegFrameGrabber(file).apply {

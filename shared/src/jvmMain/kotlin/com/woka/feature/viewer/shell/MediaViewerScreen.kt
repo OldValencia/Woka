@@ -71,6 +71,7 @@ fun MediaViewerScreen(
     val copyAction = rememberCopyAction(activeItem, state.frameIndex)
     val infoAction = { if (activeItem != null) showInfoDialog = true }
     val editAction = viewerEditAction(videoState != null, activeItem, state, strip, onEdit)
+    val editChapters = viewerEditChapters(editAction, state, onEdit)
     val onSizeModeChange = sizeModeSetter(state, activeItem, settings)
     val toggleFullscreen = { enterFullscreen(state, videoState, activeItem, onClose) }
 
@@ -101,7 +102,7 @@ fun MediaViewerScreen(
                 activeItem = activeItem,
                 mediaVolume = mediaVolume,
                 chrome = ViewerChromeState(settings.mediaViewerCarouselMode, isFullscreen, settings.ambientFill),
-                actions = ViewerActions(editAction, copyAction, infoAction, extra = exportEntries),
+                actions = ViewerActions(editAction, copyAction, infoAction, extra = exportEntries, onEditChapters = editChapters),
                 showInfoDialog = showInfoDialog,
                 onShowInfoDialogChange = { showInfoDialog = it },
                 onVolumeChange = { mediaVolume = it },
