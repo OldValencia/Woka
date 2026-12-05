@@ -85,7 +85,7 @@ change file; the ±5 s and ‹ › buttons name their keys in a tooltip.
 — the selected clip is the scope; the `All Clips` / `This Clip` switch goes for a film.
 
 ### ME-220 — Snapping
-[ME-220 release ticket](../release-1.1.0/tickets/ME-220-optional-timeline-snapping.md) — optional snapping for the playhead and trim edges. Choose a shortcut or checkbox at implementation. ME-244 provides editable external audio edges.
+[ME-220 release ticket](../release-1.1.7/tickets/ME-220-optional-timeline-snapping.md) — optional snapping for the playhead and trim edges. Choose a shortcut or checkbox at implementation. ME-244 provides editable external audio edges.
 
 ---
 
@@ -126,7 +126,7 @@ that waits on a lane already part way there, never longer than a seek. Idle lane
 3 s instead of 10.
 
 ### ME-236 — Hardware decoding for the lanes
-[ME-236 release ticket](../release-1.1.0/tickets/ME-236-hardware-decode-for-lanes.md) — integrate and benchmark CUDA on the editor's lane pool. The [November 10 probe](playback/playback.md#measured--me-236-2026-11-10) measured the pre-roll improvement and trade-offs on the RTX 5080.
+[ME-236 release ticket](../release-1.1.7/tickets/ME-236-hardware-decode-for-lanes.md) — integrate and benchmark CUDA on the editor's lane pool. The [November 10 probe](playback/playback.md#measured--me-236-2026-11-10) measured the pre-roll improvement and trade-offs on the RTX 5080.
 
 ### ME-234 — folded, id retained
 Speed half into ME-216, freeze half into ME-217, the rest — pace and holds owned by the engine — into
@@ -154,7 +154,7 @@ before the row itself.
 The author merged the two: adding a file and laying tracks over the film are one feature.
 
 ### ME-244 — Insert external audio tracks
-[ME-244 release ticket](../release-1.1.0/tickets/ME-244-external-audio-tracks.md) — add one or more external audio tracks, edit their placement, trim and gain, and apply the same mix in playback and export. Builds on ME-233 and ME-241.
+[ME-244 release ticket](../release-1.1.7/tickets/ME-244-external-audio-tracks.md) — add one or more external audio tracks, edit their placement, trim and gain, and apply the same mix in playback and export. Builds on ME-233 and ME-241.
 
 ### ME-245 — Extract the audio to a file
 [ME-245 release ticket](../release-1.1.0/tickets/ME-245-export-edited-audio.md) — export the edited audio from `Create a copy…` → `Audio only…`. Research the initial format choices and default.

@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **State** | Specified, control choice at implementation |
-| **Order** | After [R110-004](R110-004-chapter-lane.md) and ME-244 (author, 2026-12-04). Done when includes snapping editable audio edges, which exist only once ME-244 ships; built earlier, this ticket would be reopened for them. R110-004 does not depend on it: a chapter start snaps through the existing `snapPoints`, as a Markup bar does |
+| **Order** | After [R110-004](../../release-1.1.0/tickets/R110-004-chapter-lane.md) and ME-244 (author, 2026-12-04). Done when includes snapping editable audio edges, which exist only once ME-244 ships; built earlier, this ticket would be reopened for them. R110-004 does not depend on it: a chapter start snaps through the existing `snapPoints`, as a Markup bar does |
 | **Depends on** | Existing clip trim controls and [ME-244](ME-244-external-audio-tracks.md) for editable external-audio edges |
-| **Feature** | [Woka 1.1.0](../release-1.1.0.md) |
+| **Feature** | [Woka 1.1.7](../release-1.1.7.md) |
 
 **Goal.** Align the playhead and dragged video or audio trim edges with nearby timeline boundaries when the user enables snapping. Free positioning remains available for precise edits.
 

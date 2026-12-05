@@ -13,7 +13,7 @@ Umbrella: [`../video-editor.md`](../video-editor.md) §4.4. Ticket ids: **ME-240
 | Ticket | Title | State |
 |---|---|---|
 | [ME-240](tickets/ME-240-mute-volume-fades.md) | Mute, volume and fades | **done 2026-11-04**, build and tests green — *awaiting the by-hand pass* |
-| [ME-244](../../release-1.1.0/tickets/ME-244-external-audio-tracks.md) | Add and mix external audio tracks | Specified for 1.1.0 |
+| [ME-244](../../release-1.1.7/tickets/ME-244-external-audio-tracks.md) | Add and mix external audio tracks | Specified for 1.1.7 |
 | [ME-245](../../release-1.1.0/tickets/ME-245-export-edited-audio.md) | Export the edited mix | Draft, format research first |
 
 Every other block is in [the shared backlog](../backlog.md) §240.
@@ -62,7 +62,7 @@ nobody hears at 300 ms.
 
 ### 3.3 Historical proposal for a shared extra row
 
-The 1.1.0 workflow is specified in [ME-244](../../release-1.1.0/tickets/ME-244-external-audio-tracks.md).
+The 1.1.7 workflow is specified in [ME-244](../../release-1.1.7/tickets/ME-244-external-audio-tracks.md).
 The original proposal below records why a standalone detach action was considered.
 
 Author's decision, 2026-09-03: the default is one row with the sound inside it. Two things summon a

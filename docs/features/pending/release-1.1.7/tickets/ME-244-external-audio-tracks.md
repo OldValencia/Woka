@@ -4,7 +4,7 @@
 |---|---|
 | **State** | Specified, playback and export parity first |
 | **Depends on** | [ME-233 audio across joins](../../video-editor/playback/tickets/ME-233-sound-across-a-join.md), [ME-241 source audio row](../../video-editor/audio/audio.md#36-the-waveform-is-a-peak-file-computed-once) |
-| **Feature** | [Woka 1.1.0](../release-1.1.0.md) |
+| **Feature** | [Woka 1.1.7](../release-1.1.7.md) |
 
 **Goal.** Add one or more audio files on their own rows under the video strip and mix them with the movie's existing sound. The source audio row is the first audio track. Users work with audio on the rows below the picture strip.
 
@@ -18,7 +18,7 @@
 
 - Use one bounded PCM mixer for preview and render. First deliver one external track over the source sound through the full flow: add, move, trim, seek, save, reopen and export. Compare preview with the reopened and exported audio before extending the same flow to overlapping external rows. Reuse the clip audio timing in `AudioSplice` and the render gain and fade behavior in `RenderSound`. Normalize incoming PCM to the mix format, use absolute result sample positions, and trim or pad each contribution at its planned boundaries.
 - Reset source, buffer and filter state on seeks and edits to the timeline. Use incoming timestamps to align the first sample after a seek. Keep monitoring volume independent of authored gain. Choose and verify the overload behavior with overlapping loud inputs before enabling the feature. Start from the [November 10 mix probe](../../video-editor/audio/audio.md#me-244--mixing-external-audio).
-- `Done` preserves the edit for the viewer and the reopened editor. `Create a copy…` bakes the mix into a standalone video. Carry the same mix into [ME-245 audio export](ME-245-export-edited-audio.md) when both features are available. The release scope of ME-244 is adding, moving, trimming and mixing external entries. Split and speed controls for audio entries belong on those same rows and can be scoped separately.
+- `Done` preserves the edit for the viewer and the reopened editor. `Create a copy…` bakes the mix into a standalone video. Carry the same mix into [ME-245 audio export](../../release-1.1.0/tickets/ME-245-export-edited-audio.md) when both features are available. The release scope of ME-244 is adding, moving, trimming and mixing external entries. Split and speed controls for audio entries belong on those same rows and can be scoped separately.
 
 ## Done when
 
