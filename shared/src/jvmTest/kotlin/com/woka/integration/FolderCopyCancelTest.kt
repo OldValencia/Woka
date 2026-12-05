@@ -1,5 +1,6 @@
 package com.woka.integration
 
+import com.sun.nio.file.ExtendedOpenOption
 import com.woka.feature.folder.FolderActions
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -7,8 +8,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.File
-import java.io.FileInputStream
+import java.nio.channels.FileChannel
 import java.nio.file.Files
+import java.nio.file.StandardOpenOption
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -64,14 +66,15 @@ class FolderCopyCancelTest {
     }
 
     /**
-     * A source held open cannot be renamed on Windows, so the move takes its copy path —
-     * the one a move to another volume takes.
+     * A source held open without delete sharing cannot be renamed on Windows, so the move takes
+     * its copy path — the one a move to another volume takes. A plain stream is not enough: on
+     * JetBrains Runtime it shares delete, and the rename goes through.
      */
     @Test
     fun `a cancelled move that had to copy keeps the source`() {
         val file = film()
         val bytes = file.readBytes()
-        FileInputStream(file).use {
+        FileChannel.open(file.toPath(), StandardOpenOption.READ, ExtendedOpenOption.NOSHARE_DELETE).use {
             cancelledMidway { FolderActions.moveFiles(listOf(file.absolutePath), elsewhere.absolutePath, it) }
         }
         assertContentEquals(bytes, file.readBytes(), "the source was touched")

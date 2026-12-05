@@ -4,7 +4,7 @@
 |---|---|
 | **State** | Draft, prototype first |
 | **Order** | First audio ticket of 1.1.7. Before [R117-002](R117-002-encoded-export-keeps-every-track.md), which renders the track picked here, and [ME-244](ME-244-external-audio-tracks.md), whose external rows sit under this one |
-| **Depends on** | Nothing in 1.1.7. [ME-245](../../release-1.1.0/tickets/ME-245-export-edited-audio.md) (1.1.0) already picks a track in its own dialog |
+| **Depends on** | Nothing in 1.1.7. [ME-245](ME-245-export-edited-audio.md) comes after it and defaults to the track picked here |
 | **Feature** | [Woka 1.1.7](../release-1.1.7.md) |
 | **Related** | [Audio](../../video-editor/audio/audio.md), [Render](../../video-editor/render/render.md) |
 

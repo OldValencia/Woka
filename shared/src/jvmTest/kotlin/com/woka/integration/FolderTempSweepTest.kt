@@ -1,9 +1,9 @@
 package com.woka.integration
 
 import com.woka.feature.folder.ORPHAN_AFTER_MS
+import com.woka.feature.folder.openTemp
 import com.woka.feature.folder.sweepOrphanedTemps
 import java.io.File
-import java.io.FileOutputStream
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -44,10 +44,12 @@ class FolderTempSweepTest {
         assertTrue(fresh.exists(), "a temp about to be renamed was swept")
     }
 
+    /** Held the way a copy holds it, which is not how a plain stream does on every runtime. */
     @Test
     fun `an old temp still open for writing stays`() {
-        val written = temp("big.mkv.woka-tmp")
-        FileOutputStream(written, true).use {
+        val written = File(dir, "big.mkv.woka-tmp")
+        openTemp(written).use {
+            written.setLastModified(longAgo)
             sweepOrphanedTemps(dir)
             assertTrue(written.exists(), "a copy in flight lost its temp")
         }

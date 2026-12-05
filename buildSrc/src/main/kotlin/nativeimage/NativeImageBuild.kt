@@ -27,8 +27,10 @@ fun appClasspath(appDir: File): List<File> =
  * Everything `native-image` is told, beyond the classpath. Each switch is ST-001's finding:
  * a GUI-subsystem executable (a console one waits ~300 ms for a terminal before `main`);
  * `compatibility`, never `native` (which miscompiled Compose's `Matrix.invert()`); all locales
- * (a date in a region the build machine is not in hung the Info panel); the heap the JVM's
- * `-Xmx` caps; Bytedeco's DLLs left out, since they load from `resources\javacpp`.
+ * (a date in a region the build machine is not in hung the Info panel); all charsets (without
+ * them the image holds 6 of the JVM's 173, and a sidecar subtitle's `windows-1251` is not one —
+ * measured 2026-12-05, ~5.5 MB); the heap the JVM's `-Xmx` caps; Bytedeco's DLLs left out,
+ * since they load from `resources\javacpp`.
  */
 fun nativeImageArguments(
     appDir: File,
@@ -48,6 +50,7 @@ fun nativeImageArguments(
         "-H:ConfigurationFileDirectories=" + configDirs.joinToString(",") { it.path },
         "-H:ExcludeResources=.*\\.(dll|so|dylib)$",
         "-H:+IncludeAllLocales",
+        "-H:+AddAllCharsets",
         "-H:NativeLinkerOption=/SUBSYSTEM:WINDOWS",
         "-H:NativeLinkerOption=/ENTRY:mainCRTStartup",
         resources?.let { resourceLinkerOption(it) },

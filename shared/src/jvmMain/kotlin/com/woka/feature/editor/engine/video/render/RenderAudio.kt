@@ -77,10 +77,27 @@ internal class RenderAudio(
         }
     }
 
+    /** What a decoded block is copied into before the recorder sees it; grown, never shrunk. */
+    private var copy = ShortArray(0)
+
+    /**
+     * [samples] into the output, **as a copy the recorder can keep** (F5).
+     *
+     * JavaCV's recorder keeps a pointer to the last buffer it was given, and writes the next
+     * array-backed one into it when it fits. Given a grabber's or filter's direct buffer, that
+     * pointer is the other's memory — which the grabber frees on its next sound frame — and the
+     * silence [padTo] writes next went into it. A freed block taken over by the decoder got
+     * zeros where a function pointer was: the native crash in `av_refstruct_*` that took the test
+     * JVM down 3 times in 11 runs (measured 2026-12-05). Only array-backed buffers reach the
+     * recorder, so the pointer it keeps is to a copy of its own.
+     */
     private fun count(samples: Frame) {
-        val pcm = samples.samples?.firstOrNull() as? ShortBuffer
-        written += (pcm?.remaining() ?: 0) / channels.coerceAtLeast(1)
-        recorder.record(samples)
+        val pcm = samples.samples?.firstOrNull() as? ShortBuffer ?: return recorder.record(samples)
+        val size = pcm.remaining()
+        written += size / channels.coerceAtLeast(1)
+        if (copy.size < size) copy = ShortArray(size)
+        pcm.duplicate().get(copy, 0, size)
+        recorder.recordSamples(sampleRate, channels, ShortBuffer.wrap(copy, 0, size))
     }
 
     private fun write(silence: ShortArray) {

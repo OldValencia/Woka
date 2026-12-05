@@ -30633,6 +30633,9 @@
       "glob": "composeResources/woka.shared.generated.resources/drawable/folder.svg"
     },
     {
+      "glob": "composeResources/woka.shared.generated.resources/drawable/gauge.svg"
+    },
+    {
       "glob": "composeResources/woka.shared.generated.resources/drawable/image.svg"
     },
     {
@@ -30696,6 +30699,9 @@
       "glob": "composeResources/woka.shared.generated.resources/drawable/rectangle_arrowtriangle_2_outward.svg"
     },
     {
+      "glob": "composeResources/woka.shared.generated.resources/drawable/repeat.svg"
+    },
+    {
       "glob": "composeResources/woka.shared.generated.resources/drawable/scissors.svg"
     },
     {
@@ -30705,7 +30711,13 @@
       "glob": "composeResources/woka.shared.generated.resources/drawable/settings.svg"
     },
     {
+      "glob": "composeResources/woka.shared.generated.resources/drawable/skip_back.svg"
+    },
+    {
       "glob": "composeResources/woka.shared.generated.resources/drawable/skip_backward_5_counterclockwise.svg"
+    },
+    {
+      "glob": "composeResources/woka.shared.generated.resources/drawable/skip_forward.svg"
     },
     {
       "glob": "composeResources/woka.shared.generated.resources/drawable/skip_forward_5_clockwise.svg"
@@ -30739,6 +30751,9 @@
     },
     {
       "glob": "composeResources/woka.shared.generated.resources/drawable/videocam.svg"
+    },
+    {
+      "glob": "composeResources/woka.shared.generated.resources/drawable/woka_icon.png"
     },
     {
       "glob": "composeResources/woka.shared.generated.resources/drawable/woka_logo.svg"

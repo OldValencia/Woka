@@ -14,7 +14,7 @@ Umbrella: [`../video-editor.md`](../video-editor.md) §4.4. Ticket ids: **ME-240
 |---|---|---|
 | [ME-240](tickets/ME-240-mute-volume-fades.md) | Mute, volume and fades | **done 2026-11-04**, build and tests green — *awaiting the by-hand pass* |
 | [ME-244](../../release-1.1.7/tickets/ME-244-external-audio-tracks.md) | Add and mix external audio tracks | Specified for 1.1.7 |
-| [ME-245](../../release-1.1.0/tickets/ME-245-export-edited-audio.md) | Export the edited mix | Draft, format research first |
+| [ME-245](../../release-1.1.7/tickets/ME-245-export-edited-audio.md) | Export the edited mix | Draft for 1.1.7, format research first |
 
 Every other block is in [the shared backlog](../backlog.md) §240.
 
@@ -187,7 +187,7 @@ hours), filling from the start so a long film's wave grows; kept in memory for t
 
 ### 3.7 Export edited audio
 
-See [ME-245](../../release-1.1.0/tickets/ME-245-export-edited-audio.md) for `Export` →
+See [ME-245](../../release-1.1.7/tickets/ME-245-export-edited-audio.md) for `Export` →
 `Export audio…`, edited-audio timing, stream-copy eligibility and format research.
 
 ---

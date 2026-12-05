@@ -12,7 +12,7 @@ internal const val ORPHAN_AFTER_MS = 60_000L
  *
  * Run when a folder opens, not on a timer: a timer cannot tell a slow 7 GB copy from a dead
  * one. Two things keep a live temp safe:
- * - one still being written is open, and Windows refuses to delete an open file;
+ * - one still being written is open, and [openTemp] opens it so that it cannot be deleted;
  * - one `replaceAtomically` has just closed, about to be renamed, is younger than
  *   [ORPHAN_AFTER_MS].
  *

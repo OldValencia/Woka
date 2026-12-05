@@ -157,7 +157,7 @@ The author merged the two: adding a file and laying tracks over the film are one
 [ME-244 release ticket](../release-1.1.7/tickets/ME-244-external-audio-tracks.md) — add one or more external audio tracks, edit their placement, trim and gain, and apply the same mix in playback and export. Builds on ME-233 and ME-241.
 
 ### ME-245 — Extract the audio to a file
-[ME-245 release ticket](../release-1.1.0/tickets/ME-245-export-edited-audio.md) — export the edited audio from `Create a copy…` → `Audio only…`. Research the initial format choices and default.
+[ME-245 release ticket](../release-1.1.7/tickets/ME-245-export-edited-audio.md) — export the edited audio from `Create a copy…` → `Audio only…`. Research the initial format choices and default.
 
 ### ME-246 — Loudness in one switch — done 2026-11-10, checked by the author
 **Changed from the block below:** the render applies the **same stored gain** the preview does, not

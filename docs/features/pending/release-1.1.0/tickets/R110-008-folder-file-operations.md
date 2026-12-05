@@ -185,3 +185,19 @@ The throw has two causes in the code:
 | 2026-12-05 | Orphaned temps | Swept on folder open, > 60 s old | The author; a timer cannot tell a slow copy from a dead one |
 | 2026-12-05 | Unique temp names | Rejected | The temp named after the target is the lock on that name |
 | 2026-12-05 | A move onto a taken name | Keep both, as Copy does | Found while building: it overwrote the other file and deleted the source |
+
+## After the check (2026-12-05)
+Five full test runs for R110-006 failed two of this ticket's tests every time. Both tests held
+a file open with a plain stream and expected Windows to refuse deleting or renaming it.
+
+| Runtime | Delete a file open for writing | Rename a file open for reading |
+|---|---|---|
+| JetBrains Runtime 25 (tests, `:desktopApp:run`) | allowed | allowed |
+| GraalVM 25 (the native image) | refused | refused |
+
+JetBrains Runtime opens `java.io` streams through NIO, which shares delete. On it, the temp sweep
+could delete a copy's temp in flight once the write had stalled for over a minute.
+
+- `openTemp` (`WholeCopy.kt`) now asks for `NOSHARE_DELETE` on Windows, so the temp cannot
+  be deleted or renamed while it is open on either runtime.
+- The tests hold their files the same way.

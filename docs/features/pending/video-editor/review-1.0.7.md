@@ -56,7 +56,7 @@ clip's own (ME-240; `soundGain`, `VideoRender`, `MixClipSound`).
 reads and writes from the clip's own work alone (`EditorSession.panelDocument`), so it starts at
 the defaults. `MixClipSound` takes the film's half from `EditorTimelineScope.sharedOps`.
 
-### F5 — the test JVM dies in native FFmpeg inside a render's decode — **open, intermittent**
+### F5 — the test JVM dies in native FFmpeg inside a render's decode — **fixed 2026-12-05**
 Found 2026-11-10 in a full `:shared:build`: twice in about eight runs, once with a dump
 (`shared/hs_err_pid30068.log`). `EXCEPTION_ACCESS_VIOLATION` at pc 0 in `avutil-60.dll`, under
 `avcodec_send_packet` ← `FrameRender.recordClips` ← `FreshFrameGrabber.grabFrame`, in
@@ -70,6 +70,70 @@ third passed, 1746/0. Alone three times and with every other render test it pass
 something an earlier test leaves behind, about 320 tests into the suite, not only a loop of the
 test. The path is `Render video…` in the app, where it would take the process down. Briefly tracked
 as ST-007 in the startup feature before it was moved back here.
+
+**Rechecked 2026-12-05 ([R110-006](../release-1.1.0/tickets/R110-006-recheck-f5-render-crash.md)).**
+JBR 25.0.4.1, FFmpeg 8.1.2 with JavaCV 1.5.14, one run after another:
+
+| Run | Times | Native crash |
+|---|---|---|
+| Full `:shared:jvmTest --rerun` | 5 | 1 — the 4th, at 84 s, in `VideoRenderTest` "a clip's own look renders on that clip alone" (`hs_err_pid18280`, `avutil-60.dll+0x4fe03`) |
+| `RenderSoundSyncTest` alone | 3 | 1 — the 1st, within 5 s; no `hs_err`, Windows logged `java.exe` `0xc0000005` at offset `0x0` |
+| `VideoRenderTest` alone | 3 | 1 — the 2nd, in "a clip's own look…" (`hs_err_pid2736`, `avutil-60.dll+0x4fd53`) |
+
+- **It does not need an earlier test.** Two of six runs of one class alone died. The 2026-11-21
+  reading, "something an earlier test leaves behind", does not hold.
+- **Where, by the loaded `avutil-60.dll`'s export table:**
+  - `+0x4fe03` is `av_refstruct_replace` + 0x63, with `pc` 0, a call through a null function
+    pointer, reached from `avcodec_send_packet`;
+  - `+0x4fd53` is `av_refstruct_unref` + 0x23, a write, reached from `avcodec_free_context` ←
+    `FFmpegFrameGrabber.release` ← `DoviFrameGrabber.release` ← `FreshFrameGrabber.stop` ← `encodeClips`.
+
+  Both count references on one of the decoder's reference-counted objects, which fits an object
+  freed before its last reference was dropped. That is a reading of two addresses, not a proof.
+- **All seven dumps since 2026-11-10** carry the same FFmpeg build. Six are at `+0x4fe03` in
+  `avcodec_send_packet`, the new one at `+0x4fd53` in `avcodec_free_context`. Only two tests ever
+  died: `RenderSoundSyncTest` "cuts off keyframes…" and `VideoRenderTest` "a clip's own look…",
+  both in a render's `encodeClips` (decoding in `recordClips`, or the grabber's `stop` after it).
+- **`FreshFrameGrabber` on every stack singles nothing out:** every picture Woka decodes goes
+  through it — the viewer's player, previews, thumbnails, the render and the GIF export.
+
+**Cause and fix (2026-12-05).** Found by repeating parts of a render in one JVM until it died,
+each variant in its own JVM (TEMPORARY probes, removed since):
+
+| Repeated | Iterations | Died |
+|---|---|---|
+| A whole render of the three cuts | 3 × 400 | every JVM, at 8–66 |
+| `encodeClips` alone | 3 × 400 | every JVM, at 38–104 |
+| A copy of `recordClips` | 2 × 400 | both, at 43 and 56 |
+| The same copy without its sound | 2 × 400 | none |
+| The same copy without `RenderAudio.padTo`'s silence | 1 × 400 | none |
+| The cuts decoded, no recorder | 6 × 3,000 | none |
+| The cuts decoded and encoded, every sound frame as decoded | 3 × 400 | none |
+| With JavaCPP's pointer GC off (`nopointergc`, the deallocator thread confirmed absent) | 3 × 400 | 3 of 3 |
+
+The mechanism, read in JavaCV 1.5.14's sources and confirmed by reading both objects' private
+pointers around the calls:
+
+1. `FFmpegFrameRecorder.recordSamples` keeps a pointer to the last buffer it was given
+   (`samples_in`). For a direct buffer that pointer is **the caller's memory**: here, the
+   grabber's converted sound (`samples_ptr_out`).
+2. Given an array-backed buffer next that fits, it writes it **into that kept pointer**
+   (`samples_in[i].position(0).put(b.array(), …)`). The probe saw the silence land at the
+   grabber's buffer address.
+3. The grabber `av_free`s that buffer and allocates another on every sound frame: its check
+   compares the input's plane count with the output's (`samples_buf.length != planes_out`,
+   2 against 1 for stereo AAC into interleaved 16-bit), which is always true.
+4. So `padTo`'s silence, written after a decoded frame, could land in a block FFmpeg had
+   already handed to something else. Zeros over a function pointer give exactly the crash:
+   `pc` 0 inside `av_refstruct_*`.
+
+The test JVM's two crashing tests were the ones with several cuts, whose sound is padded
+between clips. `Render video…` in the app takes the same path; the author never saw it there.
+
+**The fix** is in `RenderAudio.count`: every block is copied into an array of the render's own
+before the recorder sees it, so the pointer the recorder keeps is to its own copy. Guarded by
+`RenderAudioTest`, which fails on the old path ("a direct buffer reached the recorder"). After
+the fix, nothing died: the copy, `encodeClips` and the whole render, 3 × 400 each.
 
 ### F2 — `EditorSession.reset()` has no caller outside tests — minor, left
 `EditorSessionResets.kt:19`. Only `EditorSessionTest` calls it.

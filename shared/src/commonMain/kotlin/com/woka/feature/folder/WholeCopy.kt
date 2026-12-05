@@ -1,11 +1,15 @@
 package com.woka.feature.folder
 
+import com.sun.nio.file.ExtendedOpenOption
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.io.File
+import java.io.OutputStream
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
+import java.nio.file.OpenOption
 import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
 
 /** What a file is written under until it is whole; no reader takes it for media. */
 internal const val TEMP_SUFFIX = ".woka-tmp"
@@ -48,11 +52,29 @@ internal suspend fun copyWhole(source: File, target: File, progress: (Long) -> U
     }
 }
 
+private val onWindows = System.getProperty("os.name").lowercase().startsWith("windows")
+
+/**
+ * [temp] opened for writing so that **no one deletes or renames it while it is open** — what
+ * keeps a copy in flight safe from [sweepOrphanedTemps]. Windows' classic file API denies both
+ * by itself, and GraalVM's runtime uses it; JetBrains Runtime opens `java.io` streams through
+ * NIO, which allows both (measured 2026-12-05), so the denial is asked for by name.
+ */
+internal fun openTemp(temp: File): OutputStream {
+    val options = listOfNotNull<OpenOption>(
+        StandardOpenOption.CREATE,
+        StandardOpenOption.TRUNCATE_EXISTING,
+        StandardOpenOption.WRITE,
+        ExtendedOpenOption.NOSHARE_DELETE.takeIf { onWindows }
+    )
+    return Files.newOutputStream(temp.toPath(), *options.toTypedArray())
+}
+
 private suspend fun copyBytes(source: File, temp: File, progress: (Long) -> Unit) {
     val context = currentCoroutineContext()
     val buffer = ByteArray(CHUNK_BYTES)
     source.inputStream().use { input ->
-        temp.outputStream().use { output ->
+        openTemp(temp).use { output ->
             while (true) {
                 context.ensureActive()
                 val read = input.read(buffer)

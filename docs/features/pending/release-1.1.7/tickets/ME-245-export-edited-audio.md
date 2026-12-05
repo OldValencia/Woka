@@ -3,16 +3,17 @@
 | | |
 |---|---|
 | **State** | Draft, format research first |
-| **Depends on** | [ME-240 sound edits](../../video-editor/audio/audio.md), [ME-291 video render](../../video-editor/render/tickets/ME-291-render-video.md), [RD-401 copy dialog](../../../implemented/viewer-editor-redesign/tickets/RD-401-ways-out.md) |
-| **Feature** | [Woka 1.1.0](../release-1.1.0.md) |
+| **Order** | After [R117-001](R117-001-pick-the-edited-audio-track.md), before [R117-002](R117-002-encoded-export-keeps-every-track.md) |
+| **Depends on** | [R117-001 track choice](R117-001-pick-the-edited-audio-track.md), [ME-240 sound edits](../../video-editor/audio/audio.md), [ME-291 video render](../../video-editor/render/tickets/ME-291-render-video.md), [RD-401 copy dialog](../../../implemented/viewer-editor-redesign/tickets/RD-401-ways-out.md) |
+| **Feature** | [Woka 1.1.7](../release-1.1.7.md) |
 
 **Goal.** Export one audio track of the current video, picked in the dialog, as a standalone file in a format the user chooses. It goes out either as the edit made it or as it is in the file.
 
 ## Decided (the author, 2026-12-05)
 
-- **The track is picked in the `Export audio…` dialog** (`Export` → `Export audio…`, beside `Done`). The editor gets its own track dropdown only in 1.1.7 ([R117-001](../../release-1.1.7/tickets/R117-001-pick-the-edited-audio-track.md)), so this dialog lists the tracks itself. The default is the track the editor plays.
+- **The track is picked in the `Export audio…` dialog** (`Export` → `Export audio…`, beside `Done`). The default is the track picked in the editor ([R117-001](R117-001-pick-the-edited-audio-track.md)).
 - **A checkbox decides whether the editor's changes apply.** On: the timeline's cut, order, speed, silence on holds, gain, mute and fades apply to the picked track, and the result matches the sound a video export of the edit would carry. Off: the whole track goes out as it is in the file.
-- Everything else audio — external tracks (ME-244), snapping (ME-220), lane decoding (ME-236), and the editor's track choice and multi-track video export (R117-001, R117-002) — moved to 1.1.7.
+- **Moved from 1.1.0 to 1.1.7** (the author, 2026-12-05), with the rest of the editor's audio. Its default track is R117-001's choice, and with the checkbox on it matches a video export only once R117-001 renders the picked track.
 
 ## Research
 
@@ -82,7 +83,7 @@ play the result is still the research step's question.
   - The ⚙ → Tracks page lists video only; audio is picked in the volume popover
     (`MediaViewerAudioExtension.kt`).
 - **`encodeClips` never sets `audioStream`**, so a video render takes JavaCV's first audio track,
-  not the one playing. That is R117-001's to fix in 1.1.7. This ticket opens its own grabber on
+  not the one playing. R117-001 fixes that first. This ticket opens its own grabber on
   the picked stream.
 - **"As it is" by copy.**
   - `CopyMuxer` writes the picked stream's own codec parameters, so it avoids the wrong-track
