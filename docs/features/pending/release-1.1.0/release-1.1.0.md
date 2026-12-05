@@ -2,7 +2,7 @@
 
 ## Scope
 
-The release tickets cover saved GIF timing, viewer resource release during editing, GIF export, exporting one audio track, the viewer and Settings redesign, and chapter editing. Editor lane acceleration, external audio tracks, optional timeline snapping and the editor's audio track choice moved to [1.1.7](../release-1.1.7/release-1.1.7.md) (the author, 2026-12-05).
+The release tickets cover saved GIF timing, viewer resource release during editing, GIF export, exporting one audio track, the viewer and Settings redesign, chapter editing, and the folder's file operations. Editor lane acceleration, external audio tracks, optional timeline snapping and the editor's audio track choice moved to [1.1.7](../release-1.1.7/release-1.1.7.md) (the author, 2026-12-05).
 
 ## Status
 
@@ -19,6 +19,7 @@ The release tickets cover saved GIF timing, viewer resource release during editi
 | [R110-004](tickets/R110-004-chapter-lane.md) | ✅ | Edit chapters on their own lane in the video editor, import embedded ones, show them in the viewer and write them on render | Done (2026-12-05) |
 | [R110-006](tickets/R110-006-recheck-f5-render-crash.md) | 📏 | Recheck the intermittent native render crash (F5) on the current build | Specified, measurement only |
 | [R110-007](tickets/R110-007-editor-return-memory.md) | ✅ | Measure memory and return time around the editor, to decide R110-002 | Done (2026-12-05), table in R110-002 |
+| [R110-008](tickets/R110-008-folder-file-operations.md) | ✅ | Confirm Delete, show and cancel long copies, keep a folder alive after a failed file operation | Done (2026-12-05), checked by hand |
 
 Suggested order is R110-001, R110-002, then ME-296. The GIF tickets share an encoder and can be verified in either order.
 

@@ -1,6 +1,7 @@
 package com.woka.integration
 
 import com.woka.core.data.SortType
+import com.woka.feature.folder.pinFolder
 import com.woka.support.MainDispatcherRule
 import com.woka.support.awaitNames
 import com.woka.support.awaitTrue

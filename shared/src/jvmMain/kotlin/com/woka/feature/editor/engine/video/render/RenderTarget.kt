@@ -11,7 +11,7 @@ import java.io.File
  * second edit encode an already-encoded picture with the pristine original gone — the
  * one path where ME-132's reasoning against copies inverts.
  *
- * **`clip edited.mp4`, then `clip edited 2.mp4`** — `FolderActions.copyNameBeside`'s
+ * **`clip edited.mp4`, then `clip edited 2.mp4`** — `copyNameBeside`'s (`FreeNames.kt`)
  * shape with the word that says what happened to it. A copy never silently replaces
  * another file, which is the rule already in the tree.
  */

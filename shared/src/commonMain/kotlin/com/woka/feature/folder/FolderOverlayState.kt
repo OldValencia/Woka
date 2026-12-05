@@ -21,6 +21,9 @@ class FolderOverlayState {
 
     /** The photograph whose edit is about to be thrown away, pending its question. */
     var itemToRevert by mutableStateOf<String?>(null)
+
+    /** What Delete is about to remove, pending `DeleteFilesDialog` (R110-008). */
+    var pendingDelete by mutableStateOf<PendingDelete?>(null)
     var showCreateFolderDialog by mutableStateOf(false)
     var showBgContextMenu by mutableStateOf(false)
         private set

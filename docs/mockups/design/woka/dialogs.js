@@ -194,7 +194,8 @@ const DIALOG_SCENES={
   'export-audio':()=>{setScene('video');audioExportDialog();},
   done:()=>{setScene('photo');saveChangesDialog();},
   keep:()=>{setScene('photo');commit(()=>Object.assign(settings(),{exposure:12}));requestExit();},
-  revert:()=>{setScene('photo');$('#reset').click();}
+  revert:()=>{setScene('photo');$('#reset').click();},
+  trash:()=>{showLibrary('Vacation');['palm','crop','frames'].forEach(id=>lib.selection.add(id));lib.selecting=true;renderLibraryScreen();trashDialog([...lib.selection]);}
 };
 function initDialogs(){
   $('#media-info').onclick=infoDialog;

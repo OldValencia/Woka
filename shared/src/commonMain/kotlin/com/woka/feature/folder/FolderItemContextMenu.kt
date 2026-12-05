@@ -122,6 +122,6 @@ internal fun FolderItemContextMenu(
     }
     DropdownItem("Delete", textColor = Theme.colors.danger) {
         dismiss()
-        viewModel.deleteFiles(listOf(target))
+        overlays.pendingDelete = PendingDelete(listOf(target), endsSelectMode = false)
     }
 }

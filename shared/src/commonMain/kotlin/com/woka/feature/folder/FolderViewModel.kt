@@ -2,11 +2,11 @@ package com.woka.feature.folder
 
 import com.woka.core.data.LocalMediaRepository
 import com.woka.core.data.MediaItem
-import com.woka.core.data.PinnedSession
 import com.woka.core.data.SettingsRepository
 import com.woka.core.data.SortType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.io.File
 
 /**
  * Folder screen ViewModel: listing, sorting and multi-selection. State derivation
@@ -30,7 +29,8 @@ class FolderViewModel(
     private val repository: LocalMediaRepository,
     internal val settingsRepository: SettingsRepository
 ) {
-    internal val scope = CoroutineScope(Dispatchers.Main)
+    /** Supervised: one failed child used to cancel it, and the folder went deaf (R110-008). */
+    internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val _rawItems = MutableStateFlow<List<MediaItem>>(emptyList())
     private val _isSelectMode = MutableStateFlow(false)
@@ -57,6 +57,7 @@ class FolderViewModel(
 
     init {
         loadItems()
+        FileOperations.sweep(path)
     }
 
     private fun loadItems(quiet: Boolean = false) {
@@ -140,11 +141,4 @@ class FolderViewModel(
 
     /** [quiet] keeps the grid on screen: the disk changed under it (SIDE-007). */
     fun refresh(quiet: Boolean = false) = loadItems(quiet)
-
-    fun pinFolder(path: String) {
-        val file = File(path)
-        if (file.isDirectory) {
-            settingsRepository.addPinnedSession(PinnedSession(path = path))
-        }
-    }
 }

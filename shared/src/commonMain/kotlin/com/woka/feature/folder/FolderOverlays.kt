@@ -51,6 +51,18 @@ fun FolderOverlays(
         )
     }
 
+    overlays.pendingDelete?.let { pending ->
+        DeleteFilesDialog(
+            pending,
+            onConfirm = {
+                viewModel.deleteFiles(pending.paths)
+                if (pending.endsSelectMode && viewModel.state.value.isSelectMode) viewModel.toggleSelectMode()
+                overlays.pendingDelete = null
+            },
+            onCancel = { overlays.pendingDelete = null }
+        )
+    }
+
     if (overlays.showCreateFolderDialog) {
         RenameDialog(
             initialName = "New Folder",

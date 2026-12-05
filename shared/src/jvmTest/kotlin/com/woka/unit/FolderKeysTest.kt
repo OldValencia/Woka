@@ -21,6 +21,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.woka.feature.folder.FolderFocus
 import com.woka.feature.folder.FolderKeyContext
+import com.woka.feature.folder.FolderOverlayState
 import com.woka.feature.folder.FolderViewModel
 import com.woka.feature.folder.ItemBox
 import com.woka.feature.folder.folderKey
@@ -110,7 +111,7 @@ class FolderKeysTest {
     }
 
     private fun context(vm: FolderViewModel, focus: FolderFocus, path: String) = FolderKeyContext(
-        vm.state.value, focus, LazyGridState(), vm.scope, vm, listOf(path), path, {}, {}
+        vm.state.value, focus, LazyGridState(), vm.scope, vm, listOf(path), path, {}, {}, FolderOverlayState()
     )
 
     @Test
