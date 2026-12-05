@@ -11,10 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.woka.core.ui.theme.Theme
@@ -22,8 +22,8 @@ import com.woka.feature.editor.tools.trim.TrimClip
 import java.awt.Cursor
 import kotlin.math.roundToInt
 
-/** `.film .dim`: what an edge being dragged is taking away. */
-private val DIMMED = Color.Black.copy(alpha = 0.55f)
+/** The film's end handle, as the tests find it. */
+internal const val END_HANDLE_TAG = "editor-end-handle"
 
 /** `.clip:hover .clip-handle { opacity: .65 }`; selected, 1; otherwise hidden but still caught. */
 private const val HOVER_HANDLE = 0.65f
@@ -33,9 +33,11 @@ private const val HOVER_HANDLE = 0.65f
  * clip, **in every tab** — and, while an outer end is dragged, what was trimmed off either end.
  *
  * A selected clip's handles show; an outer end on a clip that is not selected shows under the
- * pointer and is caught either way. While [drag] moves an edge the handle follows the pointer and
- * the stretch it has taken is shaded. The trimmed stretches are laid out by `StripGeometry` from
- * `trimmedEnds`, so an outer handle stays where it was let go (reported 2026-11-02).
+ * pointer and is caught either way. While [drag] moves an edge the handle stays on the clip's
+ * re-flowed edge, with every other lane: offset by the drag again, it ran ahead at twice the
+ * pointer's pace and shaded film that stays (reported 2026-12-05). The trimmed stretches are laid
+ * out by `StripGeometry` from `trimmedEnds`, so an outer handle stays where it was let go
+ * (reported 2026-11-02).
  */
 @Composable
 internal fun ClipHandles(
@@ -50,30 +52,14 @@ internal fun ClipHandles(
     if (geometry.lead.width > 0f && clips.first().fromMs > 0L) Trimmed(geometry.lead, geometry.viewPx)
     if (geometry.tail.width > 0f && clips.last().toMs < durationMs) Trimmed(geometry.tail, geometry.viewPx)
     handlesOf(clips, selectedId).forEach { handle ->
-        val moved = if (drag?.handle == handle) drag.deltaMs * geometry.pxPerMs else 0f
-        val edge = handle.x(geometry)
-        // Inward is positive for a start and negative for an end; only inward is cut away.
-        if (handle.leading && moved > 0f) Shade(edge, moved)
-        if (!handle.leading && moved < 0f) Shade(edge + moved, -moved)
         val alpha = when {
             clips[handle.index].id == selectedId || drag?.handle == handle -> 1f
             handle.index == hovered -> HOVER_HANDLE
             else -> 0f
         }
-        if (alpha > 0f) Handle(edge + moved, handle.leading, alpha)
+        // The geometry already re-flows to the previewed list: the edge is where the drag put it.
+        if (alpha > 0f) Handle(handle.x(geometry), handle.leading, alpha)
     }
-}
-
-@Composable
-private fun Shade(leftPx: Float, widthPx: Float) {
-    val density = LocalDensity.current
-    Box(
-        Modifier
-            .offset { IntOffset(leftPx.roundToInt(), 0) }
-            .width(with(density) { widthPx.toDp() })
-            .fillMaxHeight()
-            .background(DIMMED)
-    )
 }
 
 /**
@@ -102,6 +88,7 @@ private fun Handle(edgePx: Float, leading: Boolean, alpha: Float) {
     Box(
         modifier = Modifier
             .offset { IntOffset((if (leading) edgePx else edgePx - TimelineTokens.handleWidth.toPx()).roundToInt(), 0) }
+            .then(if (leading) Modifier else Modifier.testTag(END_HANDLE_TAG))
             .width(TimelineTokens.handleWidth)
             .fillMaxHeight()
             .alpha(alpha)

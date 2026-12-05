@@ -3,6 +3,7 @@ package com.woka.feature.viewer.shell
 import androidx.compose.runtime.*
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.unit.IntSize
 import com.woka.app.AppDependencies
 import com.woka.core.data.MediaItem
 import com.woka.core.system.AwakeLevel
@@ -56,8 +57,11 @@ fun MediaViewerScreen(
     val strip = rememberFrameStrip(activeItem)
     val playedItem = rememberPlayedItem(activeItem, state.frameIndex, strip)
 
+    // Let go under a covering editor and built again after it (R110-002).
+    val handoff = remember(playedItem) { VideoHandoff() }
+    StillHandoffEffect(state, activeItem, isFrozen, thumbnails)
     val videoState = rememberViewerVideoState(
-        playedItem, itemReady, mediaVolume, state, settings, mediaItems
+        playedItem, itemReady, mediaVolume, state, settings, mediaItems, handoff, isFrozen
     )
 
     // A film keeps the screen on; a track's hold is `AudioSession`'s, which outlives the viewer (RD-802).
@@ -87,7 +91,9 @@ fun MediaViewerScreen(
     // strip already knows, so nothing is opened twice to find out.
     val exportEntries = rememberFrameExportEntry(activeItem, strip)
 
-    val media = rememberViewerMedia(state.imageBitmap, videoState, state.sourceSize, state.stillColor)
+    val media = rememberViewerMedia(
+        state.imageBitmap, videoState, state.sourceSize, state.stillColor, handoff.snapshot?.nativeSize ?: IntSize.Zero
+    )
 
     ViewerOriginalEffect(state, activeItem)
 

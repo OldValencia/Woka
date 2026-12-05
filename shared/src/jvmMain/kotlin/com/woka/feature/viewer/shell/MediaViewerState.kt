@@ -18,6 +18,8 @@ class MediaViewerState(initialId: String) {
     var currentId by mutableStateOf(initialId)
     var animationDirection by mutableStateOf(0)
     var imageBitmap by mutableStateOf<ImageBitmap?>(null)
+    // A big still let go to its preview while the editor covers it (R110-002, `StillHandoffEffect`).
+    var stillReleased by mutableStateOf(false)
     // Which picture inside the current file is shown. Zero for the overwhelming
     // majority of files, which contain exactly one; reset on every file change,
     // because a burst's frame 4 means nothing in the photograph after it.

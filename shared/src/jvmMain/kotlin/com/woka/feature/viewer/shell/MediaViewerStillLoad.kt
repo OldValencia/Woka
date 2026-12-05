@@ -54,9 +54,11 @@ internal fun StillLoadEffect(
         state.frameIndex,
         reloadKey,
         settings.hdrViewMode,
-        state.original.active
+        state.original.active,
+        state.stillReleased
     ) {
-        if (showConflictDialog || activeItem == null) return@LaunchedEffect
+        // Let go under the editor (R110-002): decoded again when it is back, as a reload.
+        if (showConflictDialog || activeItem == null || state.stillReleased) return@LaunchedEffect
         val frame = state.frameIndex
         // `Original` (RD-502): the frame as shot replaces the edited one, with no preview step
         // — the edit stays up until the original lands. A film answers null and is compared

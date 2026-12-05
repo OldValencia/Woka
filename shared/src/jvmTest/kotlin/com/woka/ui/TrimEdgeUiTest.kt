@@ -11,12 +11,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.unit.dp
 import com.woka.feature.editor.engine.video.CLIP_STRIP_TAG
+import com.woka.feature.editor.engine.video.END_HANDLE_TAG
 import com.woka.feature.editor.tools.trim.TrimTool
 import com.woka.support.MainDispatcherRule
 import com.woka.support.onTimeline
 import com.woka.support.startKoinOnce
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlin.math.abs
 import org.junit.Rule
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -28,7 +30,8 @@ import kotlin.test.assertTrue
 /**
  * An outer end, dragged by mouse on a real 3 s film with no tab open at all (RD-301: the handles
  * are every tab's): a second drag of the same end trims further, and a drag the lane's width cut
- * short is still written (reported 2026-11-05).
+ * short is still written (reported 2026-11-05). Mid-drag the end handle stays under the pointer,
+ * with the lanes, instead of running ahead at twice its pace (reported 2026-12-05).
  */
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTestApi::class)
 class TrimEdgeUiTest {
@@ -71,6 +74,21 @@ class TrimEdgeUiTest {
         val second = assertNotNull(TrimTool.clipsIn(edits.document)).single().toMs
         assertTrue(second < first, "the end could not be dragged on: $first then $second")
         assertNull(edits.document.pending, "a cut was left in flight")
+    }
+
+    @Test
+    fun `the end handle stays under the pointer while it is dragged`() = onTimeline { _, _ ->
+        val strip = onNodeWithTag(CLIP_STRIP_TAG)
+        val w = strip.fetchSemanticsNode().size.width.toFloat()
+        val fromX = w - 2f
+        val toX = w * 0.5f
+        var drift = Float.NaN
+        drag(strip, fromX, toX) {
+            val left = strip.fetchSemanticsNode().boundsInRoot.left
+            val handleRight = onNodeWithTag(END_HANDLE_TAG).fetchSemanticsNode().boundsInRoot.right - left
+            drift = abs(handleRight - (fromX + (toX - fromX) / 2f))
+        }
+        assertTrue(drift < 4f, "the handle was ${drift}px off the pointer mid-drag")
     }
 
     @Test

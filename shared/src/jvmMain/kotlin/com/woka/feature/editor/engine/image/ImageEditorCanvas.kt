@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.IntSize
+import com.woka.app.shell.EditorPresence
 import com.woka.core.ui.image.ImageBitmapCache
 import com.woka.feature.editor.core.LocalCanvasScale
 import java.io.File
@@ -69,7 +70,11 @@ internal fun ImageCanvas(
         if (!fill) ViewerPicture(file, frameIndex, modifier)
         return
     }
-    LaunchedEffect(source) { onProxy(source) }
+    LaunchedEffect(source) {
+        // The viewer's decode is no longer drawn here: a big one may be let go (R110-002).
+        if (!fill) EditorPresence.pictureOf = file.absolutePath
+        onProxy(source)
+    }
     RasterSurface(
         source = source,
         sourceSize = sourceSize,

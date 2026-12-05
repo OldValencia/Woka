@@ -38,7 +38,8 @@ internal fun rememberPlayedItem(
 
 /**
  * The player for [playedItem], created and released with it, plus the effects
- * that only make sense while one exists.
+ * that only make sense while one exists. A big film is also let go while the editor
+ * covers the viewer and built again after it ([VideoHandoffEffect], R110-002).
  *
  * Lifted out of [MediaViewerScreen] whole rather than in pieces: the creation,
  * the disposal and the two playback effects are one lifecycle, and leaving any
@@ -51,13 +52,19 @@ internal fun rememberViewerVideoState(
     mediaVolume: Float,
     state: MediaViewerState,
     settings: WokaSettings,
-    mediaItems: List<MediaItem>
+    mediaItems: List<MediaItem>,
+    handoff: VideoHandoff,
+    covered: Boolean
 ): VideoPlayerState? {
-    val videoState = remember(playedItem, itemReady) {
+    val videoState = remember(playedItem, itemReady, handoff.released) {
+        val returning = handoff.snapshot
         when {
-            !itemReady -> null
+            !itemReady || handoff.released -> null
             // A track belongs to the session, which outlives the viewer (AP-003).
             playedItem is MediaItem.Audio -> AudioSession.createOrGet(playedItem, mediaVolume, mediaItems)
+            // Back from the editor (R110-002): the music the author started meanwhile plays on.
+            playedItem is MediaItem.Video && returning != null ->
+                PipManager.createOrGetState(playedItem, mediaVolume).apply { seed(returning) }
             playedItem is MediaItem.Video -> {
                 AudioSession.stopForVideo() // one sound source
                 PipManager.createOrGetState(playedItem, mediaVolume)
@@ -68,6 +75,7 @@ internal fun rememberViewerVideoState(
     DisposableEffect(videoState) {
         onDispose { if (!AudioSession.owns(videoState)) PipManager.releaseState(videoState) }
     }
+    VideoHandoffEffect(handoff, videoState, covered)
     MediaViewerPlaybackEffects(state, videoState, settings, mediaItems)
     FollowAudioSession(state, mediaItems)
     MediaViewerSystemControlsEffect(state, videoState, mediaItems, settings.systemMediaControls)
