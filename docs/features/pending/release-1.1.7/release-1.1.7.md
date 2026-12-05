@@ -2,7 +2,7 @@
 
 ## Scope
 
-The video editor's audio, moved out of [1.1.0](../release-1.1.0/release-1.1.0.md) by the author
+The video editor's audio, moved out of [1.1.0](../../implemented/release-1.1.0/release-1.1.0.md) by the author
 on 2026-12-05. The release covers:
 
 - choosing which of a film's tracks the editor plays, draws, edits and renders;

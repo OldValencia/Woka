@@ -71,7 +71,7 @@ something an earlier test leaves behind, about 320 tests into the suite, not onl
 test. The path is `Render video…` in the app, where it would take the process down. Briefly tracked
 as ST-007 in the startup feature before it was moved back here.
 
-**Rechecked 2026-12-05 ([R110-006](../release-1.1.0/tickets/R110-006-recheck-f5-render-crash.md)).**
+**Rechecked 2026-12-05 ([R110-006](../../implemented/release-1.1.0/tickets/R110-006-recheck-f5-render-crash.md)).**
 JBR 25.0.4.1, FFmpeg 8.1.2 with JavaCV 1.5.14, one run after another:
 
 | Run | Times | Native crash |

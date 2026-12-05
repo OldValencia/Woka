@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **State** | Done (2026-12-05), checked in the app by the author |
-| **Order** | After R110-003. Comes before [ME-220](../../release-1.1.7/tickets/ME-220-optional-timeline-snapping.md) |
+| **Order** | After R110-003. Comes before [ME-220](../../../pending/release-1.1.7/tickets/ME-220-optional-timeline-snapping.md) |
 | **Depends on** | R110-003 (the ⚙ Chapters page and its Edit chapters pencil) |
 | **Feature** | [Woka 1.1.0](../release-1.1.0.md) |
 | **Prototype** | [Video editor](../../../../mockups/design/woka.html#editor/video): `woka/chapters.js`, the chapter lane in `timeline.js`, the Clips tab in `panels.js` |
-| **Related** | [Video timeline](../../video-editor/timeline/timeline.md), [R110-003 chapter menu](R110-003-viewer-settings-and-video-menus.md#video-toolbar-drop-ups), RD-302 (its Clip tab rule is replaced here) |
+| **Related** | [Video timeline](../../../pending/video-editor/timeline/timeline.md), [R110-003 chapter menu](R110-003-viewer-settings-and-video-menus.md#video-toolbar-drop-ups), RD-302 (its Clip tab rule is replaced here) |
 
 **Goal.** Let the author add, name, move, merge and delete a film's chapters on a lane of their own,
 above the clips. Import the chapters the file already has. Show the result in Woka's viewer after
@@ -391,4 +391,4 @@ built and tested before any UI.
 - The pencil from ⚙ → Chapters on a cut film, and the AVI Format group in the real dialog.
 - MP4 was not checked: a copy writes the source's own container, and only an AVI with chapters
   offers a choice.
-- Left open: an encoded export still writes one audio track and no subtitles — [R117-002](../../release-1.1.7/tickets/R117-002-encoded-export-keeps-every-track.md) in 1.1.7.
+- Left open: an encoded export still writes one audio track and no subtitles — [R117-002](../../../pending/release-1.1.7/tickets/R117-002-encoded-export-keeps-every-track.md) in 1.1.7.

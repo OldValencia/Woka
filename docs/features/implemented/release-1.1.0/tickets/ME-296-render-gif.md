@@ -4,7 +4,7 @@
 |---|---|
 | **State** | Done 2026-12-01: implemented 2026-11-30, reworked after the author's check (see *Rework*), checked by the author. |
 | **Order** | After the existing video export menu |
-| **Depends on** | [ME-291 / ME-292](../../video-editor/render/tickets/ME-291-render-video.md), [RD-401](../../../implemented/viewer-editor-redesign/tickets/RD-401-ways-out.md), [R110-001](R110-001-save-gif-speed.md) |
+| **Depends on** | [ME-291 / ME-292](../../../pending/video-editor/render/tickets/ME-291-render-video.md), [RD-401](../../../implemented/viewer-editor-redesign/tickets/RD-401-ways-out.md), [R110-001](R110-001-save-gif-speed.md) |
 | **Feature** | [Woka 1.1.0](../release-1.1.0.md) |
 
 **Goal.** Select up to 30 seconds of an edited video, preview the encoded GIF with its exact file size, and save it under a chosen name.

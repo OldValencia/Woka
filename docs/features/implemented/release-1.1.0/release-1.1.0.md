@@ -1,8 +1,10 @@
 # Woka 1.1.0
 
+**Shipped 2026-12-05.** Every ticket below is done. [Release notes](release-notes-1.1.0.md).
+
 ## Scope
 
-The release tickets cover saved GIF timing, viewer resource release during editing, GIF export, the viewer and Settings redesign, chapter editing, and the folder's file operations. Editor lane acceleration, external audio tracks, optional timeline snapping, the editor's audio track choice and exporting one audio track (ME-245) moved to [1.1.7](../release-1.1.7/release-1.1.7.md) (the author, 2026-12-05).
+The release tickets cover saved GIF timing, viewer resource release during editing, GIF export, the viewer and Settings redesign, chapter editing, and the folder's file operations. Editor lane acceleration, external audio tracks, optional timeline snapping, the editor's audio track choice and exporting one audio track (ME-245) moved to [1.1.7](../../pending/release-1.1.7/release-1.1.7.md) (the author, 2026-12-05).
 
 ## Status
 
@@ -26,7 +28,7 @@ Suggested order is R110-001, R110-002, then ME-296. The GIF tickets share an enc
 
 | Item | Next decision |
 |---|---|
-| [F5](../video-editor/review-1.0.7.md#f5--the-test-jvm-dies-in-native-ffmpeg-inside-a-renders-decode--fixed-2026-12-05) | Fixed 2026-12-05 (R110-006). |
+| [F5](../../pending/video-editor/review-1.0.7.md#f5--the-test-jvm-dies-in-native-ffmpeg-inside-a-renders-decode--fixed-2026-12-05) | Fixed 2026-12-05 (R110-006). |
 | Strict native audit | Automated part clean 2026-12-05: `nativeImageAudit` over 11 runs, no missing registration. It showed the image held 6 of the JVM's 173 charsets, without `windows-1251` (external subtitles) or `windows-1252`; the image now includes all (`-H:+AddAllCharsets`, 197.5 → 203.9 MB). The author's pass through the strict image (editor, PiP, GIF export, export with chapters, folder file operations, viewer, CP1251 subtitles) reported nothing missing. Done 2026-12-05. |
 
 ## Decisions

@@ -7,7 +7,7 @@
 | **Depends on** | Nothing |
 | **Feature** | [Woka 1.1.0](../release-1.1.0.md) |
 
-**Goal.** Find out whether [F5](../../video-editor/review-1.0.7.md#f5--the-test-jvm-dies-in-native-ffmpeg-inside-a-renders-decode--fixed-2026-12-05) still happens on the current build: the test JVM dies in native FFmpeg inside a render.
+**Goal.** Find out whether [F5](../../../pending/video-editor/review-1.0.7.md#f5--the-test-jvm-dies-in-native-ffmpeg-inside-a-renders-decode--fixed-2026-12-05) still happens on the current build: the test JVM dies in native FFmpeg inside a render.
 
 ## Steps
 1. Run `./gradlew.bat :shared:jvmTest` on Windows several times in a row (say five). Run `RenderSoundSyncTest` and `VideoRenderTest` on their own too.
@@ -20,7 +20,7 @@
 ## Result (2026-12-05)
 - **It still happens: 3 crashes in 11 runs.** One in five full suites, and two in six runs of
   `RenderSoundSyncTest` or `VideoRenderTest` alone. The table, the addresses and what they
-  point at are in [F5](../../video-editor/review-1.0.7.md#f5--the-test-jvm-dies-in-native-ffmpeg-inside-a-renders-decode--fixed-2026-12-05).
+  point at are in [F5](../../../pending/video-editor/review-1.0.7.md#f5--the-test-jvm-dies-in-native-ffmpeg-inside-a-renders-decode--fixed-2026-12-05).
 - **It needs no earlier test.** A class alone dies within seconds, so it can now be looped in
   isolation and instrumented.
 - **Both crash addresses are in FFmpeg's reference counting** (`av_refstruct_replace`,
