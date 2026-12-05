@@ -43,23 +43,26 @@ internal fun renderChapters(document: EditDocument, embedded: List<ChapterMark>,
  */
 private val CHAPTER_KEEPS = setOf("mp4", "mov", "matroska", "webm")
 
+/** [chapters] where muxer [format] holds them, none where it does not. */
+internal fun chaptersFor(format: String, chapters: List<ChapterRange>): List<ChapterRange> =
+    if (format in CHAPTER_KEEPS) chapters else emptyList()
+
 /**
- * Writes [chapters] into the finished render [file] of muxer [format] (R110-004): a second pass
- * that copies every packet as it is into a new file whose context holds the chapters before its
- * header, then takes [file]'s place.
+ * Writes [chapters] into the finished encoded render [file] of muxer [format] (R110-004): a
+ * second pass that copies every packet as it is into a new file whose context holds the
+ * chapters before its header, then takes [file]'s place.
  *
  * **A pass of its own because the recorder has no door for them**: `FFmpegFrameRecorder` keeps
- * its output context private and writes the header inside `start()`, so neither the copy path
- * nor the encode path can add a chapter before the muxer reads them. [unofficial] is the copy
- * path's own `strict` for a Dolby Vision profile 5 stream (DV5-102), which this pass must keep.
+ * its output context private and writes the header inside `start()`, so the encode path cannot
+ * add a chapter before the muxer reads them; a copy is written by `CopyMuxer`, which can.
  * Nothing without chapters or into a muxer that holds none. A cancel leaves [file] as it was,
  * for the caller to delete. Throws on a failure.
  */
-internal fun writeChapters(file: File, format: String, chapters: List<ChapterRange>, unofficial: Boolean, alive: () -> Boolean) {
-    if (chapters.isEmpty() || format !in CHAPTER_KEEPS || !alive()) return
+internal fun writeChapters(file: File, format: String, chapters: List<ChapterRange>, alive: () -> Boolean) {
+    if (chaptersFor(format, chapters).isEmpty() || !alive()) return
     val remuxed = File(file.parentFile, "${file.name}.chapters").also { it.deleteOnExit() }
     try {
-        val written = remux(file, remuxed, format, chapters, unofficial, alive)
+        val written = remux(file, remuxed, format, chapters, alive)
         if (written) Files.move(remuxed.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
     } finally {
         remuxed.delete()

@@ -9,6 +9,7 @@ import org.bytedeco.ffmpeg.avformat.AVInputFormat
 import org.bytedeco.ffmpeg.avformat.AVOutputFormat
 import org.bytedeco.ffmpeg.avcodec.AVCodec
 import org.bytedeco.ffmpeg.avutil.AVDictionary
+import org.bytedeco.ffmpeg.avutil.AVDictionaryEntry
 import org.bytedeco.ffmpeg.avutil.AVRational
 import org.bytedeco.ffmpeg.global.avcodec.av_packet_alloc
 import org.bytedeco.ffmpeg.global.avcodec.av_packet_free
@@ -28,7 +29,7 @@ import org.bytedeco.ffmpeg.global.avformat.avformat_write_header
 import org.bytedeco.ffmpeg.global.avformat.avio_closep
 import org.bytedeco.ffmpeg.global.avformat.avio_open2
 import org.bytedeco.ffmpeg.global.avutil.av_dict_copy
-import org.bytedeco.ffmpeg.global.avutil.av_dict_free
+import org.bytedeco.ffmpeg.global.avutil.av_dict_iterate
 import org.bytedeco.ffmpeg.global.avutil.av_dict_set
 import org.bytedeco.ffmpeg.global.avutil.av_mallocz
 import org.bytedeco.javacpp.BytePointer
@@ -38,13 +39,13 @@ import org.bytedeco.javacpp.PointerPointer
 import java.io.File
 
 /**
- * The second pass a render with chapters takes (R110-004, `writeChapters`): FFmpeg's own API,
- * because the recorder's context is out of reach. Split out of `RenderChapters` for the size
- * mandate.
+ * The second pass an encoded render with chapters takes (R110-004, `writeChapters`): FFmpeg's
+ * own API, because the recorder's context is out of reach. A copy writes its chapters itself
+ * (`CopyMuxer`). Split out of `RenderChapters` for the size mandate.
  */
 
 /** [from] into [to], packet for packet, with [chapters]; false when [alive] stopped it. */
-internal fun remux(from: File, to: File, format: String, chapters: List<ChapterRange>, unofficial: Boolean, alive: () -> Boolean): Boolean {
+internal fun remux(from: File, to: File, format: String, chapters: List<ChapterRange>, alive: () -> Boolean): Boolean {
     val input = AVFormatContext(null)
     check(avformat_open_input(input, from.path, null as AVInputFormat?, null as AVDictionary?) >= 0) { "the render could not be read back" }
     var output: AVFormatContext? = null
@@ -66,11 +67,7 @@ internal fun remux(from: File, to: File, format: String, chapters: List<ChapterR
         val io = AVIOContext(null)
         check(avio_open2(io, to.path, AVIO_FLAG_WRITE, null as AVIOInterruptCB?, null as AVDictionary?) >= 0) { "the chapters could not be written" }
         out.pb(io)
-        val options = AVDictionary(null)
-        if (unofficial) av_dict_set(options, "strict", "unofficial", 0)
-        val header = avformat_write_header(out, options)
-        av_dict_free(options)
-        check(header >= 0) { "the chapters could not be written" }
+        check(avformat_write_header(out, null as AVDictionary?) >= 0) { "the chapters could not be written" }
         val packet = av_packet_alloc()
         try {
             while (alive() && av_read_frame(input, packet) >= 0) {
@@ -98,7 +95,7 @@ internal fun remux(from: File, to: File, format: String, chapters: List<ChapterR
  * [chapters] as the context's own, every one allocated by FFmpeg so `avformat_free_context`
  * frees it: milliseconds, and a title only where there is one — an untitled chapter has none.
  */
-private fun attach(context: AVFormatContext, chapters: List<ChapterRange>) {
+internal fun attach(context: AVFormatContext, chapters: List<ChapterRange>) {
     val array = PointerPointer<AVChapter>(av_mallocz(chapters.size.toLong() * Loader.sizeof(Pointer::class.java)))
     context.chapters(array)
     chapters.forEachIndexed { index, range ->
@@ -121,3 +118,23 @@ private fun copied(from: AVDictionary?): AVDictionary {
     if (from != null) av_dict_copy(copy, from, 0)
     return copy
 }
+
+/**
+ * A copy of [from] for a cut's stream (R110-004), without what describes the source's streams
+ * rather than the result's: mkvmerge's statistics — `BPS`, `NUMBER_OF_FRAMES`,
+ * `NUMBER_OF_BYTES`, `DURATION`, any with a language suffix, and the `_STATISTICS_` keys that
+ * list them — which a cut makes wrong and players show.
+ */
+internal fun ownTags(from: AVDictionary?): AVDictionary {
+    val copy = AVDictionary(null)
+    if (from == null) return copy
+    var entry = av_dict_iterate(from, null as AVDictionaryEntry?)
+    while (entry != null && !entry.isNull) {
+        val key = entry.key().getString("UTF-8").substringBefore('-').uppercase()
+        if (key !in SOURCE_STATISTICS && !key.startsWith("_STATISTICS_")) av_dict_set(copy, entry.key(), entry.value(), 0)
+        entry = av_dict_iterate(from, entry)
+    }
+    return copy
+}
+
+private val SOURCE_STATISTICS = setOf("BPS", "NUMBER_OF_FRAMES", "NUMBER_OF_BYTES", "DURATION")

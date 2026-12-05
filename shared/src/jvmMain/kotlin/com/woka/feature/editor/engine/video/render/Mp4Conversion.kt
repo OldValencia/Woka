@@ -9,7 +9,6 @@ import org.bytedeco.ffmpeg.global.avcodec.AV_CODEC_ID_H264
 import org.bytedeco.ffmpeg.global.avcodec.AV_CODEC_ID_HEVC
 import org.bytedeco.ffmpeg.global.avcodec.AV_CODEC_ID_MP3
 import org.bytedeco.javacv.FFmpegFrameGrabber
-import org.bytedeco.javacv.FFmpegFrameRecorder
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -73,20 +72,13 @@ private fun copyWhole(source: File, target: File, durationMs: Long, alive: () ->
     val grabber = FreshFrameGrabber(source)
     try {
         grabber.start()
-        val recorder = FFmpegFrameRecorder(target, grabber.imageWidth, grabber.imageHeight, grabber.audioChannels)
-        recorder.format = "mp4"
         // The source container's tag (`H264` in an `.nsv`, `raac` in an `.rm`) is not an mp4
         // one, and the muxer refuses the stream outright (1.0.6 review): let it pick its own.
-        val context = grabber.formatContext
-        for (stream in 0 until context.nb_streams()) context.streams(stream).codecpar().codec_tag(0)
-        recorder.start(context)
-        try {
-            copySpan(grabber, PacketSink(recorder), 0L, Long.MAX_VALUE / 4, alive) { atUs ->
+        CopyMuxer(grabber.formatContext, target, "mp4", retag = true, chapters = emptyList(), unofficial = false).use { muxer ->
+            copySpan(grabber, PacketSink(muxer), 0L, Long.MAX_VALUE / 4, alive) { atUs ->
                 progress(atUs / 1000f / durationMs.coerceAtLeast(1L))
             }
-        } finally {
-            recorder.stop()
-            recorder.release()
+            muxer.finish()
         }
     } finally {
         runCatching { grabber.stop() }

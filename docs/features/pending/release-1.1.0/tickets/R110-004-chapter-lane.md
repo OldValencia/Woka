@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **State** | Implemented (2026-12-05), awaiting the author's desktop check |
+| **State** | Done (2026-12-05), checked in the app by the author |
 | **Order** | After R110-003. Comes before [ME-220](ME-220-optional-timeline-snapping.md) |
 | **Depends on** | R110-003 (the ⚙ Chapters page and its Edit chapters pencil) |
 | **Feature** | [Woka 1.1.0](../release-1.1.0.md) |
@@ -302,11 +302,11 @@ built and tested before any UI.
   `VideoEditorReads.kt` is the one computation both use; an uncut film with no list keeps the
   embedded table as before.
 - **Selecting a chapter is a history step**, the same as selecting a clip (the author).
-- **Render uses a remux pass.** `FFmpegFrameRecorder` keeps its format context private and writes
-  the header inside `start()`, so there is no hook before the header. After the main pass,
+- **An encoded render uses a remux pass.** `FFmpegFrameRecorder` keeps its format context private
+  and writes the header inside `start()`, so there is no hook before the header. After the encode,
   `writeChapters` (`render/RenderChapters.kt`, `ChapterRemux.kt`) stream-copies the output once more
   with the chapters attached, and replaces it. Only `mp4`/`m4v`, `mov`, `mkv` and `webm` get the
-  pass; a Dolby Vision profile 5 copy keeps `strict unofficial`.
+  pass. A copy needs none since `CopyMuxer` (below): it attaches the chapters before its header.
 - **The pencil** opens the editor on the chapter under the play head (result time, through the
   clock). In the untitled stretch before the first mark nothing is selected. In fullscreen and PiP
   the pencil stays disabled: those overlays have no Edit. *Taken without asking — to confirm.*
@@ -337,6 +337,36 @@ built and tested before any UI.
   field and leaves the same way; a refused start keeps the panel and the field focused. Named
   "Save chapter", not "Save", so it does not read as writing the file, which only `Done` does.
   Prototype: `chapters.js` `chapterPanel`, `saveChapterStart`; `app.js` key handling.
+- **Export of a 7 GB 4K DV film failed with JavaCPP's `OutOfMemoryError`** (the author,
+  2026-12-05). Not a chapter bug, but found exporting one. JavaCV's `grabPacket` only calls
+  `av_read_frame`; the caller has to unreference the packet. `keyframesMs`, which walks every
+  packet of the source before a copy, never did, so the whole film stayed in memory. A trace
+  showed 788M at export start and 9.5 GB two seconds later; a probe over the author's film
+  measured 92M → 8520M without the unreference and 91M → 239M with it. Every packet read in
+  `PacketSpans.kt` now goes through `eachPacket`, which lets it go; `copySpan` leaked the packets
+  it skipped the same way. `ChapterRemux` writes every packet it reads, and the muxer blanks them.
+- **Export of a film with nine dubs failed with `-22`** (the author, 2026-12-05) — the same film,
+  once the OOM was fixed: 9 audio and 4 SubRip tracks. JavaCV's `recordPacket` has one audio stream
+  and writes every audio packet into it, so the muxer saw that stream's time go backwards. Decided
+  with the author: a copy keeps everything the target container holds. `CopyMuxer`
+  (`render/CopyMuxer.kt`) is FFmpeg's own muxer in place of the recorder, for the render's copy
+  path and Save as MP4. Each track gets a stream of its own, with its title, language and
+  default flag: the picture, every audio and subtitle track the muxer accepts
+  (`avformat_query_codec`), and Matroska's attachments, the subtitles' fonts. Left out are a
+  stream the target refuses (SubRip in MP4, any subtitle in AVI), a second picture and an MP4
+  cover. The stale per-stream statistics mkvmerge writes are dropped (`BPS`,
+  `NUMBER_OF_FRAMES`, `NUMBER_OF_BYTES`, `DURATION`, `_STATISTICS_*`); a cut makes them wrong.
+  Two more found on the way:
+  - Matroska hands a B-frame keyframe over without a dts after a seek, and the muxer refuses that
+    mid-file. A second clip of `BitmapSubs` failed with `-22` on its first frame. The dts is now
+    predicted from the stream's previous packet, as ffmpeg's own copy does.
+  - A subtitle line still on screen at a cut ran over the next clip and lengthened the file by
+    2 s. It now ends with its clip.
+
+  Measured on the author's film: two keyframe-aligned minutes copied in 2.9 s. The result has all
+  14 tracks with their Cyrillic titles and the DV profile 8 record, lasts 120.147 s (2880 frames),
+  and `ffmpeg -f null` decodes the video and all nine dubs with no error. `RenderTracksTest` covers
+  S01E01 (8 dubs, 3 subtitle tracks) and BitmapSubs (PGS and VobSub across two clips).
 - **One chapter in the viewer** (the author, 2026-12-05): ⚙ → Chapters lists it, and the seek bar
   stays undivided, which is right for a single chapter.
 - **The ⚙ menu closed on the way into a shorter page** (the author, 2026-12-05). It is docked by
@@ -348,13 +378,17 @@ built and tested before any UI.
   now live inside the popover's content, which each opening composes afresh.
 - **The new lane pushes the lower lanes down,** so `MarkupLaneUiTest` scrolls each row into view
   before pointer input.
-- **Native image.** The remux calls JavaCPP entry points the JVM build had not used before
-  (`avformat_alloc_output_context2`, `av_mallocz`, `avcodec_parameters_copy`,
-  `av_interleaved_write_frame`); none is in `desktopApp/native-image/app/reachability-metadata.json`.
+- **Native image.** The remux and `CopyMuxer` call JavaCPP entry points the JVM build had not
+  used before (`avformat_alloc_output_context2`, `av_mallocz`, `avcodec_parameters_copy`,
+  `av_interleaved_write_frame`, `av_write_trailer`, `avformat_query_codec`, `av_dict_iterate`,
+  `av_strerror`); none is in `desktopApp/native-image/app/reachability-metadata.json`.
   Run the native-image agent audit before the MSI build.
 
-## Left for the author's desktop check
+## Checked by the author (2026-12-05)
 
-- `ffprobe -show_chapters` and another player on a rendered MP4 and MKV (the tests read the
-  chapters back through FFmpeg only).
+- A whole 4K DV episode exported and played in VLC: the chapters, every dub, the same picture
+  quality, no delay.
 - The pencil from ⚙ → Chapters on a cut film, and the AVI Format group in the real dialog.
+- MP4 was not checked: a copy writes the source's own container, and only an AVI with chapters
+  offers a choice.
+- Left open: an encoded export still writes one audio track and no subtitles (`docs/next_steps.md`).

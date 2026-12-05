@@ -203,8 +203,9 @@ The content is a moving diagonal under grain, so 1 Mbit/s is below what either e
   the presentation end of what was already written. Rebasing on dts instead left the HEVC clip
   starting at 133 ms.
 - **Caveats.** `recordPacket` writes only one video and one audio stream: subtitle and data
-  packets are dropped, and from the JavaCV 1.5.14 bytecode a second audio track would be folded into
-  the first. That last point was not measured. A cross-container copy (mp4 → mkv) is refused with
+  packets are dropped, and a second audio track is folded into the first. That fold was measured
+  on 2026-12-05: a film with nine dubs failed with `-22`. Since then the copy path writes through
+  `CopyMuxer`, FFmpeg's own muxer, with each track in its own stream (R110-004). A cross-container copy (mp4 → mkv) is refused with
   `Tag mp4a incompatible` unless `codec_tag` is cleared; the render keeps the source container, so
   it never hits this.
 - **H.264 encoder: `libopenh264`.** It hit the 4 Mbit/s target to within 0.1% over 5 s,

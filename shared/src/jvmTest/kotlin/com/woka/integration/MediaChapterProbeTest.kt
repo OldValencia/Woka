@@ -77,7 +77,7 @@ class MediaChapterProbeTest {
         try {
             val mp4 = File(dir, "clip.mp4")
             generateClip(mp4, "libopenh264", seconds = 4, gop = 15)
-            writeChapters(mp4, "mp4", ranges, unofficial = false) { true }
+            writeChapters(mp4, "mp4", ranges) { true }
             val read = { onGrabber(mp4) { probeChapterMarks(it, it.lengthInTime / 1000L) } }
             return read() to read()
         } finally {
