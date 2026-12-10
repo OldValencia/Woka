@@ -1,8 +1,8 @@
 /* The prototype bar: which part of the app is on screen, and a link to every scene, #section/scene.
    The bar names a few scenes per section; a link may name any scene the section can show. */
 const SECTIONS=[
-  {id:'library',label:'Library',scenes:[['pictures','Photo folder'],['movies','Video folder'],['series','Series'],['empty','Empty folder'],['select','Selecting'],['search','Search'],['info','Info'],['copying','Duplicating'],['quicklook','Quick Look'],['settings','Settings'],['welcome','First run']]},
-  {id:'viewer',label:'Viewer',scenes:[['photo','Photo'],['palm','Edited photo'],['frames','Frame set'],['gif','GIF'],['video','Video'],['fullscreen','Fullscreen'],['pip','PiP'],['track','Track']]},
+  {id:'library',label:'Library',scenes:[['pictures','Photo folder'],['movies','Video folder'],['series','Series'],['empty','Empty folder'],['select','Selecting'],['search','Search'],['info','Info'],['copying','Duplicating'],['quicklook','Quick Look'],['settings','Settings'],['welcome','First run'],['documents','Documents']]},
+  {id:'viewer',label:'Viewer',scenes:[['photo','Photo'],['palm','Edited photo'],['frames','Frame set'],['gif','GIF'],['video','Video'],['fullscreen','Fullscreen'],['pip','PiP'],['track','Track'],['report','PDF'],['pdf-contents','PDF contents'],['pdf-search','PDF find'],['tax','PDF password']]},
   {id:'editor',label:'Editor',scenes:[['photo','Photo'],['crop','Portrait crop'],['frames','Frame set'],['gif','GIF'],['video','Video'],['audio','Video + music · 1.1.0']]},
   {id:'dialogs',label:'Dialogs',scenes:[['info','File information'],['rename','Rename'],['copy','Export photo'],['export-video','Export video'],['export-avi','Export AVI with chapters'],['gif','Export GIF'],['export-audio','Export audio'],['done','Save changes'],['keep','Keep changes'],['revert','Revert'],['trash','Move to Trash']]}
 ];
@@ -10,8 +10,8 @@ let route={section:'viewer',scene:'photo'};
 /* Fullscreen and PiP are the video in another window, not another file. */
 const WINDOW_SCENES=['fullscreen','pip'];
 function canShow(section,scene){
-  if(section==='library'&&FOLDERS[scene])return true;
-  if(section==='viewer')return WINDOW_SCENES.includes(scene)||libraryMedia.some(item=>item.id===scene);
+  if(section==='library'&&(FOLDERS[scene]||LIBRARY_SCENES[scene]))return true;
+  if(section==='viewer')return WINDOW_SCENES.includes(scene)||scene in PDF_SCENES||libraryMedia.some(item=>item.id===scene);
   return SECTIONS.find(entry=>entry.id===section)?.scenes.some(([id])=>id===scene)??false;
 }
 function renderPrototypeNav(){
@@ -37,6 +37,7 @@ function go(section,scene){
   if(section==='library')(LIBRARY_SCENES[scene]??(()=>showLibrary(scene)))();
   else if(section==='dialogs')DIALOG_SCENES[scene]();
   else if(section==='viewer'&&WINDOW_SCENES.includes(scene)){openMedia('video');setWindowMode(scene);}
+  else if(section==='viewer'&&PDF_SCENES[scene]){PDF_SCENES[scene]();setWindowMode('window');}
   else if(section==='viewer'){openMedia(scene);setWindowMode('window');}
   else setScene(scene);
   route={section,scene};writeRoute();
@@ -60,7 +61,8 @@ function followApp(){
     if(route.section==='library'&&(LIBRARY_FOLDER[route.scene]??route.scene)===activeFolder)return;
     route={section:'library',scene:Object.keys(LIBRARY_FOLDER).find(key=>LIBRARY_FOLDER[key]===activeFolder)??activeFolder};writeRoute();return;
   }
-  const section=viewerMode?'viewer':'editor',scene=viewerMode&&windowMode!=='window'?windowMode:currentScene;
+  // A PDF scene is a state of its document (pdf-viewer.js): the bar keeps it while that document is open.
+  const section=viewerMode?'viewer':'editor',scene=viewerMode&&windowMode!=='window'?windowMode:currentMedia().pdf&&pdf.doc===currentScene?pdf.scene:currentScene;
   if(!canShow(section,scene)||(route.section===section&&route.scene===scene))return;
   route={section,scene};writeRoute();
 }

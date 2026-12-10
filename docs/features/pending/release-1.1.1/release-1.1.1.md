@@ -38,7 +38,7 @@ them before any becomes a ticket ("research, then decide").
 | Ticket | Outcome | State |
 |---|---|---|
 | [R111-001](tickets/R111-001-pdf-engine-spike.md) | Pick the engine that renders and reads PDF, by measurement on real files | Done 2026-12-10: PDFium reads, PDFBox writes |
-| [R111-002](tickets/R111-002-pdf-prototype-scenes.md) | Every PDF surface drawn in `woka.html` and approved | Specified, after R111-001 |
+| [R111-002](tickets/R111-002-pdf-prototype-scenes.md) | Every PDF surface drawn in `woka.html` and approved | In progress: the reader (library, viewer, Contents, Find, selection, password, restriction notice) drawn 2026-12-10, waiting for the author |
 | [R111-003](tickets/R111-003-pdf-engine-recheck.md) | The engine choice re-checked against every viable candidate and a wider corpus, on Windows and macOS | In progress: d05 error code and the Windows printing path measured 2026-12-10; the probe ported off Windows; PDFium, PDFBox, hayro, MuPDF and Poppler measured on the pdf.js corpus on Linux. PDFium crashes on one JPEG 2000 file and misdraws another; hayro matches its speed, and its passwords, text, tiles, threads and a C shim called from Java were probed. Windows checks listed for the author |
 | [R111-004](tickets/R111-004-arrows-change-volume-on-stills.md) | ↑/↓ on an image no longer show the volume slider (bug) | Done 2026-12-10, checked by the author |
 | [R111-005](tickets/R111-005-viewer-navigation-test-needs-koin.md) | `ViewerNavigationUiTest` passes again; `:shared:build` green (bug) | Fixed 2026-12-10 on Linux; Windows build to confirm |

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **State** | Specified, after R111-001 |
+| **State** | In progress: the reader drawn 2026-12-10, waiting for the author |
 | **Order** | After [R111-001](R111-001-pdf-engine-spike.md); before every UI ticket of 1.1.1 |
 | **Depends on** | R111-001 (what the engine can show — e.g. text selection boxes) |
 | **Feature** | [Woka 1.1.1](../release-1.1.1.md) |
@@ -48,6 +48,45 @@ Both themes; empty, hover, selected, disabled and error states where a scene has
 
 `docs/mockups/design/woka.html` (edit), `docs/mockups/design/woka/*.js` and `*.css` (edit; new files
 only where a surface has no home).
+
+## First pass (2026-12-10, cloud session): the reader
+
+Drawn in `woka/pdf.js`, `woka/pdf-viewer.js` and `woka/pdf.css`; `woka.html` gains the pill buttons,
+the PDF layers and the two scripts; `sections.js` routes the PDF scenes; `tokens.css` gains the paper
+colours. A new `Documents` folder holds three PDFs: a 24-page annual report with an outline, a lease
+restricted by its owner, and a tax return with a password (`coast` opens it in the prototype).
+
+| scene | link |
+|---|---|
+| a folder with PDF tiles, the locked one with a lock | `#library/documents` |
+| several files dropped: a notice, nothing opens | `#library/drop-many` |
+| the viewer, one page across, the page strip, the page position | `#viewer/report` |
+| two and four pages across | `#viewer/pdf-2`, `#viewer/pdf-4` |
+| Contents in the page strip's place, the current section marked | `#viewer/pdf-contents` |
+| Find with the matches marked and the current one stronger | `#viewer/pdf-search` |
+| a text selection with Copy | `#viewer/pdf-select` |
+| the password prompt; a wrong password | `#viewer/tax`, `#viewer/pdf-wrong` |
+| the owner-restriction notice | `#viewer/lease` |
+
+Proposed here, for the author to accept or change:
+- **"1–4 pages" is pages side by side in a row** (the feature doc's open point). A pill button picks
+  1, 2, 3 or 4. The zoom keeps the photo viewer's presets: Fit shows a whole row in the window, Fill
+  fills the width with it, Actual is the printed size.
+- **The page strip** is the frame strip with taller, page-shaped thumbnails and page numbers; the
+  thumbnails of the row in view are marked. Contents replaces it while open.
+- **The tile and the carousel crop a page from its top**, where the title is, not from its centre
+  as a photo is cropped. A locked PDF shows a lock instead of page 1, since page 1 cannot be drawn
+  without the password.
+- **Pages are paper in both themes**; night reading (R111-110) is the only thing that darkens them.
+- The pill gains three buttons for a PDF: pages across, Contents, Find (Ctrl+F). Edit stays in its
+  place, dimmed, until the editor's scenes are drawn.
+
+Checked with Playwright's Chromium at 1440 × 900 in both themes, every scene opened by its link and
+the controls clicked through (find and its count, Contents jumps, 1–4 across, the password, the
+carousel to the next PDF, back to a photo and a frame set): no console errors, and the existing
+viewer scenes unchanged. `shot.mjs` needs Edge on Windows and was not run.
+
+Not drawn yet: the editor, the dialogs and the scenes added for R111-109…118.
 
 ## Done when
 
