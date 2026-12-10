@@ -236,7 +236,7 @@ codes fit in the low 32 bits. Woka's binding should use the platform's `long`.
 
 `edge-cases/jpx_numcomps.pdf` (a JPEG 2000 image with an unusual number of components) **kills the
 process** with SIGTRAP (exit 133) inside `FPDF_RenderPageBitmap` on page 0. Reproduced outside the
-JVM with a 40-line C program over the same `libpdfium.so`: it dies at the same call, so the binding
+JVM with a 40-line C program (`_temp/pdf-bench/crashstep.c`) over the same `libpdfium.so`: it dies at the same call, so the binding
 is not the cause. PDFBox opens the file and draws a blank page.
 
 Every other file was stepped through the same C program (load, each page's render, form draw, text):
@@ -291,12 +291,122 @@ ISO 32000-1 (756 pages): open 684 vs 19 ms, mean page 36 vs 5 ms, every page's t
 **Memory**: both engines in one run, so not per engine: peak 897 MB for the 76-document run, 339 MB
 for the JBIG2 run. Per-engine runs as in R111-001 are still to do.
 
-### Not done here
+### The crash is old and deliberate
 
-Anything that needs Windows or macOS, the author's documents, or an application install: the
-Windows rows of this table, the OS engines, the application timings, printing. Next in the cloud:
-MuPDF, Poppler and qpdf from the distribution, and hayro built with Cargo, timed against the same
-corpus.
+- **Not a regression.** The same file crashes PDFium `chromium/6462`, `7483`, `8149` (from the
+  `pypdfium2` 4.30, 5.0 and 5.15.2 wheels on PyPI) and `8206`: over two years of builds.
+- **No newer build to try.** `chromium/8206` is the latest tag of `bblanchon/pdfium-binaries` on
+  2026-12-10. PDFium's own source (`pdfium.googlesource.com`) is closed to this session's network.
+- **Where.** gdb: `fxcodec::CJPX_Decoder::Decode` ← `CPDF_DIB::LoadJpxBitmap` ←
+  `CPDF_ImageRenderer` ← `FPDF_RenderPageBitmap`. A trap instruction: a `CHECK` failing, PDFium's
+  deliberate stop on a broken invariant, not a stray pointer.
+- **What it means.** PDFium has many such checks; Chrome survives them because PDFium runs in a
+  sandboxed process. Fixing this one file does not protect Woka from the next. The choice for
+  R111-101 is whether to render in a separate process, not how to patch this file.
+
+### Every engine over the same corpus (native, outside the JVM)
+
+Each engine as a native process over the same 76 documents and the 96 JBIG2 cases: the first ≤ 20
+pages at 144 DPI on white, two runs, the faster kept. Wall time includes start, open and render.
+- PDFium `chromium/8206`: `pdfium_bench`, a 40-line C program (forms drawn);
+- hayro 0.10.0 (Rust, MIT/Apache 2.0): `hayro-bench`, a 40-line Rust program, built with Cargo;
+- MuPDF 1.23.10 (`mutool draw`, Ubuntu's build, **without ICC colour management**: it warns
+  "ICC support is not available", so its CMYK and ICC rows are not a fair verdict on MuPDF);
+- Poppler 24.02 (`pdftoppm`).
+
+The programs and the driver are in `_temp/pdf-bench/`, temporary like the corpus. MuPDF
+and Poppler write PPM to a RAM disk; the other two render without writing.
+
+**Robustness.** No engine but PDFium crashed or failed on any file. On `jpx_numcomps.pdf`, the one
+that kills PDFium: hayro draws it, MuPDF stops with exit code 1, Poppler draws it with 18 warnings.
+
+**Speed**, against PDFium (below 1 = faster than PDFium):
+
+| engine | whole process, median (quartiles) | per page in the process, median | ISO 32000-1, 756 pages | peak memory, ISO 756 pages |
+|---|---|---|---|---|
+| PDFium | 1 | 1 | 3.7 s | 45 MB |
+| hayro | 0.96 (0.69–1.30) | 0.89 | 3.7 s | 74 MB |
+| MuPDF | 1.21 (1.00–1.52) | 1.07 | 5.4 s | 95 MB |
+| Poppler | 2.34 (1.69–3.16) | — | 11.3 s | 41 MB |
+
+On the JBIG2 cases: hayro 1.00, MuPDF 1.75, Poppler 4.75. hayro is slowest against PDFium on
+Type 3 fonts and soft masks (`perf_text_type3_bitmap` 137 vs 19 ms, `perf_transparency_soft_masks`
+317 vs 83 ms).
+
+**Fidelity**, page 1 against PDFium's, then by eye on side-by-side sheets where they differ:
+
+| | hayro | MuPDF 1.23 | Poppler |
+|---|---|---|---|
+| main corpus, > 15 % of pixels differ from PDFium | 4 of 76 | 8 | 9 |
+| JBIG2 conformance, drawn right | **96 of 96** | 72 (refinement cases come out black) | 87 (halftone-skip cases blank) |
+
+- hayro against PDFium: identical on 19 of 76 documents, under 1 % on 45, under 5 % on 59.
+- **`jpx_subsampling.pdf`: PDFium is the one that is wrong.** It draws the top half only: two images
+  are missing and the colours differ. hayro and MuPDF, independently, draw the same full page.
+  That is PDFium's second JPEG 2000 failure in this corpus, after the crash.
+- `perf_structure_transfer_functions`: all four differ in one panel; without a reference rendering
+  it is not known which is right.
+- `perf_text_cjk_nonembedded`: about 22 % in every engine — the container's missing CJK fonts.
+- Not checked by eye: `perf_text_labels` (11–17 % in all three) and the MuPDF-only differences on
+  hairlines, colour spaces and images, which its missing ICC support may explain.
+
+### hayro as a candidate
+
+What the numbers above say: as fast as PDFium, close to it on this corpus, better on JPEG 2000, and it
+did not crash. What it costs, from its source:
+- **No C API.** Woka would need its own small Rust library with a C interface for FFM, and Rust in
+  the build for Windows and macOS.
+- **Rendering only.** No ready text extraction with glyph boxes, links or outline: its interpreter
+  hands out each glyph with its Unicode and position, so text, search and selection (R111-103) would
+  be built on top. Links and outline would be read from its object layer (`hayro-syntax`).
+- It draws annotation appearance streams (`/AP`); form widgets without one were not checked.
+- It opens encrypted files (`hayro-syntax` has a decryption module); passwords not tried yet.
+- **Safe Rust** (`#![forbid(unsafe_code)]`): a broken file ends in a panic, which a C boundary can
+  catch and turn into an error, instead of a trap that ends the process. Stack overflow, abort and
+  out-of-memory still end it.
+- Young: version 0.10, one main author, active. Its own suite is about 1500 files from pdf.js and
+  PDFBox.
+
+### PDFium as the writer too
+
+From `fpdf_save.h`, `fpdf_edit.h`, `fpdf_annot.h`, `fpdf_ppo.h`, `fpdf_attachment.h`,
+`fpdf_signature.h`, `fpdf_doc.h` of `chromium/8206`:
+
+| R111-104…115 needs | PDFium |
+|---|---|
+| incremental save | yes, `FPDF_SaveAsCopy(…, FPDF_INCREMENTAL)` |
+| page import, rotation, deletion | yes (`fpdf_ppo.h`, `fpdf_edit.h`) |
+| annotations | yes, 66 functions |
+| attachments | read and write |
+| **encryption on save** | **no**: it can only remove security (`FPDF_REMOVE_SECURITY`) |
+| **a private dictionary for Woka's recipe** | **no** general object API |
+| **metadata, XMP** | **read only** (`FPDF_GetMetaText`) |
+| signatures | read only: `ByteRange` and `Contents`, so verification is Woka's own |
+
+PDFium cannot replace PDFBox as the writer: encryption, the recipe and metadata editing are
+missing. **PDFBox writes** stands.
+
+### PDFBox plugins (for R111-108 and R111-109)
+
+Only needed if PDFBox decodes images, for the optimizer or image extraction; rendering is PDFium's.
+Licences not confirmed: Maven Central answered 429 all afternoon. From memory, to be checked:
+`org.apache.pdfbox:jbig2-imageio` (latest 3.0.5) is Apache 2.0; `jai-imageio-jpeg2000` carries a
+Sun BSD-style licence plus the JJ2000 licence, not a standard OSI one. Decoding images through
+PDFium (or hayro) instead avoids both.
+
+### Not done here — for the author at home
+
+Needs Windows, macOS, the author's documents or an application install:
+1. `PdfEngineProbe` on Windows once: the Windows shape of `FPDF_FILEACCESS` was rewritten here and
+   could not run.
+2. `jpx_numcomps.pdf` and `jpx_subsampling.pdf` with `pdfium.dll`, and in Edge or Chrome (PDFium in a
+   sandbox: does the tab crash, is the half page the same?).
+3. The R111-001 table over d01–d21 with hayro and MuPDF added: the scans and signed forms are where
+   speed and fidelity matter. A Windows build of the two bench programs is needed (MSVC or
+   `cargo build` on Windows; MuPDF from mupdf.com with ICC).
+4. The OS engines, the application timings, printing (unchanged from above).
+5. A decision for R111-101: PDFium in-process, PDFium in a child process, or hayro behind a Rust
+   shim. The numbers for it are above; the deciding measurements are item 3.
 
 ## Done when
 
