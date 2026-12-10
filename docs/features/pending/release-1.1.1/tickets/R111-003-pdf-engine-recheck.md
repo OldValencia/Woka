@@ -151,14 +151,17 @@ load returned, and once from `FPDF_GetLastError` called separately afterwards:
 | fixture, its password | yes | 0 | 0 |
 | d05, no password | no | 4 | 0 |
 | d05, wrong password | no | 4 | 4 |
+| d05, its password (the author's run) | **yes** | 0 | 0 |
 
-- PDFium reports `FPDF_ERR_PASSWORD` correctly. The separate getter is unreliable from the JVM.
+- PDFium reports `FPDF_ERR_PASSWORD` correctly. The separate getter is unreliable from the JVM: in
+  the author's rerun it returned 4 for "d05, no password", where the first run had returned 0.
+- **d05 opens in PDFium with its password** (the author, 2026-12-10). The R6/AES-256 handler works
+  and the password is passed as plain digits. The R111-102 prompt is enough for this file.
 - **Woka's binding must bind every load call with `captureCallState("GetLastError")`** and read the
   code from the captured state. That is how R111-102 tells "needs a password" (4) from "damaged" (3).
 - macOS and Linux keep the code in a PDFium global rather than the OS. Recheck there.
 - The password comes from the issuer's rule: the holder's PESEL, digits only (the author).
-- **Still open:** opening d05 with its password. Only the author can run it, so the password never
-  passes through a session: set `WOKA_PDF_PASSWORD` in their own shell and rerun the probe (it is
+- **Rerunning it:** only the author can, so the password never passes through a session: set `WOKA_PDF_PASSWORD` in their own shell and rerun the probe (it is
   never printed). The row `d05, its password` then appears in `password-probe.tsv`. PowerShell 7,
   in the author's own terminal, not through a session's `!`:
   ```powershell
