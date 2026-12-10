@@ -68,3 +68,22 @@ other two did not. The decision of 2026-12-10 makes this hold for every kind of 
 - The author, on Windows: three PDFs dragged from Explorer show the toast and open nothing; one PDF
   opens; a folder with files beside it is linked.
 - The pdf-reader status row says **done**, with the date.
+
+## Checked
+
+On Linux x64, 2026-12-10:
+
+- The new and changed tests, all green: `WindowDropsTest` 4 and `StatusBannersUiTest` 3.
+- With the several-files branch disabled, 3 of `WindowDropsTest`'s 4 and the banner's new test
+  fail. The one that passes is the single picture, which the branch does not touch.
+- `./gradlew :shared:build`: 2117 tests, 19 skipped, 37 failed.
+  - 36 failures are in the classes that fail the same way on a clean copy in this container
+    (R111-120's Checked).
+  - The 37th, `AudioSessionWalkTest` "a track that ends starts the next one with no viewer",
+    found `tone.mp3` where it waited for `tone.flac`. It passes when run alone. It is playback's
+    timing, not the drop.
+- The anti-FQN check is clean. The longest file touched is `WindowDrops.kt` at 125 lines.
+
+Not checked, left for the author's run on Windows: a drag from Explorer itself (several PDFs, one
+PDF, a folder with files beside it). No test here drives the AWT drop: `fileDrops` passes the file
+list to `WindowDrops.drop` unchanged, and the tests start there.

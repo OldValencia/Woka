@@ -4,12 +4,16 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
+import com.woka.app.shell.SEVERAL_FILES_DROPPED
 import com.woka.app.shell.StatusBanners
+import com.woka.app.shell.WindowDrops
+import com.woka.core.ui.components.TOAST_PLAIN_MS
 import com.woka.core.utils.FrameExportStatus
 import com.woka.feature.editor.EditorSaveStatus
 import com.woka.feature.editor.EditorNoticeStatus
 import com.woka.feature.editor.READONLY_MEDIA_EDIT_NOTICE
 import com.woka.support.onUi
+import java.io.File
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -32,6 +36,7 @@ class StatusBannersUiTest {
         FrameExportStatus.clear()
         EditorSaveStatus.clear()
         EditorNoticeStatus.clear()
+        WindowDrops.notice?.let { WindowDrops.dismiss(it) }
     }
 
     @Test
@@ -62,6 +67,21 @@ class StatusBannersUiTest {
             mainClock.advanceTimeBy(1000)
 
             onNodeWithText(READONLY_MEDIA_EDIT_NOTICE).assertIsDisplayed()
+        }
+    }
+
+    /** R111-121: no file needs to exist, since several files open nothing. */
+    @Test
+    fun `several dropped files show the toast for its time`() {
+        onUi {
+            setContent { StatusBanners() }
+            mainClock.autoAdvance = false
+            WindowDrops.drop(listOf(File("a.pdf"), File("b.pdf")))
+            mainClock.advanceTimeBy(1000)
+
+            onNodeWithText(SEVERAL_FILES_DROPPED).assertIsDisplayed()
+            mainClock.advanceTimeBy(TOAST_PLAIN_MS)
+            onNodeWithText(SEVERAL_FILES_DROPPED).assertDoesNotExist()
         }
     }
 }

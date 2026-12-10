@@ -17,12 +17,22 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.woka.core.ui.components.TOAST_PLAIN_MS
+import com.woka.core.ui.components.Toast
+import com.woka.core.ui.components.ToastText
 import com.woka.core.ui.components.floatingPanel
+import com.woka.core.ui.components.rememberToastTimer
 import com.woka.core.ui.theme.Theme
 import com.woka.app.AppDependencies
 import com.woka.app.navigation.Screen
 import com.woka.core.data.isMedia
 import java.io.File
+
+/** The prototype's `#library/drop-many` toast (R111-121). */
+const val SEVERAL_FILES_DROPPED = "Several files were dropped. Woka opens one file at a time."
+
+/** One drop's notice; compared by identity, so a second drop starts its toast's clock again. */
+class DropNotice(val message: String)
 
 /**
  * Files dragged onto the window from Explorer (SIDE-010). The shell's root carries
@@ -38,24 +48,31 @@ object WindowDrops {
     /** True while something that carries files is held over the window. */
     var dragging by mutableStateOf(false)
 
+    /** What the last drop has to say, while its toast is up. */
+    var notice by mutableStateOf<DropNotice?>(null)
+        private set
+
     /**
      * Folders are linked and the first is opened — linking is what dragging a folder
-     * onto a library means. With no folder among them, the first media file opens in
-     * the viewer over its own folder, as a double-click from Explorer does.
+     * onto a library means. With no folder among them, several files open nothing and
+     * say so (R111-121), and one media file opens in the viewer over its own folder, as
+     * a double-click from Explorer does.
      */
     fun drop(files: List<File>) {
         dragging = false
-        val settings = AppDependencies.settingsRepository
-        val router = AppDependencies.router
         val folders = files.filter { it.isDirectory }
         if (folders.isNotEmpty()) {
-            folders.forEach { settings.addLinkedFolder(it.absolutePath) }
-            router.navigateTo(Screen.Folder(folders.first().absolutePath))
+            folders.forEach { AppDependencies.settingsRepository.addLinkedFolder(it.absolutePath) }
+            AppDependencies.router.navigateTo(Screen.Folder(folders.first().absolutePath))
+            return
+        }
+        if (files.size > 1) {
+            notice = DropNotice(SEVERAL_FILES_DROPPED)
             return
         }
         val media = files.firstOrNull { it.isFile && it.isMedia } ?: return
         val parent = media.parentFile ?: return
-        router.navigateTo(
+        AppDependencies.router.navigateTo(
             Screen.Folder(
                 path = parent.absolutePath,
                 openViewerForId = media.absolutePath,
@@ -63,6 +80,20 @@ object WindowDrops {
                 offerPin = true
             )
         )
+    }
+
+    fun dismiss(of: DropNotice) {
+        if (notice === of) notice = null
+    }
+}
+
+/** The drop's notice among the status banners: [TOAST_PLAIN_MS], paused on hover (R111-121). */
+@Composable
+fun DropNoticeBanner() {
+    val shown = WindowDrops.notice ?: return
+    val onHover = rememberToastTimer(shown, TOAST_PLAIN_MS) { WindowDrops.dismiss(shown) }
+    Toast("drop-notice", onHover = onHover) {
+        ToastText(shown.message)
     }
 }
 
