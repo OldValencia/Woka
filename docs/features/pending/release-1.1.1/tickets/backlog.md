@@ -9,17 +9,11 @@ row appears in that part's status table. Nothing here records state.
 R111-101 was the block "Open and read a PDF". It was re-cut on 2026-12-10 into the worker that draws
 pages (R111-101, a ticket now), Woka's side of it (R111-122, a ticket now), the PDF in the grid and the viewer
 (R111-119, a ticket now), the scroll of pages (R111-120, a ticket now) and the notice for several
-dropped files (R111-121). R111-123, deep zoom, was cut from R111-120 the same day, and is a ticket now.
+dropped files (R111-121, a ticket now). R111-123, deep zoom, was cut from R111-120 the same day, and is a ticket now.
 
 ---
 
 ## The reader: [`pdf-reader/`](../pdf-reader/pdf-reader.md)
-
-### R111-121 — Several dropped files show a notice
-
-Dropping more than one file, with no folder among them, opens nothing and shows the notice drawn in
-`#library/drop-many`: "Several files were dropped. Woka opens one file at a time." For every kind of
-file, not only PDF (decision 2026-12-10).
 
 ### R111-102 — Passwords and owner restrictions
 
