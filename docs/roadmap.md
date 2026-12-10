@@ -9,6 +9,7 @@ Woka is a desktop media viewer and editor built with Compose Multiplatform. See
 - [Video format coverage](features/pending/video-formats/tickets/backlog.md)
 - [Dolby Vision Profile 5](features/pending/dolby-vision-p5/dolby-vision-p5.md)
 - [Media keys on macOS and Linux](features/pending/media-keys-macos-linux.md)
+- [Creating files](features/pending/create-files.md): a new picture, PDF or video from nothing; no version yet
 
 See [pending features](features/pending/) for the full set of plans.
 
