@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **State** | Specified (bug, reported by the author 2026-12-10) |
+| **State** | Done 2026-12-10, checked by the author (bug, reported by the author 2026-12-10) |
 | **Order** | Any time; before R111-101, which gives ↑/↓ to page scrolling in a PDF |
 | **Depends on** | Nothing |
 | **Feature** | [Woka 1.1.1](../release-1.1.1.md) |
@@ -42,3 +42,8 @@ a UI test under `shared/src/jvmTest/kotlin/com/woka/ui/` (new, on `ViewerHarness
   includes the moment before the player is ready (UI test).
 - On a silent video, ↑/↓ do nothing, as before.
 - `./gradlew.bat :shared:build` green; checked on the native MSI.
+
+**Result (2026-12-10).** `stepsVolume` in `MediaViewerKeyHandler.kt` picks the item by `currentId`;
+`ViewerVolumeKeysUiTest` covers an image, a film before its player is ready and a track. The silent
+film is not covered by a test: its logic is unchanged. The full build was red, but not because of
+this ticket: [R111-005](R111-005-viewer-navigation-test-needs-koin.md).

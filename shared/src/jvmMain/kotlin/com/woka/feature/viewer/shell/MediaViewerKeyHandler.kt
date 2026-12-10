@@ -88,15 +88,10 @@ fun handleMediaViewerKeyEvent(
             handleArrowKey(event, currentId, mediaItems, videoState, 1, onSkip, onNavigate)
         Key.PageUp, Key.PageDown -> handleFrameKey(event, onStepFrame)
         Key.Comma, Key.Period -> handleOneFrameKey(event, onFrameKey)
-        Key.DirectionUp -> {
-            if (event.type == KeyEventType.KeyDown && videoState?.hasAudio != false) {
-                onVolumeChange((mediaVolume + 0.1f).coerceIn(0f, ceiling))
-            }
-            true
-        }
-        Key.DirectionDown -> {
-            if (event.type == KeyEventType.KeyDown && videoState?.hasAudio != false) {
-                onVolumeChange((mediaVolume - 0.1f).coerceIn(0f, ceiling))
+        Key.DirectionUp, Key.DirectionDown -> {
+            if (event.type == KeyEventType.KeyDown && stepsVolume(currentId, mediaItems, videoState)) {
+                val step = if (event.key == Key.DirectionUp) 0.1f else -0.1f
+                onVolumeChange((mediaVolume + step).coerceIn(0f, ceiling))
             }
             true
         }
@@ -137,4 +132,13 @@ fun handleMediaViewerKeyEvent(
         }
         else -> handleZoomKeyEvent(event, onZoom)
     }
+}
+
+/**
+ * ↑/↓ step the volume only on a film or a track (R111-004). The kind comes from the item, not
+ * from [videoState]: that is `null` on a still and on a film whose player is not ready yet.
+ */
+private fun stepsVolume(currentId: String, mediaItems: List<MediaItem>, videoState: VideoPlayerState?): Boolean {
+    val item = mediaItems.find { it.file.absolutePath == currentId }
+    return (item is MediaItem.Video || item is MediaItem.Audio) && videoState?.hasAudio != false
 }

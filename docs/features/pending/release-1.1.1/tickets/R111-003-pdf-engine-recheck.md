@@ -135,6 +135,63 @@ AES-256, not certificate encryption. Find out:
 - why PDFium reported error 0 on it rather than `FPDF_ERR_PASSWORD` (4), and how Woka tells "needs a
   password" from "damaged".
 
+## Results so far (2026-12-10, Windows)
+
+### d05: error 0 explained
+
+`PdfPasswordProbe`. On Windows `FPDF_GetLastError` returns the thread's Win32 last error, which
+PDFium sets with `SetLastError`. A second downcall made later reads whatever the JVM left there.
+The probe read the code twice: once captured with FFM's `captureCallState("GetLastError")` as the
+load returned, and once from `FPDF_GetLastError` called separately afterwards:
+
+| case | opened | captured | `FPDF_GetLastError` afterwards |
+|---|---|---|---|
+| fixture (AES-256), no password | no | 4 | 0 |
+| fixture, wrong password | no | 4 | 4 |
+| fixture, its password | yes | 0 | 0 |
+| d05, no password | no | 4 | 0 |
+| d05, wrong password | no | 4 | 4 |
+
+- PDFium reports `FPDF_ERR_PASSWORD` correctly. The separate getter is unreliable from the JVM.
+- **Woka's binding must bind every load call with `captureCallState("GetLastError")`** and read the
+  code from the captured state. That is how R111-102 tells "needs a password" (4) from "damaged" (3).
+- macOS and Linux keep the code in a PDFium global rather than the OS. Recheck there.
+- The password comes from the issuer's rule: the holder's PESEL, digits only (the author).
+- **Still open:** opening d05 with its password. Only the author can run it, so the password never
+  passes through a session: set `WOKA_PDF_PASSWORD` in their own shell and rerun the probe (it is
+  never printed). The row `d05, its password` then appears in `password-probe.tsv`. PowerShell 7,
+  in the author's own terminal, not through a session's `!`:
+  ```powershell
+  $env:WOKA_PDF_PASSWORD = Read-Host -MaskInput "PESEL"
+  $env:WOKA_PDFIUM_DLL = "<pdfium.dll from bblanchon/pdfium-binaries, win-x64>"
+  $env:WOKA_PDF_LOCKED = "<d05>"; $env:WOKA_PDF_OUT = "$env:TEMP\pdf-out"
+  ./gradlew.bat :shared:probeTest --tests "com.woka.probe.PdfPasswordProbe"
+  ```
+
+### Printing path on Windows
+
+`PdfPrintProbe` + `PdfiumGdiPrint`, to "Microsoft Print to PDF", 20 pages each; p01 = d17 (scan,
+OCR layer), p02 = ISO 32000-1. Each output was reopened with PDFBox to count its pages.
+
+| doc | path | ms | output | pages |
+|---|---|---|---|---|
+| scan | `gdi`: PDFium → printer DC (`FPDF_RenderPage`, `FPDF_PRINTING`) | 2767 | 10.0 MB | 20 |
+| scan | `bitmap`: `PrinterJob` drawing PDFium's page at 300 DPI | 5758 | 9.2 MB | 20 |
+| scan | `pdfbox`: `PrinterJob` over `PDFPageable` | 5382 | 10.0 MB | 20 |
+| ISO | `gdi` | 7655 | 4.0 MB | 20 |
+| ISO | `bitmap` | 4982 | 10.5 MB | 20 |
+| ISO | `pdfbox` | 8184 | 3.8 MB | 20 |
+
+- All three paths print without a dialog: `DOCINFOW.lpszOutput` for GDI, a `Destination`
+  attribute for `PrinterJob`.
+- `gdi` is the fastest on scans. On text it keeps the vectors, so the spool stays small (4.0 MB).
+  `bitmap` sends rasters, 2.6× the size on text.
+- **Not checked yet:** how the outputs look. Pages, scale, margins and forms are unchecked; the
+  numbers above cover speed, size and page count only. Compare the PNGs of each output's page 1
+  with the source before picking a path.
+- One run only, no warm-up: indicative, not a benchmark.
+- macOS (CUPS takes PDF) is not tried.
+
 ## Done when
 
 - Every candidate above is measured or ruled out with a reason, recorded here with a date.
