@@ -9,19 +9,11 @@ row appears in that part's status table. Nothing here records state.
 R111-101 was the block "Open and read a PDF". It was re-cut on 2026-12-10 into the worker that draws
 pages (R111-101, a ticket now), Woka's side of it (R111-122, a ticket now), the PDF in the grid and the viewer
 (R111-119, a ticket now), the scroll of pages (R111-120, a ticket now) and the notice for several
-dropped files (R111-121). R111-123, deep zoom, was cut from R111-120 the same day.
+dropped files (R111-121). R111-123, deep zoom, was cut from R111-120 the same day, and is a ticket now.
 
 ---
 
 ## The reader: [`pdf-reader/`](../pdf-reader/pdf-reader.md)
-
-### R111-123 — Deep zoom draws tiles of the visible region
-
-R111-120 draws a page whole, its longer side clamped to 4096 px, so past that it is enlarged and
-soft. Here the stage draws, past that size, only the part of the page in view: tiles of 512 × 512 at
-the shown scale, visible ones first (R111-003: 2 ms a tile at 4× and 8×), over the whole page's
-bitmap until they land. Tiles share the viewer's byte-bounded cache. Seams between tiles on scanned
-pages are checked against R111-003's warning before the size is settled.
 
 ### R111-121 — Several dropped files show a notice
 
