@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **State** | In progress: the reader drawn 2026-12-10, waiting for the author |
+| **State** | In progress: the reader drawn and approved 2026-12-10; the editor and the dialogs not drawn |
 | **Order** | After [R111-001](R111-001-pdf-engine-spike.md); before every UI ticket of 1.1.1 |
 | **Depends on** | R111-001 (what the engine can show — e.g. text selection boxes) |
 | **Feature** | [Woka 1.1.1](../release-1.1.1.md) |
@@ -68,7 +68,7 @@ restricted by its owner, and a tax return with a password (`coast` opens it in t
 | the password prompt; a wrong password | `#viewer/tax`, `#viewer/pdf-wrong` |
 | the owner-restriction notice | `#viewer/lease` |
 
-Proposed here, for the author to accept or change:
+Proposed here; **the author accepted all of them on 2026-12-10**:
 - **"1–4 pages" is pages side by side in a row** (the feature doc's open point). A pill button picks
   1, 2, 3 or 4. The zoom keeps the photo viewer's presets: Fit shows a whole row in the window, Fill
   fills the width with it, Actual is the printed size.
@@ -87,6 +87,9 @@ carousel to the next PDF, back to a photo and a frame set): no console errors, a
 viewer scenes unchanged. `shot.mjs` needs Edge on Windows and was not run.
 
 Not drawn yet: the editor, the dialogs and the scenes added for R111-109…118.
+
+**Approved by the author on 2026-12-10:** every scene in the table above and every proposal. The
+app reproduces these scenes one to one (R111-101…103).
 
 ## Done when
 

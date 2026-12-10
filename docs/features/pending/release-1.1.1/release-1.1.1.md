@@ -38,7 +38,7 @@ them before any becomes a ticket ("research, then decide").
 | Ticket | Outcome | State |
 |---|---|---|
 | [R111-001](tickets/R111-001-pdf-engine-spike.md) | Pick the engine that renders and reads PDF, by measurement on real files | Done 2026-12-10: PDFium reads, PDFBox writes |
-| [R111-002](tickets/R111-002-pdf-prototype-scenes.md) | Every PDF surface drawn in `woka.html` and approved | In progress: the reader (library, viewer, Contents, Find, selection, password, restriction notice) drawn 2026-12-10, waiting for the author |
+| [R111-002](tickets/R111-002-pdf-prototype-scenes.md) | Every PDF surface drawn in `woka.html` and approved | In progress: the reader (library, viewer, Contents, Find, selection, password, restriction notice) drawn and approved 2026-12-10; the editor and the dialogs not drawn |
 | [R111-003](tickets/R111-003-pdf-engine-recheck.md) | The engine choice re-checked against every viable candidate and a wider corpus, on Windows and macOS | In progress: d05 error code and the Windows printing path measured 2026-12-10; the probe ported off Windows; PDFium, PDFBox, hayro, MuPDF and Poppler measured on the pdf.js corpus on Linux. PDFium crashes on one JPEG 2000 file and misdraws another; hayro matches its speed, and its passwords, text, tiles, threads and a C shim called from Java were probed. Windows checks listed for the author |
 | [R111-004](tickets/R111-004-arrows-change-volume-on-stills.md) | ↑/↓ on an image no longer show the volume slider (bug) | Done 2026-12-10, checked by the author |
 | [R111-005](tickets/R111-005-viewer-navigation-test-needs-koin.md) | `ViewerNavigationUiTest` passes again; `:shared:build` green (bug) | Fixed 2026-12-10 on Linux; Windows build to confirm |
@@ -175,8 +175,6 @@ seams have to carry:
 
 ## Open
 
-- What "1–4 pages" means on screen — pages side by side in a row, or N pages fitted to the window
-  height. Settle in R111-002.
 - How the file kind is modelled: PDF as an image kind, or a new document kind. Settle in R111-101
   against the grid's counting and filtering.
 - Whether "folder → PDF" includes subfolders. Settle in R111-106.
@@ -211,3 +209,7 @@ seams have to carry:
 | 2026-12-10 | PDF printing moves from 1.1.6 to 1.1.1; the print path is picked after R111-003 | The author: a PDF without printing is incomplete |
 | 2026-12-10 | The engines are PDFium, PDFBox and hayro, hayro first to study; MuPDF and Poppler are not used, Woka stays MIT | Going GPL needs GraalVM Community Edition, which builds and runs slower (the author); R111-003: neither beat PDFium or hayro on the pdf.js corpus |
 | 2026-12-10 | Before the editor tickets are specified, confirm PDFBox covers them (R111-104) | The author: the basic editor must work; gaps are solved then |
+| 2026-12-10 | "1–4 pages" is pages side by side in a row, picked by a pill button; Fit, Fill and Actual as for photos | R111-002; the author approved |
+| 2026-12-10 | The tile and the carousel crop a page from its top; a locked PDF shows a lock | R111-002; the author approved |
+| 2026-12-10 | Pages stay paper-white in both themes; only night reading darkens them | R111-002; the author approved |
+| 2026-12-10 | The app reproduces the approved reader scenes of `woka.html` one to one | The author: it looks the way it was meant to |
