@@ -99,6 +99,12 @@ does each job, what it costs, and whether it is reliable enough to ship:
 
 ## Corpus additions
 
+**Downloaded 2026-12-10, temporarily in the repo:** `_temp/pdf-corpus/`. It holds pdf.js's 62-file
+performance suite, 96 JBIG2 cases, 14 edge cases including damaged files, and PDFium for Linux and
+macOS. Its `README.md` lists the sources and licences. **Delete `_temp/` once the author is back
+home** and the measurements are done. What is still missing from the list below: CAD drawings from
+real projects, the Ghent suite, and signed PDFs, which the probe generates.
+
 Download into a folder outside the repo, like ISO 32000-1, and record where each file came from:
 - JBIG2 and JPEG 2000 images (scans from archives and libraries);
 - vector-heavy pages: CAD drawings, maps, charts with thousands of paths;
