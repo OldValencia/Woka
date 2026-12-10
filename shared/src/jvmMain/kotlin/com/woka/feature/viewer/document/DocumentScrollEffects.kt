@@ -89,14 +89,14 @@ internal fun DocumentScrollEffects(
         if (state.lineEvent.seq == lines) return@LaunchedEffect
         current.list.animateScrollBy(state.lineDirection * LINE_DP * density)
     }
-    LaunchedEffect(view.visibleRows, view.scale, view.rows) {
+    LaunchedEffect(view.visibleRows, view.scale, view.settled, view.rows) {
         val rows = view.rows
         val shownRows = view.visibleRows
         if (shownRows.isEmpty()) return@LaunchedEffect
         for (row in listOf(shownRows.first - 1, shownRows.last + 1)) {
             if (row !in 0 until rows.rowCount) continue
             for (page in rows.pagesIn(row)) {
-                val bucket = renderBucket(view.scale, rows.pages[page])
+                val bucket = wholeScaleFor(view.scale, rows.pages[page], view.settled)
                 launch { dependencies.bitmaps.render(file, page, bucket, PdfPriority.Nearby) }
             }
         }

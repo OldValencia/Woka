@@ -5,6 +5,7 @@ import com.woka.core.data.ScalePreset
 import com.woka.core.pdf.PdfPageSize
 import com.woka.core.pdf.PdfRegion
 import com.woka.feature.viewer.document.PageRows
+import com.woka.feature.viewer.document.exactRenderScale
 import com.woka.feature.viewer.document.exactTileScale
 import com.woka.feature.viewer.document.needsTiles
 import com.woka.feature.viewer.document.renderBucket
@@ -13,6 +14,7 @@ import com.woka.feature.viewer.document.scrollContainer
 import com.woka.feature.viewer.document.shownFraction
 import com.woka.feature.viewer.document.tileScale
 import com.woka.feature.viewer.document.tileScaleFor
+import com.woka.feature.viewer.document.wholeScaleFor
 import com.woka.feature.viewer.shell.SizeMode
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -98,11 +100,11 @@ class PageLayoutTest {
     /** R111-123: an A4 page's whole bitmap stops at 4096 / 842 = 4.86 px per point. */
     @Test
     fun `a page tiles past what its whole bitmap draws, and tiles stop at the worker's scale`() {
-        assertFalse(needsTiles(4.7f, A4), "4.7 rounds to 4.76, which the whole page still draws")
-        assertTrue(needsTiles(4.9f, A4))
+        assertFalse(needsTiles(4.7f, A4, settled = false), "4.7 rounds to 4.76, which the whole page still draws")
+        assertTrue(needsTiles(4.9f, A4, settled = false))
         near(5.6569f, tileScale(4.9f), slack = 1e-3f)
         assertEquals(PdfRegion.MAX_SCALE, tileScale(200f))
-        assertFalse(needsTiles(1f, A4))
+        assertFalse(needsTiles(1f, A4, settled = false))
     }
 
     /** R111-124: one to one at rest, the quarter-octave while the zoom moves. */
@@ -111,6 +113,17 @@ class PageLayoutTest {
         assertEquals(5.3f, tileScaleFor(5.3f, settled = true))
         assertEquals(tileScale(5.3f), tileScaleFor(5.3f, settled = false))
         assertEquals(PdfRegion.MAX_SCALE, exactTileScale(90f))
+    }
+
+    /** R111-125: at rest the whole page is drawn at the shown scale, up to the worker's bound. */
+    @Test
+    fun `at rest a whole page is drawn at the shown scale and tiles past its bound`() {
+        assertEquals(1.1f, wholeScaleFor(1.1f, A4, settled = true))
+        assertEquals(renderBucket(1.1f, A4), wholeScaleFor(1.1f, A4, settled = false))
+        assertEquals(exactRenderScale(40f, A4), wholeScaleFor(40f, A4, settled = true))
+        assertTrue(ceil(max(A4.widthPt, A4.heightPt) * exactRenderScale(40f, A4)) <= PdfRegion.MAX_SIDE)
+        assertFalse(needsTiles(4.8f, A4, settled = true))
+        assertTrue(needsTiles(4.9f, A4, settled = true))
     }
 
     @Test

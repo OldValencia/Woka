@@ -111,7 +111,7 @@ class PdfDeepZoomUiTest {
         val state = read(file)
         waitForIdle()
         val scale = scale(state)
-        assertFalse(needsTiles(scale, A4))
+        assertFalse(needsTiles(scale, A4, settled = true))
         assertNull(bitmaps().cachedTile(file, 0, exactTileScale(scale), Tile(0, 0)))
     }
 
@@ -121,7 +121,7 @@ class PdfDeepZoomUiTest {
         val state = read(file)
         state.sizeMode = SizeMode.Zoom(800)
         waitForIdle()
-        assertTrue(needsTiles(scale(state), A4))
+        assertTrue(needsTiles(scale(state), A4, settled = true))
         val shown = tilesShown(state, 0)
         assertTrue(shown.isNotEmpty(), "page 1 is on the stage")
         awaitTiles(file, state, 0)

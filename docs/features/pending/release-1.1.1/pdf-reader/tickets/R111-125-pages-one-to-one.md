@@ -65,7 +65,8 @@ the carousel's and the grid's covers.
 
 - `shared/src/jvmMain/kotlin/com/woka/feature/viewer/document/`: `PageLayout.kt`, `DocumentView.kt`,
   `DocumentScroll.kt`, `DocumentScrollEffects.kt`, `DocumentRow.kt` (edit)
-- Tests: `jvmTest/ui/PdfPageSharpnessUiTest.kt` (new), `jvmTest/unit/PageLayoutTest.kt` (edit)
+- Tests: `jvmTest/ui/PdfPageSharpnessUiTest.kt` (new), `jvmTest/unit/PageLayoutTest.kt` and
+  `jvmTest/ui/PdfDeepZoomUiTest.kt` (edit)
 
 ## Tests
 
@@ -90,3 +91,36 @@ the carousel's and the grid's covers.
   and reported), the anti-FQN check clean, every file under 150 lines.
 - The author, on Windows: reading the ISO spec at Fit, two across and at 150 %.
 - The pdf-reader status row says **done**, with the date.
+
+## Measured
+
+The ISO spec's page 20, alone, at Fit on a 1024 × 768 stage: 0.736 px per point.
+- Before: the page is drawn at the quarter-octave 0.841 and shrunk by 12.5 %.
+- After: the page is drawn at 0.736 itself and copied.
+- A 320 × 120 crop at the stage's centre, mean step between neighbouring pixels across a row:
+  12.9 before and 16.3 after.
+- "Before" is this build with `settled` forced off, which draws the quarter-octave and shrinks it
+  as R111-120 did.
+
+![Before (top) and after (bottom), crop at ×3](../assets/r111-125-fit-before-after.png)
+
+## Checked
+
+On Linux x64, 2026-12-10:
+
+- The new and changed tests, all green:
+  - `PageLayoutTest` 10, `PdfPageSharpnessUiTest` 1 and `PdfDeepZoomUiTest` 3;
+  - unchanged: `PdfTileSharpnessUiTest` 1, `PdfScrollUiTest` 4, `PdfViewerUiTest` 3, `PdfTileUiTest`
+    2 and `PageBitmapsTest` 6.
+- `PdfPageSharpnessUiTest` fails under each of two mutations:
+  - with `settled` forced off, the exact bitmap is never drawn: a timeout;
+  - with the bitmap stretched over the sheet, as before, the screen differs by 150 levels.
+- `./gradlew :shared:build`: 2112 tests, 19 skipped, 37 failed.
+  - 36 failures are in the classes that fail the same way on a clean copy in this container
+    (R111-120's Checked).
+  - The 37th, `FolderSelectionTest` "a range runs from the last item touched", timed out after 5 s
+    waiting for a folder listing. It passes 8 of 8 when run alone. It is a folder test, not the
+    reader's, and slow under the full build's load.
+- The anti-FQN check is clean. The longest file touched is `PdfDeepZoomUiTest.kt` at 148 lines.
+
+Not checked, left for the author's run on Windows: the ISO spec at Fit, two across and at 150 %.

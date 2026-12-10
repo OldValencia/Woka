@@ -1,6 +1,6 @@
 package com.woka.feature.viewer.document
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,18 +21,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.woka.core.pdf.PdfPriority
 import com.woka.core.ui.theme.Theme
 import java.io.File
+import kotlin.math.roundToInt
 
 /** A page's sheet, `"$PAGE_SHEET_TAG$page"` with the page counted from 1, for tests. */
 const val PAGE_SHEET_TAG = "pdf-page-"
 
 private val SHEET_SHAPE = RoundedCornerShape(2.dp)
+
+/** A page's whole bitmap and the scale it was drawn at, px per point. */
+@Immutable
+private class PageBitmap(val bitmap: ImageBitmap, val scale: Float)
 
 /** One row's pages, centred, 16 dp apart (`.pdf-pages`). */
 @Composable
@@ -56,8 +62,9 @@ internal fun DocumentRow(
 
 /**
  * One sheet: paper in both themes (`.pdf-page`), blank until its first render, then the last
- * bitmap it had, enlarged or shrunk, until the render at the new scale lands. Past what that
- * bitmap draws, the tiles of the part in view over it (R111-123).
+ * bitmap it had, enlarged or shrunk, until the render at the new scale lands; at rest that render
+ * is at the shown scale itself (R111-125). Past what that bitmap draws, the tiles of the part in
+ * view over it (R111-123).
  */
 @Composable
 private fun DocumentPage(
@@ -72,12 +79,12 @@ private fun DocumentPage(
 ) {
     val size = rows.pages[page]
     val density = LocalDensity.current.density
-    val bucket = renderBucket(scale, size)
-    var shown by remember(file, page) { mutableStateOf<ImageBitmap?>(bitmaps.cached(file, page, bucket)) }
+    val bucket = wholeScaleFor(scale, size, settled)
+    var shown by remember(file, page) { mutableStateOf(bitmaps.cached(file, page, bucket)?.let { PageBitmap(it, bucket) }) }
     LaunchedEffect(file, page, bucket, priority) {
-        bitmaps.render(file, page, bucket, priority)?.let { shown = it }
+        bitmaps.render(file, page, bucket, priority)?.let { shown = PageBitmap(it, bucket) }
     }
-    val tiled = needsTiles(scale, size)
+    val tiled = needsTiles(scale, size, settled)
     val s = tileScaleFor(scale, settled)
     val place = remember(file, page) { SheetPlace() }
     var wants by remember(file, page) { mutableStateOf<TileWants?>(null) }
@@ -94,8 +101,14 @@ private fun DocumentPage(
             .then(if (tiled) Modifier.tileWants(viewport, place, size, scale, s) { wants = it } else Modifier)
             .testTag("$PAGE_SHEET_TAG${page + 1}")
     ) {
-        shown?.let {
-            Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+        shown?.let { drawn ->
+            // Its own size times the scale over its scale: at rest that is its own size, copied pixel
+            // for pixel (R111-125), where stretching it over the sheet would resample by a pixel.
+            Canvas(Modifier.fillMaxSize()) {
+                val ratio = scale / drawn.scale
+                val width = (drawn.bitmap.width * ratio).roundToInt()
+                drawImage(drawn.bitmap, dstSize = IntSize(width, (drawn.bitmap.height * ratio).roundToInt()))
+            }
         }
         wants?.takeIf { tiled }?.let { PageTileLayer(file, page, size, scale, it, bitmaps) }
     }

@@ -36,6 +36,8 @@ internal class DocumentView(
     val rows: PageRows,
     /** Px per point. */
     val scale: Float,
+    /** Whether [scale] has held still long enough for pages to be drawn at it one to one (R111-124). */
+    val settled: Boolean,
     val container: IntSize,
     val native: IntSize,
     val visibleRows: IntRange,

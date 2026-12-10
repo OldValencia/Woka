@@ -92,7 +92,8 @@ internal fun DocumentScroll(
         val sideways = rememberScrollState()
         val anchor = remember(file) { ZoomAnchor() }
         val visible by remember(list) { derivedStateOf { list.visibleRows() } }
-        val view = DocumentView(list, sideways, rows, scale, container, native, visible, anchor)
+        val settled = settledScale == scale
+        val view = DocumentView(list, sideways, rows, scale, settled, container, native, visible, anchor)
         val rowsWidth = rows.widestRowPt * scale + rows.gapsPx(density) + insetsWidth
         val listWidth = max(constraints.maxWidth.toFloat(), rowsWidth) / density
 
@@ -115,7 +116,7 @@ internal fun DocumentScroll(
                 .fillMaxHeight()
         ) {
             items(rows.rowCount) { row ->
-                DocumentRow(file, rows, row, scale, settledScale == scale, view.priorityOf(row), dependencies.bitmaps, viewport)
+                DocumentRow(file, rows, row, scale, settled, view.priorityOf(row), dependencies.bitmaps, viewport)
             }
         }
         VerticalScrollbar(
