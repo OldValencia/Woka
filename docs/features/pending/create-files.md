@@ -22,8 +22,8 @@ beside them.
 ## Answered by the author (2026-12-10)
 
 - **Order: PDF first, then pictures, then video.**
-- **"Other documents" are not created.** Office documents are *shown*, read-only, converted to PDF on
-  the fly: a feature of its own, [`office-documents.md`](office-documents.md).
+- **"Other documents" are not created.** Office and text documents are *shown*, read-only: a feature
+  of its own, [`documents.md`](documents.md).
 
 ## Open
 
