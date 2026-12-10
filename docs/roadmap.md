@@ -10,7 +10,7 @@ Woka is a desktop media viewer and editor built with Compose Multiplatform. See
 - [Dolby Vision Profile 5](features/pending/dolby-vision-p5/dolby-vision-p5.md)
 - [Media keys on macOS and Linux](features/pending/media-keys-macos-linux.md)
 - [Creating files](features/pending/create-files.md): a new PDF, then a picture, then a video, from nothing; no version yet
-- [Documents, read-only](features/pending/documents.md): Office documents converted to PDF and shown in the PDF reader, and text files such as `txt`; no version yet
+- [Documents, read-only](features/pending/documents.md): Office and text documents (`txt`, Markdown, CSV and others) shown as PDF in the PDF reader; a viewer, not a text editor; no version yet
 
 See [pending features](features/pending/) for the full set of plans.
 

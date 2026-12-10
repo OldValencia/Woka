@@ -5,8 +5,12 @@ on 2026-12-10. **No version yet.** Two families:
 
 - **Office documents** — Word, Excel, PowerPoint and their OpenDocument kin — converted to PDF on the
   fly and shown in the PDF reader of 1.1.1.
-- **Text documents** — `txt` and other plain-text files (the author, 2026-12-10). How they are shown
-  is open (below).
+- **Text documents** — `txt` and other plain-text files (the author, 2026-12-10), converted to PDF
+  too, by Woka itself.
+
+**Woka is a viewer, not a text editor** (the author, 2026-12-10). A text processor would be a second
+product — editing, undo, encodings on save, syntax — for files Woka only has to show; laying them out
+into PDF keeps one reader for everything.
 
 **Why waiting.** It shows through the PDF reader ([`release-1.1.1/pdf-reader/`](release-1.1.1/pdf-reader/pdf-reader.md):
 R111-119, R111-120), which has to ship first, and the converter is not chosen: that is research,
@@ -29,8 +33,26 @@ below.
   from the application that wrote it. Edit is not offered.
 - The grid shows page 1 of the converted PDF as the tile, through the same path as a PDF's.
 
-The shape above is the Office family's. A text file has no layout to reproduce, so it may not need a
-converter at all; see the open points.
+### Text documents (the author, 2026-12-10)
+
+- **Laid out by Woka**, through the PDF writer of 1.1.1 (PDFBox): a text file has no layout to
+  reproduce, so it needs no external converter and does not wait for OFF-001.
+- **Every text format listed below becomes PDF**, so find, copy, the page strip and 1–4 across work
+  on all of them.
+- **Markdown and CSV have a switch: Rendered and Source.** Each mode is a PDF of its own, cached
+  separately; switching to a mode not yet cached generates it on the fly, in seconds, behind a
+  progress bar.
+- **CSV rendered as a table**, the way Numbers on macOS or Excel shows a sheet: columns aligned,
+  numbers to the right, the header row repeated on every page. A table wider than a paper page gets
+  a page as wide as the table (PDF allows custom page sizes), so it is never cut.
+- **Generated progressively, as Firefox shows a PDF**: page 1 first, the rest after it, with the
+  progress shown. A jump from page 1 to page 500 moves the generation to page 500.
+
+What the last point needs, to settle in its ticket: where page 500 starts depends on how the text
+before it wraps, so either a pagination pass runs ahead of the drawing (measuring line breaks is far
+cheaper than drawing them) or the page is placed by its position in the file first and corrected
+when the pass catches up. The reader opens a finished PDF, so the document is probably written as a
+run of small PDFs that the reader shows as one, each part generated on demand.
 
 ## Open
 
@@ -45,14 +67,15 @@ converter at all; see the open points.
 - **A spreadsheet's pages**: how sheets wider than a page are cut, or whether a sheet is one tall
   page.
 - **The size cost** of shipping the converter, against how often a user opens such a file.
-- **How a text document is shown.** Through the same PDF path (Woka lays the text out into pages and
-  the reader shows them, with find, copy and the page strip for free), or directly as scrolling
-  text (no converter, instant on a large log, no pages). Either way: the encoding detected (UTF-8,
-  UTF-16 with its BOM, the system's legacy code page), long lines wrapped or not, a file of hundreds
-  of megabytes read without loading it whole.
-- **Which text formats**: `txt` and `log` certainly; candidates `md`, `csv`, `json`, `xml`, `yaml`,
-  `ini`, `srt`, source code. And whether some are shown as more than text: Markdown rendered, a CSV as
-  a table.
+- **Text formats**: `txt`, `log`, `md`, `csv`, `json`, `xml`, `yaml`, `ini`, `srt`, source code (the
+  author: all of them, as PDF). The exact extension list is fixed in OFF-003.
+- **The encoding** detected (UTF-8, UTF-16 with its BOM, the system's legacy code page); long lines
+  wrapped.
+- **Fonts.** Cyrillic, CJK and emoji need an embedded font that covers them, probably bundled (Noto
+  is OFL); a CJK font alone is over 10 MB. A size decision for the author.
+- **Markdown's renderer**: a parser (commonmark-java is BSD, from memory, to check) and Woka's own
+  layout of headings, lists, code, tables, images and links into PDF. The ready HTML-to-PDF libraries
+  are LGPL as far as remembered, to check against the GraalVM native image before use.
 
 ## Backlog
 
@@ -70,6 +93,17 @@ page 1. A document that fails to convert is a placeholder with the reason, never
 
 ### OFF-003 — Show a text document
 
-`txt` and the other chosen text formats become a supported kind, read-only, shown the way the open
-point above settles. The grid tile shows the first lines (proposed, not decided). Encoding detected;
-a very large file opens without being read whole.
+`txt` and the other text formats become a supported kind, read-only, laid out into PDF by Woka and
+shown in the PDF reader, generated progressively from the page in view. Markdown and CSV get the
+Rendered / Source switch. The grid tile is page 1. Encoding detected; a very large file opens
+without being read whole. Independent of OFF-001: it needs no external converter. Likely split in
+its ticket: plain text first, then Markdown, then CSV.
+
+## Decisions
+
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-12-10 | Office documents are shown converted to PDF, read-only | The author: drawing them directly is hard, and the PDF reader exists |
+| 2026-12-10 | Text documents are shown as PDF too, laid out by Woka; no text editor or processor | The author: Woka is a viewer; one reader for everything |
+| 2026-12-10 | Markdown and CSV switch between Rendered and Source, each a cached PDF, regenerated with a progress bar | The author |
+| 2026-12-10 | Text is generated progressively from page 1, and from wherever the user jumps | The author: as Firefox shows a PDF |
