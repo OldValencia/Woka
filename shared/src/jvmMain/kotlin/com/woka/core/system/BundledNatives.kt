@@ -37,6 +37,17 @@ internal object BundledNatives {
         return SymbolLookup.loaderLookup()
     }
 
+    /**
+     * A program Woka ships beside itself and starts as a process — the PDF worker (R111-101) —
+     * from the same folder as the libraries, `.exe` on Windows.
+     */
+    fun executable(name: String): File {
+        val suffix = if (System.getProperty("os.name").startsWith("Windows")) ".exe" else ""
+        val program = File(resourcesDirectory(), name + suffix)
+        check(program.isFile) { "bundled program ${program.name} is missing from ${program.parentFile}" }
+        return program
+    }
+
     private fun resourcesDirectory(): File {
         val path = System.getProperty(RESOURCES_DIR_PROPERTY)
             ?: error("$RESOURCES_DIR_PROPERTY is not set — not started through Compose or the test task")

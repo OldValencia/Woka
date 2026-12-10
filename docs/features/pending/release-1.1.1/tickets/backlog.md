@@ -7,23 +7,12 @@ are written when a block is promoted into its own ticket, against the tree as it
 row appears in that part's status table. Nothing here records state.
 
 R111-101 was the block "Open and read a PDF". It was re-cut on 2026-12-10 into the worker that draws
-pages (R111-101, a ticket now), Woka's side of it (R111-122), the PDF in the grid and the viewer
+pages (R111-101, a ticket now), Woka's side of it (R111-122, a ticket now), the PDF in the grid and the viewer
 (R111-119), the scroll of pages (R111-120) and the notice for several dropped files (R111-121).
 
 ---
 
 ## The reader: [`pdf-reader/`](../pdf-reader/pdf-reader.md)
-
-### R111-122 — The PDF engine in Woka
-
-Woka's side of R111-101's worker. One interface for reading a PDF — open (with a password), page
-count and sizes, render a region of a page at a scale, close — so the viewer, the grid and the
-editor never name hayro or the worker; failures come back as values (needs a password, unreadable,
-the worker died). The client starts the worker on first use, keeps one request in flight, kills it
-past a deadline, restarts it after a death and reopens the documents it held. A file that ends the
-worker twice is unreadable for the session, so a folder holding one cannot crash-loop the grid.
-Built by Koin; tested against the real worker on PDFBox-generated fixtures and against a fake one
-that never answers.
 
 ### R111-119 — A PDF in the grid and the viewer
 

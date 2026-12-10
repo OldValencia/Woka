@@ -33,6 +33,8 @@ com.woka/
         zoom/   zoom *menu UI* only: SizeControl, SizeIndicatorButton, ZoomMenu*
         slider/ MediaSlider*, MediaSliderTrack/Style, MediaVerticalSlider
       image/  ImageLoader
+      pdf/    PdfEngine (the seam), the `woka_pdf` worker's client: wire, process,
+              WorkerPdfEngine/Document, pixels                                 (jvmMain)
       video/  controls, Subtitle* UI, PlayerSettings*, PlayerSpeed*, chapters, volume
         model/  Cue, MediaTrack(s), MediaChapter, SubtitleSelection…    (commonMain)
         engine/ VideoPlayerState + the UI-facing command surface        (jvmMain)
