@@ -364,13 +364,84 @@ did not crash. What it costs, from its source:
 - **Rendering only.** No ready text extraction with glyph boxes, links or outline: its interpreter
   hands out each glyph with its Unicode and position, so text, search and selection (R111-103) would
   be built on top. Links and outline would be read from its object layer (`hayro-syntax`).
-- It draws annotation appearance streams (`/AP`); form widgets without one were not checked.
-- It opens encrypted files (`hayro-syntax` has a decryption module); passwords not tried yet.
-- **Safe Rust** (`#![forbid(unsafe_code)]`): a broken file ends in a panic, which a C boundary can
-  catch and turn into an error, instead of a trap that ends the process. Stack overflow, abort and
-  out-of-memory still end it.
+- It draws annotation appearance streams (`/AP`) and does not build missing ones: a form widget
+  without `/AP` stays empty (from its source, not seen on a file).
+- It opens encrypted files: measured below.
+- **Mostly safe Rust.** `hayro` itself forbids unsafe code, but `hayro-interpret` builds
+  `hayro-syntax` with its `unsafe` feature (zlib-rs, memchr, SIMD in the JPEG, JBIG2 and JPEG 2000
+  decoders), and the image scaler uses SIMD. Most failures are a panic, which a C boundary catches
+  and turns into an error, instead of a trap that ends the process. A bug in that unsafe code, a
+  stack overflow, an abort or out-of-memory still end it.
 - Young: version 0.10, one main author, active. Its own suite is about 1500 files from pdf.js and
   PDFBox.
+
+### hayro probed (2026-12-10, Linux)
+
+The programs are `hayro-probe/`, `hayro-shim/`, `HayroFfm.java` and `textcmp.py` in
+`_temp/pdf-bench/`. Licence `Apache-2.0 OR MIT`; Rust 1.92 or newer.
+
+**Passwords.** Three pages of the ISO spec, encrypted by qpdf 11.9, user password `user1`, owner
+`owner1`:
+
+| encryption | no password | wrong | user | owner |
+|---|---|---|---|---|
+| RC4 40, RC4 128, AES-128, AES-256 R5, AES-256 R6 | refused | refused | opens | opens |
+| owner password only (RC4 128, AES-256 R6) | opens | opens | opens | opens |
+| AES-256 R6, user password `пароль` | refused | refused | refused (`user1`) | opens; `пароль` opens too |
+
+Refusals are one error, `Decryption(PasswordProtected)`: no password and a wrong one look the same,
+as R111-102 needs. The ISO spec itself (RC4 128, owner password only) opens. The permission bits are
+not public in hayro (the trailer is crate-private), so the "owner restricted" notice of R111-102
+reads `/Encrypt` elsewhere (PDFBox, or a few lines over `hayro-syntax`'s raw objects).
+
+**Text.** A `Device` that keeps each glyph's Unicode and position gives the text in drawing order.
+Against PDFium's text on page 1 of the 33 corpus files with text, after NFKC normalisation (hayro
+returns Arabic presentation forms where PDFium returns base letters): 26 match to 99 % or better.
+Behind: the two Type3 files (hayro gives no Unicode for any glyph; PDFium recovers it),
+`perf_text_cff_embedded_variants` (1334 glyphs without Unicode), `perf_text_cjk_nonembedded` (686),
+`perf_text_cmap_mixed` (no Unicode in hayro; PDFium's text is garbled there too). hayro returns more
+characters than PDFium on `perf_text_render_modes` (1279 against 1038) and
+`perf_structure_annotations` (7928 against 7643); why was not looked into. Word spaces where the PDF
+has no space glyph ("7.2.3Comments") and right-to-left order are left to Woka.
+
+**Outline and links** read through the raw dictionaries: the ISO spec's 823 outline entries, as
+PDFium counts them, and 3966 link annotations, 51 of them URIs. Titles arrive as raw PDF strings
+(UTF-16BE with a byte-order mark); decoding them is Woka's.
+
+**Regions for deep zoom.** `render_into` takes any transform, so a 512 × 512 tile of a page at 4×
+and 8× is rendered alone, in 2 ms on a text page; the tile equals the same area of the full render
+to the pixel on text and vector pages. On a grey scan at 6× single pixel columns differ (0.6 % of
+the tile, invisible; the image's resampling phase), so stitched tiles may show a seam there.
+
+**Threads.** `Pdf` is `Send + Sync` (checked at compile time); a render cache is per thread. The
+first 5 pages of the 76 corpus files at 144 DPI: 4.1 s on 1 thread, 2.0 s on 2, 1.1 s on 4.
+
+**The C shim and FFM.** `woka_hayro` exports `open` (bytes and password), `page_count`, `page_size`,
+`render` (scale, top-left offset, width, height, into a caller's RGBA buffer) and `close`; each call
+catches panics. `HayroFfm.java` calls it from JDK 25:
+
+| | |
+|---|---|
+| ISO spec, 756 pages at 144 DPI through FFM | open 61 ms, rendering 2.5 s |
+| memory with one document cache over all 756 pages | +42 MB over 1 page (cache never cleared: a TODO in hayro) |
+| `jpx_numcomps.pdf` (kills PDFium) | opens, page 1 drawn in 4 ms: a full grid of colour ramps |
+| a text file named `.pdf` | status 2, not a PDF |
+| right, wrong and Cyrillic passwords | as in the table above |
+
+The pages drawn through FFM were checked by eye: right colours, RGBA in byte order.
+
+| library, stripped, with embedded fonts and CMaps | size | gzip -9 |
+|---|---|---|
+| `libwoka_hayro.so` (Linux x64) | 6.5 MB | 3.0 MB |
+| `woka_hayro.dll` (Windows x64, mingw cross-build) | 6.0 MB | 2.9 MB |
+| `libpdfium.so` (bblanchon 8206, Linux x64) | 8.6 MB | 3.9 MB |
+
+The DLL imports only Windows system libraries; it was built, not run.
+
+**What is not in hayro and would be Woka's:** text boxes for selection and search, word spacing and
+right-to-left order; reading the permission bits; appearance streams for form widgets that lack
+them; cancelling a render (a worker process can be killed instead); clearing the cache (drop and
+reopen the document).
 
 ### PDFium as the writer too
 
@@ -412,6 +483,8 @@ Needs Windows, macOS, the author's documents or an application install:
 4. The OS engines, the application timings, printing (unchanged from above).
 5. A decision for R111-101: PDFium in-process, PDFium in a child process, or hayro behind a Rust
    shim. The numbers for it are above; the deciding measurements are item 3.
+6. `woka_hayro.dll` on Windows: `cargo build --release` in `_temp/pdf-bench/hayro-shim`, then
+   `HayroFfm.java` over d01–d21 with a page-1 PNG each, and d05 with its password.
 
 ## Done when
 
