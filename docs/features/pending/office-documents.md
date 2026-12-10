@@ -10,8 +10,12 @@ below.
 
 ## Shape
 
-- **A conversion, not a second renderer.** The document becomes a PDF, and everything the reader
-  does — the page strip, 1–4 across, find, select and copy, the outline — works on it unchanged.
+- **A conversion, not a second renderer** (the author, 2026-12-10: drawing these formats directly is
+  hard, and the PDF reader already exists). A Word or PowerPoint file holds flowing text, styles and
+  fonts, not pages: drawing it means laying it out the way the writing application does, which is a
+  word processor's whole engine. A converter carries that engine; once its output is a PDF,
+  everything the reader does — the page strip, 1–4 across, find, select and copy, the outline —
+  works on it unchanged, and nothing in Woka learns a second format.
 - **In a process of its own**, as the PDF worker is (R111-101): a converter that crashes or hangs on
   a damaged document ends itself, not Woka, and is stopped past a deadline.
 - **Cached on disk**, keyed by path, size and modification time like the thumbnails: a document is
