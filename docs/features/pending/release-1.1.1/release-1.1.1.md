@@ -43,7 +43,7 @@ three building parts, a section each.
 | Part | What it owns | State |
 |---|---|---|
 | [`foundation/`](foundation/foundation.md) | The engine research (R111-001, R111-003), the prototype scenes (R111-002), two fixes (R111-004, R111-005) | R111-001, R111-004 done; R111-005 fixed on Linux; R111-002 and R111-003 in progress |
-| [`pdf-reader/`](pdf-reader/pdf-reader.md) | The worker that draws pages, the grid and the viewer, protected files, text, links and the outline, viewer extras, folder search, printing | R111-101 specified 2026-12-10; the rest in the backlog |
+| [`pdf-reader/`](pdf-reader/pdf-reader.md) | The worker that draws pages, the grid and the viewer, protected files, text, links and the outline, viewer extras, folder search, printing | R111-101 landed 2026-12-10 on Linux, open for the PDFium decision; the rest in the backlog |
 | [`pdf-editor/`](pdf-editor/pdf-editor.md) | The page list and save, tools on a page, assembling, redaction, stamps, revisions and signatures | Backlog |
 | [`pdf-tools/`](pdf-tools/pdf-tools.md) | Pages to images, the optimizer, splitting and extracting, document info and metadata, clean scan, compare | Backlog |
 

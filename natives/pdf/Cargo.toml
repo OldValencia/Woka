@@ -1,0 +1,22 @@
+[package]
+name = "woka_pdf"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Woka's PDF worker: hayro in a process of its own (R111-101)"
+license = "MIT"
+
+[[bin]]
+name = "woka_pdf"
+path = "src/main.rs"
+
+[dependencies]
+hayro = "=0.10.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+# The worker catches hayro's panics and answers them as an error (`documents.rs`).
+panic = "unwind"

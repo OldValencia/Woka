@@ -25,3 +25,5 @@ desktopApp/appResources/*/
 !desktopApp/appResources/windows-x64/
 # Shipped on every OS: third-party licence notices (Phosphor icons).
 !desktopApp/appResources/common/
+# The PDF worker's Cargo output (natives/pdf/build.*).
+natives/pdf/target/
