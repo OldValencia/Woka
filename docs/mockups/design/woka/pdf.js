@@ -8,7 +8,8 @@ Object.assign(icons,{
   across:'<rect x="3" y="5" width="7.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="7.5" height="14" rx="1.5"/>',
   find:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
   up:'<path d="m6 15 6-6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',
-  shield:'<path d="M12 3 5 6v6c0 4 3 7.5 7 9 4-1.5 7-5 7-9V6Z"/><path d="M12 8v5m0 3v.5"/>'
+  shield:'<path d="M12 3 5 6v6c0 4 3 7.5 7 9 4-1.5 7-5 7-9V6Z"/><path d="M12 8v5m0 3v.5"/>',
+  file:'<path d="M5 11.5V5a2 2 0 0 1 2-2h7l5 5v3.5l-3.5 2-3.5-2-3.5 2-3.5-2Z"/><path d="M14 3v5h5"/><path transform="rotate(6 12 18) translate(0.6 0.4)" d="M5 15l3.5 2 3.5-2 3.5 2 3.5-2v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z"/>'
 });
 const PDF_FOLDER='Documents';
 const REPORT_OUTLINE=[
@@ -40,19 +41,22 @@ const TAX_TEXT=[
 const PDF_DOCS={
   report:{pages:24,outline:REPORT_OUTLINE,cover:'Annual report 2025',by:'Coastline Studio',photo:true},
   lease:{pages:9,cover:'Lease agreement',by:'Rua das Flores 28, Lisbon',restricted:'printing, copying text and changes',text:LEASE_TEXT},
-  tax:{pages:6,cover:'Tax return 2025',by:'Form PIT-37',password:true,text:TAX_TEXT}
+  tax:{pages:6,cover:'Tax return 2025',by:'Form PIT-37',password:true,text:TAX_TEXT},
+  // R111-119: a file the engine cannot draw — a page glyph in the tile's place, no page count.
+  scan:{pages:0,broken:true}
 };
 libraryMedia.push(
   {id:'report',name:'Annual report 2025.pdf',view:'0 0 595 842',pdf:'report',folder:PDF_FOLDER,size:'2.4 MB'},
   {id:'lease',name:'Lease agreement.pdf',view:'0 0 595 842.1',pdf:'lease',folder:PDF_FOLDER,size:'640 KB'},
-  {id:'tax',name:'Tax return 2025.pdf',view:'0 0 595 842.2',pdf:'tax',folder:PDF_FOLDER,size:'310 KB'}
+  {id:'tax',name:'Tax return 2025.pdf',view:'0 0 595 842.2',pdf:'tax',folder:PDF_FOLDER,size:'310 KB'},
+  {id:'scan',name:'Scan 2019.pdf',view:'0 0 595 842.3',pdf:'scan',folder:PDF_FOLDER,size:'1.1 MB'}
 );
 FOLDERS[PDF_FOLDER]={media:()=>libraryMedia.filter(item=>item.folder===PDF_FOLDER)};
 ROOTS.unshift(PDF_FOLDER);
 const pdfByView=view=>libraryMedia.find(item=>item.pdf&&item.view===view);
 const pdfDefaults=doc=>({doc,across:1,contents:false,find:null,findAt:0,select:false,locked:!!PDF_DOCS[doc].password,wrong:false,notice:!!PDF_DOCS[doc].restricted,page:1,scene:doc});
 let pdf=pdfDefaults('report');
-const pdfShown=()=>!!currentMedia().pdf&&viewerMode&&!libraryShown();
+const pdfShown=()=>!!currentMedia().pdf&&!PDF_DOCS[currentMedia().pdf].broken&&viewerMode&&!libraryShown();
 
 /* What a page says: the cover, the contents, a chapter opening, a figures page, or running text. */
 function pageTitle(doc,number){
@@ -77,17 +81,21 @@ function pageHtml(doc,number){
 /* A page as a picture, for the page strip, the carousel and the library tile: the top of the page. */
 function pageSvg(doc,number){
   const info=PDF_DOCS[doc];
-  if(info.password)return `<svg viewBox="0 0 595 842" preserveAspectRatio="xMidYMin slice" class="pdf-thumb locked" aria-hidden="true"><rect width="595" height="842"/><g class="glyph" transform="translate(250 340) scale(4)">${icons.lock}</g></svg>`;
+  if(info.password||info.broken)return `<svg viewBox="0 0 595 842" preserveAspectRatio="xMidYMin slice" class="pdf-thumb locked" aria-hidden="true"><rect width="595" height="842"/><g class="glyph" transform="translate(250 340) scale(4)">${info.broken?icons.file:icons.lock}</g></svg>`;
   const cover=number===1&&info.photo,lines=Array.from({length:cover?6:number===1?14:18},(_,i)=>`<rect class="ink" x="60" y="${(cover?540:number===1?300:150)+i*34}" width="${i%5===4?300:475}" height="9" rx="4"/>`).join('');
   const top=cover?`<svg x="0" y="0" width="595" height="380" viewBox="560 120 640 420" preserveAspectRatio="xMidYMid slice"><image href="../../assets/screenshots/photo-viewer.png" width="1440" height="900"/></svg><rect class="title" x="60" y="440" width="380" height="30" rx="6"/>`:number===1?`<rect class="title" x="60" y="200" width="400" height="34" rx="6"/>`:`<rect class="title" x="60" y="80" width="260" height="22" rx="6"/>`;
   return `<svg viewBox="0 0 595 842" preserveAspectRatio="xMidYMin slice" class="pdf-thumb" aria-hidden="true"><rect class="paper" width="595" height="842"/>${top}${lines}</svg>`;
 }
 const basePhotoSvg=photoSvg;
 photoSvg=function(view){const item=pdfByView(view);return item?pageSvg(item.pdf,1):basePhotoSvg(view);};
+const baseTileChip=tileChip;
+tileChip=function(item){return item.pdf?`<span class="lib-chip">${item.pdf==='tax'?icon('lock'):''}<span>PDF</span></span>`:baseTileChip(item);};
 const baseCarouselBadge=carouselBadge;
 carouselBadge=function(item){return item.pdf?`<span class="media-chip">${item.pdf==='tax'?icon('lock'):''}<span>PDF</span></span>`:baseCarouselBadge(item);};
 const baseMediaMeta=mediaMeta;
 mediaMeta=function(item){
   if(!item.pdf)return baseMediaMeta(item);
-  return PDF_DOCS[item.pdf].password?`PDF · locked · ${item.size}`:`PDF · ${PDF_DOCS[item.pdf].pages} pages · ${item.size}`;
+  const info=PDF_DOCS[item.pdf];
+  if(info.broken)return `PDF · ${item.size}`;
+  return info.password?`PDF · locked · ${item.size}`:`PDF · ${info.pages} pages · ${item.size}`;
 };

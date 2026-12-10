@@ -74,8 +74,10 @@ function folderCover(name){
 function caption(title,meta){return `<span class="lib-caption"><b>${escapeHtml(middleEllipsis(title))}</b><span>${escapeHtml(meta)}</span></span>`;}
 function mediaCover(item){
   const picture=item.audioOnly&&!item.view?`<span class="lib-no-cover">${icon('music')}</span>`:photoSvg(item.view);
-  return `${picture}<i class="lib-calm"></i>${item.video?`<span class="lib-play">${icon('play')}</span>`:''}`;
+  return `${picture}<i class="lib-calm"></i>${item.video?`<span class="lib-play">${icon('play')}</span>`:''}${tileChip(item)}`;
 }
+/* The format, top-left, where the cover alone would not say it (R111-119): an animation's; pdf.js adds a PDF's. */
+function tileChip(item){return item.gif?'<span class="lib-chip"><span>GIF</span></span>':'';}
 function checkCircle(id){return `<span class="lib-check ${lib.selection.has(id)?'on':''}" data-lib-check="${id}">${icon('check')}</span>`;}
 function watched(item){return item.watched?`<span class="lib-watched"><i style="width:${item.watched*100}%"></i></span>`:'';}
 function mediaCard(item,mosaic){

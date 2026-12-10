@@ -17,7 +17,7 @@ com.woka/
     data/     MediaItem, LocalMediaRepository, MediaKind, WokaStorage,
               Settings{Repository,Store,Mutations}, WokaSettings, PlaybackMode, TrackPrefs
     pdf/      PdfEngine, PdfDocument and their values (source, region, priority, pixels,
-              answers, failures): the one door to a PDF                         (jvm)
+              answers, failures): the one door to a PDF; PdfDocumentCache       (jvm)
       worker/ the `woka_pdf` client: wire, replies, connection, the scheduler that owns
               the queue and the documents (send, replies, loss, close), blame
     system/   SystemMediaControls + AWT media keys                        (jvm)

@@ -20,7 +20,7 @@ class ReadOnlyMediaEditNoticeTest {
 
     @Test
     fun `photoshop family files classify as read only media`() {
-        val readOnlyExtensions = listOf("psd", "psdt", "pdd", "psb", "paint", "ai", "PSD", "PDD", "PSB")
+        val readOnlyExtensions = listOf("psd", "psdt", "pdd", "psb", "paint", "ai", "pdf", "PSD", "PDD", "PSB", "PDF")
         readOnlyExtensions.forEach { ext ->
             assertTrue(File("test.$ext").isReadOnlyMedia, "Expected .$ext to be read-only")
         }

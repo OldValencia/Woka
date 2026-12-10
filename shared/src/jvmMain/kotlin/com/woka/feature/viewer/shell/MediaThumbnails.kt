@@ -60,8 +60,8 @@ object MediaThumbnails {
             }
         }
 
-    /** A still's own dimensions, read from the decoder without decoding it. */
-    suspend fun sourceSize(item: MediaItem): IntSize =
+    /** A still's own dimensions, read from the decoder without decoding it; a PDF's per page. */
+    suspend fun sourceSize(item: MediaItem, frameIndex: Int = 0): IntSize =
         withContext(ImageBitmapCache.ioDispatcher) {
             if (item.isPlayable) {
                 IntSize.Zero
@@ -69,7 +69,7 @@ object MediaThumbnails {
                 // Quiet: a file this fails on is one the loader is about to fail on
                 // too, and print about. One report per broken file is enough.
                 decoded(fallback = IntSize.Zero, report = false) {
-                    stillDecoderFor(item.file).nativeSize(item.file, 0)
+                    stillDecoderFor(item.file).nativeSize(item.file, frameIndex)
                 }
             }
         }

@@ -4,6 +4,7 @@ import com.woka.core.data.HdrView
 import com.woka.core.data.SettingsRepository
 import com.woka.core.data.SettingsRepositoryImpl
 import com.woka.core.data.WokaStorage
+import com.woka.core.pdf.PdfDocumentCache
 import com.woka.core.pdf.PdfEngine
 import com.woka.core.pdf.worker.PdfScheduler
 import com.woka.core.pdf.worker.PdfWorkerLog
@@ -39,4 +40,6 @@ actual val platformModule = module {
         )
         WorkerPdfEngine(scheduler)
     } onClose { engine -> engine?.close() }
+    // The documents the grid and the viewer draw from, opened once per file (R111-119).
+    single { PdfDocumentCache(get()) }
 }

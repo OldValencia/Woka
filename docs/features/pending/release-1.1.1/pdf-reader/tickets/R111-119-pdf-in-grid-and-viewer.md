@@ -45,10 +45,37 @@ page strip are `PdfPriority.Cover`.
 `.ai` does, until R111-104. "Export frames" is not offered for a PDF; exporting pages belongs to
 the tools.
 
-**A PDF that cannot be drawn.** A junk file, a missing worker or a disabled file: the decoder
-throws, and `MediaThumbnails.decoded` turns that into the fallback. The tile stays the bare tile
-any undecodable still shows today, and the viewer shows nothing for it. A locked PDF looks the same
-until R111-102 draws its lock.
+**What the grid and the carousel say** (R111-002's `#library/documents`, `pdf.js`'s `mediaMeta` and
+`carouselBadge`). The card's caption is `PDF · 24 pages · 2.4 MB`. It is `PDF · 2.4 MB` for a single
+page or a file that cannot be read, as a single still shows no frame count. The carousel chip says
+`PDF`.
+
+**The tile names its format** (the author, 2026-12-10: "in the grid it reads as just a picture").
+A chip, top-left on the cover, always shown, not only on hover:
+- `PDF` on every PDF tile: a page, a torn page, a locked one;
+- an animation's format, as the carousel's chip names it: `GIF`, `WEBP` (the author chose to add
+  GIF in this ticket; the carousel's `Animation` chip is the one source, so an animated WebP says
+  `WEBP` too);
+- nothing for a photograph, a video (its play badge says it), a burst or a multi-page TIFF (the
+  carousel counts those; the grid keeps them for a later ticket);
+- the carousel's `.media-chip` grown for a tile: 18 dp, 10 sp semibold, 6 dp in, the same scrim.
+  Top-left, because the check circle has the top-right and the caption the bottom;
+- one place for the format: the glyph in the middle has no label of its own (variant 1 of two the
+  author was shown, 2026-12-10);
+- the lock in a locked PDF's chip is R111-102's.
+
+**A PDF that cannot be drawn** (a junk file, a missing worker, a disabled file). The decoder throws
+and `MediaThumbnails.decoded` turns that into the fallback. The tile shows a torn page:
+- a page torn across by a zigzag, its lower half askew, drawn in Phosphor's line (1.5 on a 24 grid,
+  round caps) so it sits with Woka's icons; the tear says "this file is damaged" at a glance;
+- drawn as the folder glyph is: 64 dp, half opacity, `textPrimary`;
+- only once the decode has answered `null`, never while it runs;
+- drawn in `#library/documents` as `Scan 2019.pdf` (2026-12-10, at the author's request; the tear
+  the same day).
+
+The viewer shows nothing for such a file: the mockup hides the picture for any PDF, and the app's
+viewer does the same when there is no picture. A locked PDF also shows the torn page until R111-102
+draws its lock.
 
 ## Steps
 
@@ -62,7 +89,9 @@ until R111-102 draws its lock.
    - Add `data class Document(file)` to `MediaItem` (`LocalMediaRepository.kt`), shaped as
      `Image`; `mediaItemOrNull` maps `Document` to it.
 3. **Every branch on the kind** (the compiler lists the exhaustive ones):
-   - `FolderCardUtils` subtitle "Document";
+   - `getFolderCardSubtitle`: `PDF`. `withFrameCount(subtitle, count, noun = "frames")`, and
+     `FolderCardData` counts a `Document`'s pages (`countFrames`) and splices `pages`;
+   - `CarouselChip`: `data object Pdf`, its text `PDF`, probed for a `MediaItem.Document`;
    - `FolderCoverChoice`: a `Document` is a cover candidate as an `Image` is;
    - `EditorEngineFactoryImpl.capability`: `Document` → `Unavailable`;
    - `FolderScreen` viewer list: `Image`, `Video` or `Document`;
@@ -87,11 +116,24 @@ until R111-102 draws its lock.
      `is PdfStillDecoder -> decoder.preview(file, frameIndex, PREVIEW_MAX_PX)` to
      `StillPreview.decodeSmall`.
 6. **A page's own size in the viewer.**
-   - `ViewerThumbnails.sourceSize(item, frameIndex = 0)`, `MediaThumbnails.sourceSize` and
-     `RealViewerThumbnails` take the frame.
+   - `ViewerThumbnails` gains `sourceSize(item, frameIndex)`, defaulting to the file's size, so
+     the test fakes need no change; `RealViewerThumbnails` overrides it, and
+     `MediaThumbnails.sourceSize` takes `frameIndex = 0`.
    - `StillLoadEffect` passes `state.frameIndex`, so a landscape page in a portrait document is
      sized as itself.
-7. **The tile crops from the top.**
+7. **The tile crops from the top, says when it cannot, and names its format.**
+   - `drawable/file_torn.svg` (strokes, framed as `folder.svg` is); `Icons.Static.FileTorn`.
+   - `StillCoverImage` gains `unreadable: (@Composable () -> Unit)? = null`, drawn only after
+     `loadStillCover` answered `null`. `placeholder`, which also shows while decoding, is unchanged.
+   - `FolderGlyph` moves to `TileGlyph.kt` as `TileGlyph(icon, tag, modifier)`. The folder keeps
+     `FOLDER_GLYPH_TAG`; `FolderCardPreview` passes `TileGlyph(Icons.Static.FileTorn,
+     PAGE_GLYPH_TAG)` for a `Document`.
+   - The chip: `TileChip(text)` (new, `TILE_CHIP_TAG`). `FolderCardData` gains `chip`: `PDF` for
+     a `Document`, else `animationFormat(file)` for a file that `mayHoldFrames`, probed before the
+     frames are counted. `animationFormat` is a new `expect` beside `countFrames`; its `actual`
+     reads the carousel's `chipFor`, so the two never disagree. `FolderCardPreview` gains
+     `chip: String? = null`, drawn top-start above the rest dimming; `FolderCardTile` and
+     `FolderCardBody` pass `data.chip`.
    - `StillCoverImage` gains `alignment: Alignment = Alignment.Center`.
    - `FolderCardPreview` passes `Alignment.TopCenter` for a `Document`.
    - `CarouselItem`'s `Image` does the same for a `MediaItem.Document` (R111-002: "the tile and
@@ -109,8 +151,11 @@ until R111-102 draws its lock.
   - `core/data/MediaKind.kt` (edit)
   - `core/data/MediaExtensions.kt` (new)
   - `core/data/LocalMediaRepository.kt` (edit)
-  - `core/ui/components/FolderCardUtils.kt`, `FolderCoverChoice.kt`, `FolderCardPreview.kt` and
-    `StillCoverImage.kt` (edit)
+  - `core/ui/components/FolderCardUtils.kt`, `FolderCardData.kt`, `FolderCoverChoice.kt`,
+    `FolderCardPreview.kt`, `FolderCardTile.kt`, `FolderCardBody.kt` and `StillCoverImage.kt`
+    (edit), `TileGlyph.kt` and `TileChip.kt` (new)
+  - `core/utils/StillCover.kt` (edit), and `jvmMain`'s `core/utils/StillCover.jvm.kt` (edit)
+  - `core/ui/icons/Icons.kt` (edit), `composeResources/drawable/file_torn.svg` (new)
   - `feature/folder/FolderScreen.kt` (edit)
 - `shared/src/jvmMain/kotlin/com/woka/`:
   - `core/pdf/PdfDocumentCache.kt` (new)
@@ -118,12 +163,15 @@ until R111-102 draws its lock.
   - `feature/viewer/image/PdfStillDecoder.kt` (new)
   - `feature/viewer/image/StillDecoders.kt`, `StillPreview.kt` and `StillColorProbe.kt` (edit)
   - `feature/viewer/shell/ViewerThumbnails.kt`, `MediaThumbnails.kt`, `MediaViewerStillLoad.kt`
-    and `CarouselItem.kt` (edit)
+    `CarouselItem.kt` and `CarouselChip.kt` (edit)
   - `feature/viewer/NativeMediaViewer.kt` (edit)
   - `feature/viewer/shell/frames/FrameExportEntry.kt` (edit)
   - `feature/editor/engine/EditorEngineFactoryImpl.kt` (edit)
 - `desktopApp/build.gradle.kts` (edit)
 - `docs/launch.md` (edit)
+- `docs/mockups/design/woka/pdf.js` (edit): `Scan 2019.pdf`, the torn tile, a PDF's chip
+- `docs/mockups/design/woka/library.js` and `library.css` (edit): `tileChip`, `.lib-chip`, `GIF`
+- `tickets/backlog.md` (edit): R111-102 draws the lock in the chip
 - Tests below.
 
 **Over §4a's eight files**, as §4 allows: the kind, the tile and the viewer are one thing the author
@@ -152,8 +200,21 @@ no tile.
   - page 1 is black left and white right;
   - a preview fits 400 px;
   - `junk` throws, and `MediaThumbnails.loadPreview` answers `null` for it.
-- `ui/` on `ViewerHarness`: opening `PdfFixtures.plain` shows the frame strip with two entries;
-  choosing the second sets `frameIndex` 1; Edit shows the editor notice.
+- `integration/PdfDocumentCacheTest` needs `FakePdfWorker` to answer `PASSWORD` on an `open-locked`
+  file.
+- `ui/PdfTileUiTest`, on `FolderCardPreview` as `FolderCoverUiTest` does:
+  - a junk `.pdf` tile shows the torn page (`PAGE_GLYPH_TAG`) once its decode answered;
+  - `PdfFixtures.plain` shows none (skipped when the worker is not built).
+- `ui/TileChipUiTest`, on `rememberFolderCardData` and `FolderCardPreview` as the grid wires them:
+  - a PDF says `PDF`; `anim.gif` says `GIF`; `anim.webp` says `WEBP`;
+  - `multipage.tif` has no chip once its frames are counted.
+- `unit/WindowsFileAssociationsTest`: 154 formats, `pdf` among them.
+- `ui/PdfViewerUiTest`, on `ViewerHarness`. The harness's thumbnails are fakes, so the strip is
+  given as `PdfStillDecoder` reports a two-page file:
+  - the strip has two entries;
+  - choosing the second sets `frameIndex` 1;
+  - `viewerEditAction` on a `Document` (the viewer's Edit, as `MediaViewerScreen` wires it, which
+    the harness does not) raises the notice and opens no editor.
 
 ## Done when
 
@@ -162,7 +223,9 @@ no tile.
   - The viewer shows page 1 and the strip lists every page; a strip entry shows its page.
   - ←/→ go to the next file.
   - Edit shows the notice.
-  - A junk `.pdf` is a bare tile and no crash.
+  - The caption reads `PDF · N pages · size`, and the carousel chip `PDF`.
+  - A junk `.pdf` shows the torn page, and no crash.
+  - Every PDF tile and every animated GIF tile carries its chip, hovered or not.
 - The tests above, `./gradlew :shared:build` green (failures elsewhere checked against a clean copy
   and reported), the anti-FQN check clean, every file under 150 lines.
 - The author, on Windows:

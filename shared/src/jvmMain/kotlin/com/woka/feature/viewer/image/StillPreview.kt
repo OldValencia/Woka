@@ -84,6 +84,8 @@ internal object StillPreview {
         when (val decoder = stillDecoderFor(file)) {
             is FfmpegStillDecoder -> decoder.frame(file, frameIndex, PREVIEW_MAX_PX)
             is RawStillDecoder -> decoder.halfSize(file)
+            // A page drawn at preview size, never a 4096 px page shrunk (R111-119).
+            is PdfStillDecoder -> decoder.preview(file, frameIndex, PREVIEW_MAX_PX)
             else -> decoder.frame(file, frameIndex)
         }
 }

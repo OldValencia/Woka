@@ -11,6 +11,7 @@ import com.woka.feature.viewer.image.ImageIoStillDecoder
 import com.woka.feature.viewer.image.JxlStillDecoder
 import com.woka.feature.viewer.image.JxrStillDecoder
 import com.woka.feature.viewer.image.PaintStillDecoder
+import com.woka.feature.viewer.image.PdfStillDecoder
 import com.woka.feature.viewer.image.RadianceStillDecoder
 import com.woka.feature.viewer.image.RawStillDecoder
 import com.woka.feature.viewer.image.SkiaFrameDecoder
@@ -75,6 +76,7 @@ class StillDecoderRoutingTest {
         "paint" to PaintStillDecoder,
         "hdr" to RadianceStillDecoder,
         "ai" to IllustratorStillDecoder,
+        "pdf" to PdfStillDecoder,
         "jxl" to JxlStillDecoder,
         "jxr" to JxrStillDecoder,
         "wdp" to JxrStillDecoder
@@ -90,7 +92,9 @@ class StillDecoderRoutingTest {
     @Test
     fun `every routed extension is one the app actually lists`() {
         expected.keys.forEach { extension ->
-            assertEquals(MediaKind.Image, named("photo.$extension").mediaKind(), extension)
+            // A PDF is a document whose pages travel the still path (R111-119).
+            val kinds = setOf(MediaKind.Image, MediaKind.Document)
+            assertTrue(named("photo.$extension").mediaKind() in kinds, extension)
         }
     }
 

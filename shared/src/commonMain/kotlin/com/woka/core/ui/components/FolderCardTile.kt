@@ -78,7 +78,8 @@ internal fun FolderCardTileBody(
                 modifier = Modifier.fillMaxSize(),
                 isHovered = isHovered,
                 watch = watch,
-                dimWatched = dimWatched
+                dimWatched = dimWatched,
+                chip = data.chip
             )
             coverOverlay?.invoke(this, isHovered)
             if (isHovered) FolderCardCaption(name = data.name, meta = data.meta, isHovered = true)

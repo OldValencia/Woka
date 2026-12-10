@@ -28,3 +28,9 @@ expect suspend fun loadStillCover(file: File): ImageBitmap?
  * container layout, so a card that also draws a cover pays for the open once.
  */
 expect suspend fun countFrames(file: File): Int
+
+/**
+ * The format an animated still is named by on its tile, `GIF` or `WEBP`, or null for one that
+ * does not move (R111-119). The carousel's chip answers it, so the grid and the carousel agree.
+ */
+expect suspend fun animationFormat(file: File): String?

@@ -7,14 +7,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.woka.core.data.MediaKind
 import com.woka.core.data.mayHoldFrames
+import com.woka.core.data.mediaKind
+import com.woka.core.utils.animationFormat
 import com.woka.core.utils.countFrames
 import java.io.File
 
 /**
  * Everything a card draws, resolved from its path.
  *
- * [name] is the raw name; the caption is what shortens it for display.
+ * [name] is the raw name; the caption is what shortens it for display. [chip] names the format
+ * on the cover where a picture alone would not say it: `PDF`, `GIF` (R111-119).
  */
 @Immutable
 data class FolderCardData(
@@ -22,7 +26,8 @@ data class FolderCardData(
     val name: String,
     val isDir: Boolean,
     val meta: String,
-    val previews: List<File>
+    val previews: List<File>,
+    val chip: String? = null
 )
 
 /**
@@ -43,15 +48,20 @@ fun rememberFolderCardData(path: String): FolderCardData {
     var itemCount by remember(path) { mutableStateOf(0) }
     var previews by remember(path) { mutableStateOf<List<File>>(emptyList()) }
     var frameCount by remember(path) { mutableStateOf(1) }
+    var animation by remember(path) { mutableStateOf<String?>(null) }
+    // A PDF's pages are its frames (R111-119), and its caption counts them as pages.
+    val isDocument = !isDir && file.mediaKind() == MediaKind.Document
 
     LaunchedEffect(path) {
         if (isDir) {
             val data = fetchFolderStateData(file)
             itemCount = data.itemCount
             previews = data.previews
-        } else if (file.mayHoldFrames) {
+        } else if (file.mayHoldFrames || isDocument) {
             // Only for the formats that can hold a set — every other file would
             // be opened to be told what its name already said.
+            // The chip first: a test that sees the count knows the chip has settled.
+            if (!isDocument) animation = animationFormat(file)
             frameCount = countFrames(file)
         }
     }
@@ -62,9 +72,10 @@ fun rememberFolderCardData(path: String): FolderCardData {
         // folder: there is more inside this than one thing. It joins the size rather
         // than replacing it — the caption has room for both now that it is one line
         // on the cover instead of a badge and a subtitle arguing across it.
-        frameCount > 1 -> withFrameCount(subtitle, frameCount)
+        frameCount > 1 -> withFrameCount(subtitle, frameCount, if (isDocument) "pages" else "frames")
         else -> subtitle
     }
 
-    return FolderCardData(file, name, isDir, meta, previews)
+    val chip = if (isDocument) "PDF" else animation
+    return FolderCardData(file, name, isDir, meta, previews, chip)
 }

@@ -1,9 +1,12 @@
 package com.woka.unit
 
+import com.woka.core.data.ALL_SUPPORTED_MEDIA_EXTENSIONS
 import com.woka.core.data.MediaItem
 import com.woka.core.data.MediaKind
 import com.woka.core.data.needsWokaCover
 import com.woka.core.data.isMedia
+import com.woka.core.data.isReadOnlyMedia
+import com.woka.core.data.mayHoldFrames
 import com.woka.core.data.mediaItemOrNull
 import com.woka.core.data.mediaKind
 import java.io.File
@@ -110,6 +113,19 @@ class MediaKindTest {
         listOf("png", "jpg", "gif", "webp", "bmp").forEach {
             assertFalse(named("photo.$it").needsWokaCover, it)
         }
+    }
+
+    /** R111-119: a kind of its own, read-only, drawn by Woka, and not an image's frames. */
+    @Test
+    fun `a pdf is a document`() {
+        listOf("report.pdf", "SCAN.PDF").forEach { name ->
+            val file = named(name)
+            assertEquals(MediaKind.Document, file.mediaKind(), name)
+            assertTrue(mediaItemOrNull(file) is MediaItem.Document, name)
+            assertTrue(file.isMedia && file.isReadOnlyMedia && file.needsWokaCover, name)
+            assertFalse(file.mayHoldFrames, name)
+        }
+        assertTrue("pdf" in ALL_SUPPORTED_MEDIA_EXTENSIONS)
     }
 
     @Test

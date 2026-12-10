@@ -43,6 +43,9 @@ internal sealed interface CarouselChip {
     /** An animation, named by its format — `GIF`, `WEBP` (the author, 2026-11-28). */
     data class Animation(val format: String) : CarouselChip
     data class Frames(val count: Int) : CarouselChip
+
+    /** A PDF, named by its format as R111-002's carousel names it. */
+    data object Pdf : CarouselChip
 }
 
 /**
@@ -67,6 +70,7 @@ private suspend fun probe(item: MediaItem): CarouselChip = when (item) {
     is MediaItem.Audio -> CarouselChip.Music
     is MediaItem.Video -> CarouselChip.Film(containerLengthMs(item.file))
     is MediaItem.Image -> if (item.file.copiesAsFileOnly) gifChip(item) else stillChip(item)
+    is MediaItem.Document -> CarouselChip.Pdf
     else -> CarouselChip.None
 }
 
@@ -100,6 +104,7 @@ internal fun MediaChip(chip: CarouselChip, modifier: Modifier = Modifier) {
         is CarouselChip.Film -> formatTime(chip.lengthMs)
         is CarouselChip.Animation -> chip.format
         is CarouselChip.Frames -> chip.count.toString()
+        CarouselChip.Pdf -> "PDF"
         else -> null
     }
     if (glyph == null && text == null) return

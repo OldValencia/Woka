@@ -33,7 +33,9 @@ file, not only PDF (decision 2026-12-10).
 
 A password-protected PDF asks for its password, in the grid tile's place and in the viewer; a wrong
 password says so. An owner-restricted PDF opens fully, with a notice that the owner restricted it and
-Woka does not enforce it.
+Woka does not enforce it. A locked tile shows the lock glyph, and its grid chip reads lock + `PDF`, as
+the carousel chip does (`#library/documents`, `Tax return 2025.pdf`; R111-119 draws the chip without
+the lock).
 
 ### R111-103 — Find, select, copy, links, outline
 

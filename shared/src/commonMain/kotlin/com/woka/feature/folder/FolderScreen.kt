@@ -109,7 +109,7 @@ fun FolderScreen(
     val openedAudio = viewerMediaId?.let { File(it).mediaKind() } == MediaKind.Audio
     val viewerItems = remember(state.items, openedAudio, viewerMediaId) {
         state.items.filter {
-            if (openedAudio) it is MediaItem.Audio else it is MediaItem.Image || it is MediaItem.Video
+            if (openedAudio) it is MediaItem.Audio else it is MediaItem.Image || it is MediaItem.Video || it is MediaItem.Document
         }.ifEmpty { listOfNotNull(viewerMediaId?.let { mediaItemOrNull(File(it)) }) }
     }
 

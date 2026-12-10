@@ -59,7 +59,8 @@ internal fun FolderCardBody(
                 modifier = Modifier.fillMaxSize(),
                 isHovered = isHovered,
                 watch = watch,
-                dimWatched = dimWatched
+                dimWatched = dimWatched,
+                chip = data.chip
             )
             coverOverlay?.invoke(this, isHovered)
 

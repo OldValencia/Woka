@@ -15,13 +15,13 @@ import kotlin.system.exitProcess
 
 /**
  * A stand-in for `woka_pdf` that speaks protocol 2 (`natives/pdf/README.md`) with a pool of
- * threads, and misbehaves on cue by the file's name: `open-crash`, `open-hang`, `open-panic` on
- * `OPEN`; `draw-crash`, `draw-hang`, `draw-slow` on `RENDER`, and `draw-once-slow`, slow (2 s) only
- * the first time any worker draws it. A file's text `pages=N` gives it N
- * pages of 100 × 50 pt (one without it); a missing file answers `IO`. It is strict where the real
- * one is lenient: more requests at once than it has threads, or a `RENDER` of a document it does
- * not hold, answers `BAD_REQUEST`, so a test sees the client break its window. Each request is
- * logged to stderr — the client's `woka_pdf.log` — as `OPEN <doc>`, `RENDER <doc>`, `CLOSE <doc>`.
+ * threads, and misbehaves on cue by the file's name: `open-crash`, `open-hang`, `open-panic`,
+ * `open-locked` on `OPEN`; `draw-crash`, `draw-hang`, `draw-slow` on `RENDER`, and
+ * `draw-once-slow`, slow (2 s) only the first time any worker draws it. A file's text `pages=N`
+ * gives it N pages of 100 × 50 pt (one without it); a missing file answers `IO`. It is strict where
+ * the real one is lenient: more requests at once than it has threads, or a `RENDER` of a document
+ * it does not hold, answers `BAD_REQUEST`, so a test sees the client break its window. Each request
+ * is logged to stderr — the client's `woka_pdf.log` — as `OPEN <doc>`, `RENDER <doc>`, `CLOSE <doc>`.
  */
 fun main() {
     val threads = System.getProperty("woka.fake.threads")?.toInt() ?: 2
@@ -85,6 +85,7 @@ private class FakePdfWorker(private val threads: Int, private val protocol: Int,
         if (name.contains("open-crash")) exitProcess(9)
         if (name.contains("open-hang")) Thread.sleep(Long.MAX_VALUE)
         if (name.contains("open-panic")) return answered(tag, PdfWire.PANIC, ByteArray(0))
+        if (name.contains("open-locked")) return answered(tag, PdfWire.PASSWORD, ByteArray(0))
         if (!file.isFile) return answered(tag, PdfWire.IO, ByteArray(0))
         val pages = Regex("pages=(\\d+)").find(file.readText())?.groupValues?.get(1)?.toInt() ?: 1
         open[doc] = file.path

@@ -18,6 +18,8 @@ object Icons {
         val Check = Res.drawable.check
         val Close = Res.drawable.close
         val Folder = Res.drawable.folder
+        /** A torn page, drawn in Phosphor's line — a PDF tile that cannot be drawn (R111-119). */
+        val FileTorn = Res.drawable.file_torn
         val Pin = Res.drawable.pin
         val Play = Res.drawable.play
         val PlayFill = Res.drawable.play_fill

@@ -76,7 +76,7 @@ internal fun StillLoadEffect(
         // A track with no cover must not show the previous file's picture as its own.
         if (activeItem is MediaItem.Audio) state.imageBitmap = null
         val early = MediaStartup.takeStill(activeItem, frame) // a direct open's, unsuspended: frame one
-        state.sourceSize = early?.size ?: thumbnails.sourceSize(activeItem)
+        state.sourceSize = early?.size ?: thumbnails.sourceSize(activeItem, frame)
         state.stillColor = early?.color ?: thumbnails.stillColor(activeItem)
         shown.sized = activeItem.file.absolutePath
         if (state.framesStreaming) return@LaunchedEffect

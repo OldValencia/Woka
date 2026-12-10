@@ -68,6 +68,8 @@ private fun Array<File>.coverHere(): List<File> = asSequence()
             // Every image is eligible now: the ones Coil cannot read are
             // drawn by `StillCoverImage` through Woka's own decoders.
             MediaKind.Image -> f
+            // Page 1, drawn as a still is (R111-119).
+            MediaKind.Document -> f
             MediaKind.Video -> WokaStorage.thumbnailFile(f).takeIf { it.exists() }
             // A folder of music is drawn by its folders and pictures, not its tracks:
             // a cover is per album and lives beside the files as a picture already.
