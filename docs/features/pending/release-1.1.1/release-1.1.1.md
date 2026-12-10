@@ -87,6 +87,11 @@ Why a process and not a library called in Woka's own:
 - **A slow page can be cancelled** by ending the worker, which hayro has no call for.
 - **Nothing native enters the JVM or the GraalVM image**: no FFM binding, no reachability metadata.
 
+The worker is one process drawing on 2 to 4 threads at once (the author, 2026-12-10; R111-003: 4.1 s
+on one thread, 1.1 s on four). Woka's side (`core/pdf/`, R111-122) sends the most urgent request
+first — a page on screen before the grid's covers, the covers before a search — and works out which
+file to blame when the worker dies with several requests in it.
+
 The cost is a copy of every drawn region through a pipe — 8 MB for an A4 page at 144 DPI, a few
 milliseconds — and one more binary to build per platform. Whether PDFium joins hayro in the same
 worker, for what hayro lacks or as a second opinion, is decided after R111-003's Windows checks (the
@@ -94,8 +99,9 @@ author, 2026-12-10); the worker is where it would go, so it is isolated in the s
 
 ### The viewer
 
-A PDF is a multi-page still in the image viewer — the frame-set idea that already shows a HEIC burst
-or a GIF's frames (`ImageFrameSet`) — reusing its frame strip as the page strip. The main area is a
+A PDF is a kind of its own, `MediaKind.Document` (the author, 2026-12-10): a document of pages, not
+a many-frame image, so the reader's scroll, the 1.1.2 comic mode and later converted documents share
+one stage. It keeps the image viewer's frame strip as the page strip. The main area is a
 **vertical continuous scroll**, as every PDF reader has it, with 1, 2, 3 or 4 pages side by side (the
 author, 2026-12-10: a book layout would surprise a user who expects a PDF reader). ←/→ go to the
 previous and next **file** in the folder, as for any other media; the pages scroll.
@@ -221,3 +227,6 @@ seams have to carry:
 | 2026-12-10 | The release is split into parts: `foundation/`, `pdf-reader/`, `pdf-editor/`, `pdf-tools/`, with one shared backlog | `tickets.md`'s fifteen per feature; the author |
 | 2026-12-10 | The reader is hayro in a worker process of its own; PDFium in the same worker is decided after R111-003's Windows checks, and R111-101 stays open until then | The author: hayro first, fail-safe; R111-003: PDFium ends the process on a JPEG 2000 file |
 | 2026-12-10 | R111-101 is re-cut into the worker (101), Woka's client (122), the grid and the viewer (119), the scroll (120) and the drop notice (121) | `tickets.md` §4a: one ticket per sitting; each part complete on its own |
+| 2026-12-10 | R111-122 is rebuilt before R111-119: `core/pdf/`, a source in and pixels out, priorities and cancellation, the review's six bugs fixed | The author, after the architecture review: the shape served one caller |
+| 2026-12-10 | The worker is one process with threads, not a pool of processes | The author; R111-003: 4.1 s on one thread, 1.1 s on four |
+| 2026-12-10 | A PDF is `MediaKind.Document`, not a many-page image; it lands with R111-119 | The author: the reader's scroll, comics and converted documents are pages, not frames |

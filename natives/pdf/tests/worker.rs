@@ -36,6 +36,14 @@ impl Worker {
     }
 
     fn call(&mut self, op: u8, body: &[u8]) -> (u8, Vec<u8>) {
+        let tag = self.send(op, body);
+        let (replied, status, reply) = self.receive();
+        assert_eq!(replied, tag, "the reply carries the request's tag");
+        (status, reply)
+    }
+
+    /// Sends a request without waiting for its reply; answers its tag.
+    fn send(&mut self, op: u8, body: &[u8]) -> u32 {
         self.tag += 1;
         let mut frame = ((5 + body.len()) as u32).to_le_bytes().to_vec();
         frame.push(op);
@@ -43,17 +51,18 @@ impl Worker {
         frame.extend(body);
         self.input.write_all(&frame).unwrap();
         self.input.flush().unwrap();
+        self.tag
+    }
+
+    /// The next reply, whichever request it answers: its tag, status and body.
+    fn receive(&mut self) -> (u32, u8, Vec<u8>) {
         let mut head = [0u8; 9];
         self.output.read_exact(&mut head).expect("a reply");
         let length = u32::from_le_bytes(head[0..4].try_into().unwrap()) as usize;
-        assert_eq!(
-            u32::from_le_bytes(head[4..8].try_into().unwrap()),
-            self.tag,
-            "the reply carries the request's tag"
-        );
+        let tag = u32::from_le_bytes(head[4..8].try_into().unwrap());
         let mut reply = vec![0u8; length - 5];
         self.output.read_exact(&mut reply).unwrap();
-        (head[8], reply)
+        (tag, head[8], reply)
     }
 
     fn open(&mut self, doc: u32, path: &str) -> (u8, Vec<u8>) {
@@ -85,8 +94,31 @@ impl Worker {
             &height.to_le_bytes(),
         ]
         .concat();
-        self.call(2, &body)
+        let (status, body) = self.call(2, &body);
+        (status, pixels(status, body))
     }
+}
+
+fn render_body(doc: u32, width: u16, height: u16) -> Vec<u8> {
+    [
+        &doc.to_le_bytes()[..],
+        &0u32.to_le_bytes(),
+        &1f32.to_le_bytes(),
+        &0f32.to_le_bytes(),
+        &0f32.to_le_bytes(),
+        &width.to_le_bytes(),
+        &height.to_le_bytes(),
+    ]
+    .concat()
+}
+
+/// A drawn region's pixels, after the format byte, which must be RGBA8 premultiplied (0).
+fn pixels(status: u8, body: Vec<u8>) -> Vec<u8> {
+    if status != OK {
+        return body;
+    }
+    assert_eq!(body[0], 0, "RGBA8, premultiplied");
+    body[1..].to_vec()
 }
 
 /// A 200 × 100 pt page whose lower-left 100 × 50 pt is filled black, xref offsets computed.
@@ -137,11 +169,42 @@ const BLACK: [u8; 4] = [0, 0, 0, 255];
 const WHITE: [u8; 4] = [255, 255, 255, 255];
 
 #[test]
-fn hello_names_the_protocol_and_the_engine() {
+fn hello_names_the_protocol_threads_engine_and_operations() {
     let (status, body) = Worker::start().call(0, &[]);
     assert_eq!(status, OK);
-    assert_eq!(u32::from_le_bytes(body[0..4].try_into().unwrap()), 1);
-    assert_eq!(&body[8..], b"hayro 0.10.0");
+    let word = |at: usize| u32::from_le_bytes(body[at..at + 4].try_into().unwrap());
+    assert_eq!(word(0), 2, "protocol");
+    assert!((1..=16).contains(&word(4)), "threads");
+    assert_eq!(word(8), 12);
+    assert_eq!(&body[12..24], b"hayro 0.10.0");
+    assert_eq!(word(24), 4);
+    assert_eq!(&body[28..], &[0, 1, 2, 3]);
+}
+
+#[test]
+fn requests_in_flight_together_are_each_answered_by_tag() {
+    let mut worker = Worker::start();
+    let path = fixture("flight.pdf", &one_page_pdf());
+    assert_eq!(worker.open(1, &path).0, OK);
+    assert_eq!(worker.open(2, &path).0, OK);
+    let sent: Vec<(u32, u16)> = (0..6)
+        .map(|i| {
+            let width = 20 + i as u16;
+            (worker.send(2, &render_body(1 + i % 2, width, 10)), width)
+        })
+        .collect();
+    let mut answered = Vec::new();
+    for _ in 0..sent.len() {
+        let (tag, status, body) = worker.receive();
+        assert_eq!(status, OK);
+        answered.push((tag, (body.len() - 1) / 40));
+    }
+    answered.sort();
+    let expected: Vec<(u32, usize)> = sent.iter().map(|(t, w)| (*t, *w as usize)).collect();
+    assert_eq!(
+        answered, expected,
+        "each reply is the size its own request asked for"
+    );
 }
 
 #[test]

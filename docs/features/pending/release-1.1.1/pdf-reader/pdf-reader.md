@@ -13,7 +13,7 @@ extras, searching a folder, and printing. The screens are R111-002's approved sc
 | Ticket | Outcome | State |
 |---|---|---|
 | [R111-101](tickets/R111-101-pdf-worker.md) | hayro draws pages in a process of its own, `woka_pdf` | **Landed 2026-12-10 on Linux, open for the PDFium decision.** `cargo test` green; the release build drove the pdf.js corpus (172 files, `jpx_numcomps.pdf` included) and R111-003's encrypted set without a failure. Shows nothing in the app yet. Committed `woka_pdf.exe` is a cross build; the author runs `build.ps1`, `dumpbin /dependents` and `cargo test` on Windows. Whether PDFium joins the worker is decided after R111-003's Windows checks (the author, 2026-12-10) |
-| [R111-122](tickets/R111-122-pdf-engine-client.md) | Woka talks to the worker: open, pages, render, restarts | **Built 2026-12-10, nothing visible yet.** `PdfEngine` behind Koin; 19 tests green on Linux against the real worker and a fake that dies or hangs on cue. R111-119 is its first user |
+| [R111-122](tickets/R111-122-pdf-engine-client.md) | Woka talks to the worker: open, pages, render, restarts | **Built 2026-12-10, nothing visible yet**: rebuilt in `core/pdf/` with a multithreaded worker, priorities and the review's fixes, before R111-119 (the author) |
 | [R111-119](../tickets/backlog.md#r111-119--a-pdf-in-the-grid-and-the-viewer) | A PDF in the grid and the viewer, page by page | Backlog |
 | [R111-120](../tickets/backlog.md#r111-120--read-a-pdf-as-a-scroll-of-pages) | The pages as a scroll, 1–4 across; the position remembered | Backlog |
 | [R111-121](../tickets/backlog.md#r111-121--several-dropped-files-show-a-notice) | Several dropped files show a notice and open nothing | Backlog |

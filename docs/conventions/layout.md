@@ -16,11 +16,15 @@ com.woka/
   core/
     data/     MediaItem, LocalMediaRepository, MediaKind, WokaStorage,
               Settings{Repository,Store,Mutations}, WokaSettings, PlaybackMode, TrackPrefs
+    pdf/      PdfEngine, PdfDocument and their values (source, region, priority, pixels,
+              answers, failures): the one door to a PDF                         (jvm)
+      worker/ the `woka_pdf` client: wire, replies, connection, the scheduler that owns
+              the queue and the documents (send, replies, loss, close), blame
     system/   SystemMediaControls + AWT media keys                        (jvm)
     ui/       theme/ (+ViewerChrome) · icons/ · components/ (Marquee, IosSwitch,
               SegmentedControl, DropdownItem, DetentSlider, FolderCard*, FolderCoverMosaic,
               GridScrollbarAdapter + GridLineMetrics, RenameDialog)
-              dialogs/ AWT FileDialog (jvm) · image/ ImageBitmapCache (jvm)
+              dialogs/ AWT FileDialog (jvm) · image/ ImageBitmapCache, PdfPixelsBitmap (jvm)
     utils/    DesktopUtils, VideoThumbnail                                (expect/actual)
   feature/
     home/ · folder/ · library/ · search/ · settings/
@@ -33,8 +37,6 @@ com.woka/
         zoom/   zoom *menu UI* only: SizeControl, SizeIndicatorButton, ZoomMenu*
         slider/ MediaSlider*, MediaSliderTrack/Style, MediaVerticalSlider
       image/  ImageLoader
-      pdf/    PdfEngine (the seam), the `woka_pdf` worker's client: wire, process,
-              WorkerPdfEngine/Document, pixels                                 (jvmMain)
       video/  controls, Subtitle* UI, PlayerSettings*, PlayerSpeed*, chapters, volume
         model/  Cue, MediaTrack(s), MediaChapter, SubtitleSelection…    (commonMain)
         engine/ VideoPlayerState + the UI-facing command surface        (jvmMain)

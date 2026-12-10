@@ -3,13 +3,16 @@ package com.woka.app.di
 import com.woka.core.data.HdrView
 import com.woka.core.data.SettingsRepository
 import com.woka.core.data.SettingsRepositoryImpl
+import com.woka.core.data.WokaStorage
+import com.woka.core.pdf.PdfEngine
+import com.woka.core.pdf.worker.PdfScheduler
+import com.woka.core.pdf.worker.PdfWorkerLog
+import com.woka.core.pdf.worker.WorkerPdfEngine
 import com.woka.core.system.BundledNatives
 import com.woka.feature.editor.di.editorModule
-import com.woka.feature.viewer.pdf.PdfEngine
-import com.woka.feature.viewer.pdf.PdfWorkerProcess
-import com.woka.feature.viewer.pdf.WorkerPdfEngine
 import org.koin.dsl.module
 import org.koin.dsl.onClose
+import java.io.File
 
 /**
  * `editorModule` is composed here rather than listed in `initKoin`, because
@@ -27,8 +30,13 @@ actual val platformModule = module {
         }
     }
     // The PDF worker (R111-101) is found when it is first needed, not when Koin starts: a missing
-    // program then fails the PDF that asked, as `PdfFailure.Unavailable`, and nothing else.
+    // program then fails the PDF that asked, as `PdfFailure.Unavailable`, and nothing else. Its
+    // stderr goes to `woka_pdf.log` beside the settings, so a crash leaves its message (R111-122).
     single<PdfEngine> {
-        WorkerPdfEngine(PdfWorkerProcess { listOf(BundledNatives.executable("woka_pdf").absolutePath) })
-    } onClose { engine -> (engine as? WorkerPdfEngine)?.close() }
+        val scheduler = PdfScheduler(
+            command = { listOf(BundledNatives.executable("woka_pdf").absolutePath) },
+            log = PdfWorkerLog(File(WokaStorage.root, "woka_pdf.log"))
+        )
+        WorkerPdfEngine(scheduler)
+    } onClose { engine -> engine?.close() }
 }

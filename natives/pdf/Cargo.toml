@@ -12,11 +12,12 @@ path = "src/main.rs"
 
 [dependencies]
 hayro = "=0.10.0"
+self_cell = "1"
 
 [profile.release]
 opt-level = 3
 lto = true
 codegen-units = 1
 strip = true
-# The worker catches hayro's panics and answers them as an error (`documents.rs`).
+# The worker catches hayro's panics and answers them as an error (`guarded` in `main.rs`).
 panic = "unwind"

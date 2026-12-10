@@ -2,7 +2,8 @@
 
 A small Rust program that opens PDFs with [hayro](https://github.com/LaurenzV/hayro) and draws
 regions of their pages on request. Woka starts it on first use and talks to it over its standard
-input and output (R111-101, `docs/features/pending/release-1.1.1/pdf-reader/`).
+input and output (R111-101, `docs/features/pending/release-1.1.1/pdf-reader/`). It draws on a pool
+of 2 to 4 threads, so the viewer's page and the grid's covers are drawn at once (R111-122).
 
 **Why a process and not a library inside Woka** (the umbrella's "Reading in a worker process"):
 
@@ -15,7 +16,11 @@ input and output (R111-101, `docs/features/pending/release-1.1.1/pdf-reader/`).
 
 ## Protocol
 
-All integers little-endian. One request in, one reply out, in order; one request at a time.
+All integers little-endian. **Protocol 2.** A request may be sent before earlier ones are answered;
+each is answered once, in any order, its reply carrying its tag. `HELLO` and `CLOSE` are answered by
+the reading thread at once, `OPEN` and `RENDER` by the first free thread of the pool. The client
+sends `RENDER` for a document only after its `OPEN` has answered, and `CLOSE` only when nothing for
+that document is in flight.
 
 **Request:** `u32 length` (of what follows) · `u8 op` · `u32 tag` · body.
 
@@ -30,12 +35,12 @@ All integers little-endian. One request in, one reply out, in order; one request
 
 | status | meaning | body when 0 |
 |---|---|---|
-| 0 `OK` | done | `HELLO`: `u32 protocol` (1) · `u32 n` + UTF-8 engine (`hayro 0.10.0`). `OPEN`: `u32 pages` · per page `f32 width` `f32 height`, points, rotation applied. `RENDER`: `width × height × 4` bytes RGBA8, premultiplied, rows top-down, on white paper. `CLOSE`: empty |
+| 0 `OK` | done | `HELLO`: `u32 protocol` (2) · `u32 threads` · `u32 n` + UTF-8 engine (`hayro 0.10.0`) · `u32 n` + one byte per operation it answers (`0 1 2 3`). `OPEN`: `u32 pages` · per page `f32 width` `f32 height`, points, rotation applied. `RENDER`: `u8 format` (0: RGBA8, premultiplied, rows top-down), then `width × height × 4` bytes on white paper. `CLOSE`: empty |
 | 1 `PASSWORD` | the document needs a password, or this one is wrong | — |
 | 2 `INVALID` | not a PDF hayro reads | — |
 | 3 `IO` | the path cannot be read | — |
 | 4 `BAD_REQUEST` | unknown op, doc or page; a size, scale or frame out of bounds | — |
-| 5 `PANIC` | hayro panicked; the worker has closed that document | — |
+| 5 `PANIC` | hayro panicked; the thread dropped its cache of that document, which stays open | — |
 
 `doc` is the caller's number; `OPEN` on a `doc` already open replaces it. `RENDER` draws the page at
 `scale` pixels per point and returns the `width × height` window whose top-left corner is
@@ -44,7 +49,12 @@ All integers little-endian. One request in, one reply out, in order; one request
 Bounds: a request ≤ 64 KiB; `scale` finite, > 0, ≤ 64; `width × height` ≤ 16 777 216 (a
 4096 × 4096 tile, 64 MB), so the caller tiles anything larger. The process exits 0 when its input
 ends between frames, 2 on a frame it cannot read (the two sides are out of step), 3 if its thread
-could not start. stderr carries one line per panic and nothing else.
+could not start. stderr carries one line per panic and nothing else. `WOKA_PDF_THREADS=n` fixes the
+pool's size, for a test or a diagnosis.
+
+Each thread keeps its own render cache per document (hayro's cache is not shareable between
+threads), paired with the document in a `self_cell`; a thread drops the cache of a closed document
+at its next render.
 
 ## Build
 
@@ -62,12 +72,15 @@ by `Cargo.lock`. Windows links the C runtime statically, so the exe needs no Vis
 **What has been run.** Linux x64: `cargo test`, and the release build driven over the pdf.js corpus
 (172 files, the first three pages of each, no failure, `jpx_numcomps.pdf` included) and the
 encrypted set of R111-003 (RC4 40/128, AES-128, AES-256 R5/R6 with user, owner, wrong and Cyrillic
-passwords) on 2026-12-10. **The committed `woka_pdf.exe` is a cross build** from that Linux session
+passwords) on 2026-12-10. Protocol 2 (R111-122, the same day): 176 pages of that corpus drawn
+eight requests in flight, every one answered, in 1.7 s on four threads; the wider 193-file set in
+5.0 s on one thread and 2.0 s on four. **The committed `woka_pdf.exe` is a cross build** from that Linux session
 (`x86_64-pc-windows-gnu`, imports only Windows system DLLs, GUI subsystem); `build.ps1` replaces it
 with the MSVC build, which has not been run yet. macOS has not been built.
 
 ## Licences
 
-hayro is MIT OR Apache-2.0. `woka_pdf` is built from 79 crates under MIT, Apache-2.0, BSD-3-Clause,
-Zlib and Unicode-3.0, all compatible with Woka's MIT. `licenses/THIRD-PARTY.txt` holds every crate's
+hayro is MIT OR Apache-2.0. `woka_pdf` is built from 80 crates under MIT, Apache-2.0, BSD-3-Clause,
+Zlib and Unicode-3.0, all compatible with Woka's MIT (`self_cell` is Apache-2.0 OR GPL-2.0-only;
+Woka takes it under Apache-2.0). `licenses/THIRD-PARTY.txt` holds every crate's
 licence texts; `python licenses.py` writes it again after `Cargo.lock` changes.

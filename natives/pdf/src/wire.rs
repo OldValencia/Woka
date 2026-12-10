@@ -1,8 +1,12 @@
-//! The worker's framing: one request in, one reply out, little-endian (`README.md`, "Protocol").
+//! The worker's framing, little-endian (`README.md`, "Protocol"). Requests may arrive before
+//! earlier ones are answered; each reply carries its request's tag.
 
 use std::io::{self, Read, Write};
 
-pub const PROTOCOL: u32 = 1;
+pub const PROTOCOL: u32 = 2;
+
+/// The operations this worker answers, as `HELLO` lists them.
+pub const OPS: [u8; 4] = [0, 1, 2, 3];
 
 /// A request frame larger than this is the two sides out of step, not a real request: the
 /// largest real one is an `OPEN` with a long path and a password.

@@ -1,97 +1,141 @@
 package com.woka.support
 
+import com.woka.core.pdf.worker.PdfWire
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.DataInputStream
 import java.io.File
-import java.io.InputStream
 import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.system.exitProcess
 
-/** The class `main` below compiles into, started by [fakePdfWorkerCommand]. */
-private const val MAIN_CLASS = "com.woka.support.FakePdfWorkerKt"
-
 /**
- * A stand-in for `woka_pdf` that speaks its protocol (`natives/pdf/README.md`) and misbehaves on
- * cue, so `PdfWorkerFailureTest` can make a worker die or hang at a chosen request: an `OPEN` of
- * a path containing `crash` ends the process, one containing `hang` never answers. Every other
- * document has one page of 100 × 50 pt and draws as opaque grey.
+ * A stand-in for `woka_pdf` that speaks protocol 2 (`natives/pdf/README.md`) with a pool of
+ * threads, and misbehaves on cue by the file's name: `open-crash`, `open-hang`, `open-panic` on
+ * `OPEN`; `draw-crash`, `draw-hang`, `draw-slow` on `RENDER`, and `draw-once-slow`, slow (2 s) only
+ * the first time any worker draws it. A file's text `pages=N` gives it N
+ * pages of 100 × 50 pt (one without it); a missing file answers `IO`. It is strict where the real
+ * one is lenient: more requests at once than it has threads, or a `RENDER` of a document it does
+ * not hold, answers `BAD_REQUEST`, so a test sees the client break its window. Each request is
+ * logged to stderr — the client's `woka_pdf.log` — as `OPEN <doc>`, `RENDER <doc>`, `CLOSE <doc>`.
  */
 fun main() {
-    FakePdfWorker(BufferedInputStream(System.`in`), BufferedOutputStream(System.out)).serve()
+    val threads = System.getProperty("woka.fake.threads")?.toInt() ?: 2
+    val protocol = System.getProperty("woka.fake.protocol")?.toInt() ?: PdfWire.PROTOCOL
+    val input = DataInputStream(BufferedInputStream(System.`in`))
+    FakePdfWorker(threads, protocol, BufferedOutputStream(System.out)).serve(input)
 }
 
-/** The command that starts [main] in a JVM of its own, on this test run's class path. */
-fun fakePdfWorkerCommand(): List<String> {
-    val java = ProcessHandle.current().info().command().orElse(File(System.getProperty("java.home"), "bin/java").path)
-    return listOf(java, "-cp", System.getProperty("java.class.path"), MAIN_CLASS)
-}
+private class FakePdfWorker(private val threads: Int, private val protocol: Int, private val output: OutputStream) {
+    private val pool = Executors.newFixedThreadPool(threads)
+    private val open = ConcurrentHashMap<Int, String>()
+    private val busy = AtomicInteger()
 
-private class FakePdfWorker(input: InputStream, private val output: OutputStream) {
-
-    private val input = DataInputStream(input)
-
-    fun serve() {
+    fun serve(input: DataInputStream) {
         while (true) {
             val header = input.readNBytes(4)
-            if (header.size < 4) return
-            val length = little(header).getInt()
-            val frame = ByteArray(length)
+            if (header.size < 4) exitProcess(0)
+            val frame = ByteArray(little(header).getInt())
             input.readFully(frame)
             val request = little(frame)
             val op = request.get().toInt()
             val tag = request.getInt()
             when (op) {
-                0 -> reply(tag, hello())
-                1 -> reply(tag, open(request))
-                2 -> reply(tag, render(request))
-                else -> reply(tag, ByteArray(0))
+                PdfWire.HELLO -> reply(tag, PdfWire.OK, hello())
+                PdfWire.CLOSE -> close(tag, request.getInt())
+                PdfWire.OPEN -> pooled(tag) { open(tag, request) }
+                PdfWire.RENDER -> pooled(tag) { render(tag, request) }
+                else -> reply(tag, PdfWire.BAD_REQUEST, ByteArray(0))
             }
         }
     }
 
+    private fun pooled(tag: Int, work: () -> Unit) {
+        if (busy.incrementAndGet() > threads) {
+            System.err.println("OVER $tag")
+            answered(tag, PdfWire.BAD_REQUEST, ByteArray(0))
+            return
+        }
+        pool.execute(work)
+    }
+
     private fun hello(): ByteArray {
         val engine = "fake".toByteArray()
-        val body = little(ByteArray(8 + engine.size))
-        body.putInt(1)
+        val body = little(ByteArray(20 + engine.size))
+        body.putInt(protocol)
+        body.putInt(threads)
         body.putInt(engine.size)
         body.put(engine)
+        body.putInt(4)
+        listOf(PdfWire.HELLO, PdfWire.OPEN, PdfWire.RENDER, PdfWire.CLOSE).forEach { body.put(it.toByte()) }
         return body.array()
     }
 
-    private fun open(request: ByteBuffer): ByteArray {
-        request.getInt()
+    private fun open(tag: Int, request: ByteBuffer) {
+        val doc = request.getInt()
         val path = ByteArray(request.getInt())
         request.get(path)
-        val name = String(path)
-        if (name.contains("crash")) exitProcess(9)
-        if (name.contains("hang")) Thread.sleep(Long.MAX_VALUE)
-        val body = little(ByteArray(12))
-        body.putInt(1)
-        body.putFloat(100f)
-        body.putFloat(50f)
-        return body.array()
-    }
-
-    private fun render(request: ByteBuffer): ByteArray {
-        // doc, page, scale, left, top: four bytes each, none of them used here.
-        request.position(request.position() + 20)
-        val width = request.getShort().toInt()
-        val height = request.getShort().toInt()
-        val pixels = ByteArray(width * height * 4)
-        for (at in pixels.indices) {
-            pixels[at] = if (at % 4 == 3) 0xFF.toByte() else 0x80.toByte()
+        val file = File(String(path, Charsets.UTF_8))
+        System.err.println("OPEN $doc")
+        val name = file.name
+        if (name.contains("open-crash")) exitProcess(9)
+        if (name.contains("open-hang")) Thread.sleep(Long.MAX_VALUE)
+        if (name.contains("open-panic")) return answered(tag, PdfWire.PANIC, ByteArray(0))
+        if (!file.isFile) return answered(tag, PdfWire.IO, ByteArray(0))
+        val pages = Regex("pages=(\\d+)").find(file.readText())?.groupValues?.get(1)?.toInt() ?: 1
+        open[doc] = file.path
+        val body = little(ByteArray(4 + pages * 8))
+        body.putInt(pages)
+        repeat(pages) {
+            body.putFloat(100f)
+            body.putFloat(50f)
         }
-        return pixels
+        answered(tag, PdfWire.OK, body.array())
     }
 
-    private fun reply(tag: Int, body: ByteArray) {
+    private fun render(tag: Int, request: ByteBuffer) {
+        val doc = request.getInt()
+        System.err.println("RENDER $doc")
+        val path = open[doc] ?: return answered(tag, PdfWire.BAD_REQUEST, ByteArray(0))
+        val name = File(path).name
+        if (name.contains("draw-crash")) exitProcess(9)
+        if (name.contains("draw-hang")) Thread.sleep(Long.MAX_VALUE)
+        if (name.contains("draw-slow")) Thread.sleep(300)
+        if (name.contains("draw-once-slow") && File("$path.slept").createNewFile()) Thread.sleep(2_000)
+        // page, scale, left, top: four bytes each, none of them used here.
+        request.position(request.position() + 16)
+        val width = request.getShort().toInt() and 0xFFFF
+        val height = request.getShort().toInt() and 0xFFFF
+        // Byte 0 is the pixel format, RGBA8 premultiplied; then opaque grey.
+        val body = ByteArray(1 + width * height * 4)
+        for (at in 1 until body.size) {
+            body[at] = if (at % 4 == 0) 0xFF.toByte() else 0x80.toByte()
+        }
+        answered(tag, PdfWire.OK, body)
+    }
+
+    private fun close(tag: Int, doc: Int) {
+        System.err.println("CLOSE $doc")
+        open.remove(doc)
+        reply(tag, PdfWire.OK, ByteArray(0))
+    }
+
+    /** A pooled request's reply: its thread counts as free before the client can send another. */
+    private fun answered(tag: Int, status: Int, body: ByteArray) {
+        busy.decrementAndGet()
+        reply(tag, status, body)
+    }
+
+    @Synchronized
+    private fun reply(tag: Int, status: Int, body: ByteArray) {
         val head = little(ByteArray(9))
         head.putInt(5 + body.size)
         head.putInt(tag)
-        head.put(0)
+        head.put(status.toByte())
         output.write(head.array())
         output.write(body)
         output.flush()
