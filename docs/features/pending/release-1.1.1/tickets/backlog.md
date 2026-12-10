@@ -8,20 +8,20 @@ row appears in that part's status table. Nothing here records state.
 
 R111-101 was the block "Open and read a PDF". It was re-cut on 2026-12-10 into the worker that draws
 pages (R111-101, a ticket now), Woka's side of it (R111-122, a ticket now), the PDF in the grid and the viewer
-(R111-119, a ticket now), the scroll of pages (R111-120) and the notice for several dropped files (R111-121).
+(R111-119, a ticket now), the scroll of pages (R111-120, a ticket now) and the notice for several
+dropped files (R111-121). R111-123, deep zoom, was cut from R111-120 the same day.
 
 ---
 
 ## The reader: [`pdf-reader/`](../pdf-reader/pdf-reader.md)
 
-### R111-120 — Read a PDF as a scroll of pages
+### R111-123 — Deep zoom draws tiles of the visible region
 
-The viewer's stage becomes R111-002's reader: pages scroll vertically, 1–4 across from a pill button;
-Fit, Fill and Actual apply to a row; the page strip marks the row in view and a chip says "Page n of
-N". Only visible pages are drawn, at screen scale, from a cache bounded in bytes; deep zoom draws
-tiles of the visible region. The reading position (page and offset) is remembered per file. The
-worker's memory over a long document is measured here (R111-003: reopening the document every 50
-pages kept it flat).
+R111-120 draws a page whole, its longer side clamped to 4096 px, so past that it is enlarged and
+soft. Here the stage draws, past that size, only the part of the page in view: tiles of 512 × 512 at
+the shown scale, visible ones first (R111-003: 2 ms a tile at 4× and 8×), over the whole page's
+bitmap until they land. Tiles share the viewer's byte-bounded cache. Seams between tiles on scanned
+pages are checked against R111-003's warning before the size is settled.
 
 ### R111-121 — Several dropped files show a notice
 

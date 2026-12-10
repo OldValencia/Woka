@@ -230,3 +230,4 @@ seams have to carry:
 | 2026-12-10 | R111-122 is rebuilt before R111-119: `core/pdf/`, a source in and pixels out, priorities and cancellation, the review's six bugs fixed | The author, after the architecture review: the shape served one caller |
 | 2026-12-10 | The worker is one process with threads, not a pool of processes | The author; R111-003: 4.1 s on one thread, 1.1 s on four |
 | 2026-12-10 | A PDF is `MediaKind.Document`, not a many-page image; it lands with R111-119 | The author: the reader's scroll, comics and converted documents are pages, not frames |
+| 2026-12-10 | Deep zoom's tiles leave R111-120 for R111-123; R111-120 draws a page whole up to 4096 px | `tickets.md` §4a: the scroll is complete without them, and they replace only how a page is drawn |

@@ -15,7 +15,8 @@ extras, searching a folder, and printing. The screens are R111-002's approved sc
 | [R111-101](tickets/R111-101-pdf-worker.md) | hayro draws pages in a process of its own, `woka_pdf` | **Landed 2026-12-10 on Linux, open for the PDFium decision.** `cargo test` green; the release build drove the pdf.js corpus (172 files, `jpx_numcomps.pdf` included) and R111-003's encrypted set without a failure. Shows nothing in the app yet. Committed `woka_pdf.exe` is a cross build; the author runs `build.ps1`, `dumpbin /dependents` and `cargo test` on Windows. Whether PDFium joins the worker is decided after R111-003's Windows checks (the author, 2026-12-10) |
 | [R111-122](tickets/R111-122-pdf-engine-client.md) | Woka talks to the worker: open, pages, render, restarts | **Built 2026-12-10**, shown since R111-119: rebuilt in `core/pdf/` with a multithreaded worker, priorities and the review's fixes, before R111-119 (the author) |
 | [R111-119](tickets/R111-119-pdf-in-grid-and-viewer.md) | A PDF in the grid and the viewer, page by page | **done** 2026-12-10 on Linux: a PDF is a kind, page 1 is its tile, its pages are the strip; tiles carry a chip (`PDF`, `GIF`, a video's length, a burst's count) and a junk file shows a torn page. The author, on Windows: the MSI offers `.pdf`, Explorer and a drop open the viewer, `.ai` unchanged |
-| [R111-120](../tickets/backlog.md#r111-120--read-a-pdf-as-a-scroll-of-pages) | The pages as a scroll, 1–4 across; the position remembered | Backlog |
+| [R111-120](tickets/R111-120-pdf-scroll-of-pages.md) | The pages as a scroll, 1–4 across; the position remembered | Ticket written 2026-12-10 |
+| [R111-123](../tickets/backlog.md#r111-123--deep-zoom-draws-tiles-of-the-visible-region) | Deep zoom draws tiles of the region in view | Backlog |
 | [R111-121](../tickets/backlog.md#r111-121--several-dropped-files-show-a-notice) | Several dropped files show a notice and open nothing | Backlog |
 | [R111-102](../tickets/backlog.md#r111-102--passwords-and-owner-restrictions) | Open a protected PDF; say when the owner restricted it | Backlog |
 | [R111-103](../tickets/backlog.md#r111-103--find-select-copy-links-outline) | Find, select and copy text; follow links and the outline | Backlog |
@@ -23,4 +24,4 @@ extras, searching a folder, and printing. The screens are R111-002's approved sc
 | [R111-117](../tickets/backlog.md#r111-117--search-every-pdf-in-a-folder) | Search the text of every PDF in a folder, on request | Backlog |
 | [R111-118](../tickets/backlog.md#r111-118--print-a-pdf) | Print a PDF through the system's print path | Backlog |
 
-Order: 101 → 122 → 119 → 120 → 121, then 102 → 103; 110, 117 and 118 after 103.
+Order: 101 → 122 → 119 → 120 → 123 → 121, then 102 → 103; 110, 117 and 118 after 103.
