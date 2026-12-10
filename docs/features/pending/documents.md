@@ -99,6 +99,25 @@ Rendered / Source switch. The grid tile is page 1. Encoding detected; a very lar
 without being read whole. Independent of OFF-001: it needs no external converter. Likely split in
 its ticket: plain text first, then Markdown, then CSV.
 
+## A possible idea, not a decision: editing some of them later
+
+Raised by the author on 2026-12-10 as a thought to keep, **not decided and not planned**; the decision
+above (a viewer, not a text editor) stands.
+
+- **Not a round trip through PDF.** PDF holds placed glyphs and lines, not paragraphs, styles or
+  cells, so a document edited as PDF cannot be turned back into `md`, `csv` or `docx` without loss.
+- **The source is the truth, the PDF is only its view.** An edit changes the file's own model — the
+  text, the cells — and the PDF is redrawn from it, as the Rendered / Source switch already does.
+  Where Woka lays the PDF out itself, it can remember which part of the file each line came from, so
+  a click on a word on the page puts the caret at that place in the source.
+- **Order by difficulty:** `txt`, logs and code; CSV (cells edited, saved with the same separator and
+  encoding); Markdown (source with a live view, or edited on the page through that map); simple Word
+  last, and only for documents that hold nothing but text, headings and lists — anything more opens
+  read-only with the reason, because saving it would lose formatting. Word's PDF comes from an
+  external converter, so it has no such map, and `docx` would be read and written by Woka itself.
+- The PDF editor of 1.1.1 edits PDFs (pages, markup, images), not text; what it could lend is its
+  shell, its history, undo and save.
+
 ## Decisions
 
 | Date | Decision | Reason |
