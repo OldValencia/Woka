@@ -61,7 +61,9 @@ internal fun BoxScope.MediaViewerPlayerFrames(
     FrameStrip(
         item = activeItem,
         frames = strip.frames,
+        // A PDF's row in view, all of it (R111-120); `frameIndex` is its first page there.
         selectedIndex = state.frameIndex,
+        selectedCount = if (activeItem is MediaItem.Document) state.pagesAcross else 1,
         loadPreview = { item, frame -> thumbnails.preview(item, frame) },
         onSelectFrame = {
             // Reaching for a frame by hand is asking the animation to stand

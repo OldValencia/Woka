@@ -16,6 +16,8 @@ import com.woka.app.shell.LocalCanvasOverride
 import com.woka.core.data.CarouselVisibility
 import com.woka.core.ui.components.OriginalCompare
 import com.woka.core.ui.theme.Theme
+import com.woka.feature.viewer.document.PagesAcrossButton
+import com.woka.feature.viewer.document.PagesAcrossControl
 import com.woka.feature.viewer.shell.zoom.SizeControl
 
 @Composable
@@ -74,6 +76,8 @@ fun MediaViewerNormalControls(
     position: CarouselPosition? = null,
     /** The size this file opened at: the zoom menu's magnet and Reset (R110-003). */
     opening: SizeMode? = null,
+    /** A PDF's Pages across, after the size control (R111-120); null hides it. */
+    pagesAcross: PagesAcrossControl? = null,
     modifier: Modifier = Modifier
 ) {
     val override = LocalCanvasOverride.current
@@ -94,6 +98,13 @@ fun MediaViewerNormalControls(
                 onRecentre = onOffsetReset,
                 opening = opening
             )
+        }
+
+        pagesAcross?.let {
+            PillGap()
+            PillDivider()
+            PillGap()
+            PagesAcrossButton(it)
         }
 
         // **Outside the group below, which retracts while editing** (ME-179). How the

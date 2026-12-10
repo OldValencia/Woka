@@ -38,6 +38,10 @@ object ViewerChrome {
     /** Tooltips — denser, because they are small and must stay readable over anything. */
     val tooltipScrim: Color = Color.Black.copy(alpha = 0.7f)
 
+    /** A PDF page is paper in both themes (`--page`, `--page-shadow`, R111-120). */
+    val page: Color = Color.White
+    val pageShadow: Color = Color.Black.copy(alpha = 0.28f)
+
     /**
      * The **foreground** half of the on-media pair, and light in both themes for
      * the same reason the scrims above are dark in both.

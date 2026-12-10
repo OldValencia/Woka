@@ -56,6 +56,12 @@ Each thread keeps its own render cache per document (hayro's cache is not sharea
 threads), paired with the document in a `self_cell`; a thread drops the cache of a closed document
 at its next render.
 
+hayro's caches only grow, so every 50th render of a document parses its bytes again (shared, not
+read again) and puts the new document in place; each thread drops its cache of the old one at its
+next render (R111-120). Over the ISO spec's 756 pages at 144 DPI, resident memory stays at
+110–113 MB from page 50 on, where without it it climbed from 91 to 140 MB
+(`tests/worker.rs`, `long_document_memory`, Linux x64, 2026-12-10).
+
 ## Build
 
 | Target | Command | App resource |

@@ -293,3 +293,64 @@ fn the_worker_ends_when_its_input_does() {
         std::thread::sleep(Duration::from_millis(20));
     }
 }
+
+#[test]
+fn a_document_renewed_along_the_way_draws_the_same_pixels() {
+    let mut worker = Worker::start();
+    let path = fixture("renewed.pdf", &one_page_pdf());
+    assert_eq!(worker.open(4, &path).0, OK);
+    let (_, first) = worker.render(4, 0, 1.0, 0.0, 0.0, 200, 100);
+    // Past two renewals (every 50 renders, `store.rs`).
+    for round in 1..120 {
+        let (status, again) = worker.render(4, 0, 1.0, 0.0, 0.0, 200, 100);
+        assert_eq!(status, OK, "render {round}");
+        assert!(again == first, "render {round} draws what the first did");
+    }
+}
+
+/// The worker's resident memory, from `/proc` (Linux only).
+fn resident_mb(worker: &Worker) -> f64 {
+    let status = std::fs::read_to_string(format!("/proc/{}/status", worker.child.id())).unwrap();
+    let line = status
+        .lines()
+        .find(|line| line.starts_with("VmRSS:"))
+        .unwrap();
+    let kb: f64 = line.split_whitespace().nth(1).unwrap().parse().unwrap();
+    kb / 1024.0
+}
+
+/// R111-120's measurement: every page of the PDF named by `WOKA_PDF_LONG` (the ISO spec, 756
+/// pages) at 144 DPI, resident memory every 50 pages. Run by hand:
+/// `WOKA_PDF_LONG=… cargo test --release -- --ignored --nocapture long_document_memory`.
+#[test]
+#[ignore]
+fn long_document_memory() {
+    let path = std::env::var("WOKA_PDF_LONG").expect("WOKA_PDF_LONG names a long PDF");
+    let mut worker = Worker::start();
+    let (status, body) = worker.open(1, &path);
+    assert_eq!(status, OK);
+    let pages = u32::from_le_bytes(body[0..4].try_into().unwrap());
+    println!("page 0: {:.1} MB", resident_mb(&worker));
+    let started = Instant::now();
+    for page in 0..pages {
+        let at = 4 + page as usize * 8;
+        let width = f32::from_le_bytes(body[at..at + 4].try_into().unwrap());
+        let height = f32::from_le_bytes(body[at + 4..at + 8].try_into().unwrap());
+        let (w, h) = ((width * 2.0).ceil() as u16, (height * 2.0).ceil() as u16);
+        let bytes = [
+            &1u32.to_le_bytes()[..],
+            &page.to_le_bytes(),
+            &2f32.to_le_bytes(),
+            &0f32.to_le_bytes(),
+            &0f32.to_le_bytes(),
+            &w.to_le_bytes(),
+            &h.to_le_bytes(),
+        ]
+        .concat();
+        assert_eq!(worker.call(2, &bytes).0, OK, "page {}", page + 1);
+        if (page + 1) % 50 == 0 || page + 1 == pages {
+            println!("page {}: {:.1} MB", page + 1, resident_mb(&worker));
+        }
+    }
+    println!("{pages} pages in {:.1} s", started.elapsed().as_secs_f64());
+}

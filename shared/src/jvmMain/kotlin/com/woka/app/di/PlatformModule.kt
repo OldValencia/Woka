@@ -11,6 +11,7 @@ import com.woka.core.pdf.worker.PdfWorkerLog
 import com.woka.core.pdf.worker.WorkerPdfEngine
 import com.woka.core.system.BundledNatives
 import com.woka.feature.editor.di.editorModule
+import com.woka.feature.viewer.document.PageBitmaps
 import org.koin.dsl.module
 import org.koin.dsl.onClose
 import java.io.File
@@ -42,4 +43,5 @@ actual val platformModule = module {
     } onClose { engine -> engine?.close() }
     // The documents the grid and the viewer draw from, opened once per file (R111-119).
     single { PdfDocumentCache(get()) }
+    single { PageBitmaps(get()) }
 }

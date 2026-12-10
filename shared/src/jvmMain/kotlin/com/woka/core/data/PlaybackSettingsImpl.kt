@@ -65,6 +65,9 @@ internal class PlaybackSettingsImpl(private val mutator: SettingsMutator) : Play
 
     override fun clearAllWatchRecords() = mutator.update { it.copy(watchRecords = emptyMap()) }
 
+    override fun setReadingPosition(filePath: String, position: ReadingPosition) =
+        mutator.update { it.withReadingPosition(filePath, position) }
+
     override fun setDimWatchedVideos(enabled: Boolean) =
         mutator.update { it.copy(dimWatchedVideos = enabled) }
 

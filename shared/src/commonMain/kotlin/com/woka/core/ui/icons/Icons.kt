@@ -22,6 +22,8 @@ object Icons {
         val FileTorn = Res.drawable.file_torn
         /** Two pictures stacked — a grid tile's chip for a set of frames (R111-119). */
         val FramesStack = Res.drawable.frames_stack
+        /** Two pages side by side — the reader's Pages across button (R111-120). */
+        val PagesAcross = Res.drawable.pages_across
         val Pin = Res.drawable.pin
         val Play = Res.drawable.play
         val PlayFill = Res.drawable.play_fill

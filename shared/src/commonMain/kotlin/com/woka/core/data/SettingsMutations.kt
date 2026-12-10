@@ -22,7 +22,8 @@ internal fun WokaSettings.withoutFolder(path: String, separator: Char): WokaSett
         trackPrefsPerFile = trackPrefsPerFile.filterKeys { !it.startsWith(prefix) },
         trackPrefsPerFolder = trackPrefsPerFolder
             .filterKeys { it != path && !it.startsWith(prefix) },
-        watchRecords = watchRecords.filterKeys { !it.startsWith(prefix) }
+        watchRecords = watchRecords.filterKeys { !it.startsWith(prefix) },
+        readingPositions = readingPositions.filterKeys { !it.startsWith(prefix) }
     )
 }
 
@@ -52,7 +53,8 @@ internal fun WokaSettings.withFolderRestored(
         pinnedSessions = pins,
         trackPrefsPerFile = before.trackPrefsPerFile.filterKeys(under) + trackPrefsPerFile,
         trackPrefsPerFolder = before.trackPrefsPerFolder.filterKeys(under) + trackPrefsPerFolder,
-        watchRecords = before.watchRecords.filterKeys(under) + watchRecords
+        watchRecords = before.watchRecords.filterKeys(under) + watchRecords,
+        readingPositions = before.readingPositions.filterKeys(under) + readingPositions
     )
 }
 

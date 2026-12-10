@@ -9,6 +9,7 @@ import com.woka.core.data.CarouselVisibility
 import com.woka.core.data.SettingsRepository
 import com.woka.app.shell.LocalTopBarAccessories
 import com.woka.core.ui.components.OriginalCompare
+import com.woka.feature.viewer.document.PagesAcrossControl
 import java.io.File
 
 @Composable
@@ -34,7 +35,9 @@ fun MediaViewerTopBarSetup(
     /** See `MediaViewerNormalControls.position`. */
     position: CarouselPosition? = null,
     /** See `MediaViewerNormalControls.opening`. */
-    opening: SizeMode? = null
+    opening: SizeMode? = null,
+    /** See `MediaViewerNormalControls.pagesAcross`. */
+    pagesAcross: PagesAcrossControl? = null
 ) {
     val topBarAccessories = LocalTopBarAccessories.current
 
@@ -53,6 +56,7 @@ fun MediaViewerTopBarSetup(
     val curOriginal by rememberUpdatedState(original)
     val curPosition by rememberUpdatedState(position)
     val curOpening by rememberUpdatedState(opening)
+    val curPagesAcross by rememberUpdatedState(pagesAcross)
     val curOnSizeModeChange by rememberUpdatedState(onSizeModeChange)
     val curOnOffsetReset by rememberUpdatedState(onOffsetReset)
     val curOnClose by rememberUpdatedState(onClose)
@@ -95,7 +99,8 @@ fun MediaViewerTopBarSetup(
                 showSizeControl = curShowSize,
                 original = curOriginal,
                 position = curPosition,
-                opening = curOpening
+                opening = curOpening,
+                pagesAcross = curPagesAcross
             )
         }
         onDispose {

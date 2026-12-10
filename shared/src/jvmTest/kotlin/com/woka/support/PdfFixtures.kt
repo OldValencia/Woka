@@ -6,7 +6,12 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream
 import org.apache.pdfbox.pdmodel.common.PDRectangle
 import org.apache.pdfbox.pdmodel.encryption.AccessPermission
 import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy
+import org.apache.pdfbox.pdmodel.font.PDType1Font
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts
 import java.io.File
+
+/** How many pages [PdfFixtures.long] has. */
+const val LONG_PAGES = 40
 
 /** The password that opens [PdfFixtures.locked]. */
 const val PDF_FIXTURE_PASSWORD = "woka"
@@ -22,6 +27,29 @@ class PdfFixtures(private val folder: File) {
     val locked: File by lazy { write("locked.pdf", protect = true) }
     val junk: File by lazy { File(folder, "junk.pdf").apply { writeText("not a PDF at all") } }
     val missing: File get() = File(folder, "missing.pdf")
+
+    /** [LONG_PAGES] A4 pages, each with its number printed large: a document to scroll (R111-120). */
+    val long: File by lazy { writeLong("forty-pages.pdf") }
+
+    private fun writeLong(name: String): File {
+        val target = File(folder, name)
+        val font = PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD)
+        PDDocument().use { document ->
+            repeat(LONG_PAGES) { index ->
+                val page = PDPage(PDRectangle.A4)
+                document.addPage(page)
+                PDPageContentStream(document, page).use { content ->
+                    content.beginText()
+                    content.setFont(font, 96f)
+                    content.newLineAtOffset(200f, 400f)
+                    content.showText("${index + 1}")
+                    content.endText()
+                }
+            }
+            document.save(target)
+        }
+        return target
+    }
 
     private fun write(name: String, protect: Boolean): File {
         val target = File(folder, name)

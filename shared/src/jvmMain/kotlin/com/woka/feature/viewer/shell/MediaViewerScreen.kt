@@ -9,6 +9,7 @@ import com.woka.core.data.MediaItem
 import com.woka.core.system.AwakeLevel
 import com.woka.core.system.KeepAwakeWhile
 import com.woka.feature.editor.EditorTarget
+import com.woka.feature.viewer.document.pagesAcrossFor
 import com.woka.feature.viewer.shell.frames.rememberFrameExportEntry
 import com.woka.feature.viewer.shell.frames.rememberFrameStrip
 import com.woka.feature.viewer.video.engine.probe.toColour
@@ -143,6 +144,7 @@ fun MediaViewerScreen(
         // From the list the carousel draws, so the two never disagree (R110-003).
         position = remember(state.currentId, mediaItems) { carouselPosition(state.currentId, mediaItems) },
         opening = startSizeMode(settings, activeItem),
+        pagesAcross = pagesAcrossFor(state, activeItem),
         playerContent = playerContent
     )
 }

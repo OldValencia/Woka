@@ -36,6 +36,8 @@ com.woka/
               plus the sizing model: SizeMode, ScaleMath, ZoomScale, PanBounds
         zoom/   zoom *menu UI* only: SizeControl, SizeIndicatorButton, ZoomMenu*
         slider/ MediaSlider*, MediaSliderTrack/Style, MediaVerticalSlider
+      document/ the PDF reader's stage: PageLayout, PageBitmaps, DocumentStage/Scroll/Row,
+              the Pages across button, the reading position (R111-120)
       image/  ImageLoader
       video/  controls, Subtitle* UI, PlayerSettings*, PlayerSpeed*, chapters, volume
         model/  Cue, MediaTrack(s), MediaChapter, SubtitleSelection…    (commonMain)

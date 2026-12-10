@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.IntSize
 import com.woka.core.data.CarouselVisibility
 import com.woka.core.data.SettingsRepository
 import com.woka.core.ui.components.OriginalCompare
+import com.woka.feature.viewer.document.PagesAcrossControl
 
 @Composable
 fun MediaViewerLayoutWrapper(
@@ -30,6 +31,8 @@ fun MediaViewerLayoutWrapper(
     position: CarouselPosition? = null,
     /** See `MediaViewerNormalControls.opening`. */
     opening: SizeMode? = null,
+    /** See `MediaViewerNormalControls.pagesAcross`. */
+    pagesAcross: PagesAcrossControl? = null,
     playerContent: @Composable () -> Unit
 ) {
     MediaViewerTopBarSetup(
@@ -49,7 +52,8 @@ fun MediaViewerLayoutWrapper(
         showSizeControl = showSizeControl,
         original = original,
         position = position,
-        opening = opening
+        opening = opening,
+        pagesAcross = pagesAcross
     )
     playerContent()
 }

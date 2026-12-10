@@ -78,8 +78,9 @@ two shadows. Night reading is R111-110.
 It shows and hides with the strip (`state.isUiVisible`).
 
 **The strip marks the row in view.** All `across` thumbnails of the row are selected (the mockup's
-`syncPdfPage`). The strip scrolls so the first of them is centred, and it does this for every strip:
-a burst stepped past the strip's edge with PageDown used to leave its selection out of sight.
+`syncPdfPage`). When the first of them is not wholly in view, the strip brings it there, centred,
+and it does this for every strip: a burst stepped past the strip's edge with PageDown used to leave
+its selection out of sight. Each thumbnail says it is selected to a screen reader too.
 
 **Pages across** is an icon button in the pill, after the size control and a divider, as
 `#pdf-across` sits (`icons.across`: two pages side by side). It opens a popover titled
@@ -137,15 +138,20 @@ landscape page.
    - anything but `Drawn` answers `null`, and the sheet stays blank.
    - Koin: `single { PageBitmaps(get()) }` in `PlatformModule`.
 4. **The stage, `feature/viewer/document/`.**
-   - **`DocumentStage.kt`:**
-     - opens the document for its page sizes;
-     - holds a `LazyListState` per file and puts the stored position into it before the first
-       row;
-     - draws a `LazyColumn` of rows inside a horizontal scroll and the scrollbar;
-     - reports `state.containerSize` and `state.nativeSize` (Step 2);
-     - Ctrl + wheel at `PointerEventPass.Initial`, consumed;
+   - **`DocumentStage.kt`:** opens the document for its page sizes and puts the stored position
+     into the state, then draws one `DocumentScroll` per file (`key(file)`, so what is saved on
+     leaving is that file's position).
+   - **`DocumentScroll.kt`:**
+     - holds a `LazyListState` per file, created at the stored position before the first row;
+     - draws a `LazyColumn` of rows inside a horizontal scroll, the scrollbar and the label;
+     - reports `state.containerSize` and `state.nativeSize` (Step 2).
+   - **`DocumentView.kt`:** one composition's view for the effects; the row in view; Ctrl + wheel
+     at `PointerEventPass.Initial`, consumed, with the cursor kept as the point to hold.
+   - **`DocumentScrollEffects.kt`:**
      - writes `frameIndex` from `snapshotFlow` over the list, and scrolls to an outside
        `frameIndex`;
+     - keeps the page in view across a new scale or a new number across;
+     - scrolls a line on `lineEvent`, and draws the rows either side ahead with `Nearby`;
      - sets `state.pageStride = across` while composed, and 1 on dispose.
    - **`DocumentRow.kt`:** one row's sheets. Each sheet's `LaunchedEffect(page, bucket)` renders it
      with the priority above, keeping its last bitmap.
@@ -176,8 +182,8 @@ landscape page.
    - `drawable/pages_across.svg` (the mockup's `icons.across`), `Icons.Static.PagesAcross`.
    - `feature/viewer/document/PagesAcrossButton.kt`: the button and its popover, as
      `HdrModeControl` / `HdrModeMenu` are built, with
-     `SegmentedControl(listOf("1", "2", "3", "4"), …, colors = SegmentedControlDefaults.onScrim)`
-     and the title "Pages across".
+     `SegmentedControl(listOf("1", "2", "3", "4"), …)` in its light default (the popover is the
+     pill's surface, as `HdrModeMenu` is) and the title "Pages across".
    - `MediaViewerNormalControls` gains `pagesAcross: PagesAcrossControl? = null` (value, onChange).
      When it is not null, a divider and the button follow the size control.
    - `MediaViewerEffects` passes it for a `Document`, wired to `state.pagesAcross`.
@@ -203,22 +209,25 @@ landscape page.
 
 - `shared/src/jvmMain/kotlin/com/woka/`:
   - `feature/viewer/document/PageLayout.kt`, `PageBitmaps.kt`, `DocumentStage.kt`,
-    `DocumentRow.kt`, `PagePositionLabel.kt`, `ReadingPositionEffect.kt` and
-    `PagesAcrossButton.kt` (new)
+    `DocumentScroll.kt`, `DocumentView.kt`, `DocumentScrollEffects.kt`, `DocumentRow.kt`,
+    `PagePositionLabel.kt`, `ReadingPositionEffect.kt` and `PagesAcrossButton.kt` (new)
   - `feature/viewer/shell/MediaViewerPlayer.kt` (edit), `MediaViewerPlayerStage.kt` (new)
   - `feature/viewer/shell/MediaViewerStillLoad.kt`, `MediaViewerState.kt`,
     `MediaViewerPlayerModifier.kt`, `MediaViewerKeyHandler.kt`, `MediaViewerPlayerFrames.kt`,
-    `MediaViewerGlobalControls.kt` and `MediaViewerEffects.kt` (edit)
+    `MediaViewerGlobalControls.kt`, `MediaViewerEffects.kt`, `MediaViewerLayoutWrapper.kt` and
+    `MediaViewerScreen.kt` (edit): the across control travels to the pill
   - `core/data/PlaybackSettingsImpl.kt` and `app/di/PlatformModule.kt` (edit)
 - `shared/src/commonMain/kotlin/com/woka/`:
-  - `core/ui/components/frames/FrameStrip.kt` (edit)
+  - `core/ui/components/frames/FrameStrip.kt` and `FrameThumbnail.kt` (edit)
   - `core/ui/theme/ViewerChrome.kt` and `core/ui/icons/Icons.kt` (edit),
     `composeResources/drawable/pages_across.svg` (new)
   - `core/data/ReadingPosition.kt` (new), `WokaSettings.kt`, `SettingsMutations.kt` and
     `SettingsRepository.kt` (edit)
 - `natives/pdf/src/store.rs`, `render.rs` and `tests/worker.rs` (edit); `woka_pdf` binaries
   (rebuilt)
-- `docs/conventions/layout.md` (edit): `viewer/document/`
+- `docs/conventions/layout.md` (edit): `viewer/document/`; `natives/pdf/README.md` (edit): the
+  renewal and its numbers
+- `jvmTest/.../support/PdfFixtures.kt` (edit): `long`
 - Tests below.
 
 **Over §4a's eight files**, as §4 allows: the scroll, the row in view, the strip's marking, the
@@ -251,16 +260,17 @@ remembered position is the stage's one write, with its one reader.
   `PdfStillDecoder` reports it:
   - it opens reading "Page 1 of 40";
   - a wheel scroll moves the label past page 1, and the strip's selection with it;
-  - clicking strip entry 30 reads "Page 30 of 40";
+  - `frameIndex` 29, as a click on strip entry 30 writes it, reads "Page 30 of 40" with page 30
+    drawn (the strip's own click is `PdfViewerUiTest`'s);
   - PageDown moves one row;
   - at two across, two strip entries are selected;
   - a stored position opens at its page;
   - leaving the file stores it.
 - `ui/PagesAcrossUiTest`, on `MediaViewerNormalControls` as `CanvasPillUiTest` mounts it:
   - the button is there with a `PagesAcrossControl` and absent without;
-  - its popover offers 1–4 with the value selected;
-  - choosing 3 calls `onChange(3)`.
-- `ui/FrameStripUiTest` (new): with `selectedCount = 2` two frames are selected; selecting
+  - its popover, titled "Pages across", offers 1–4;
+  - choosing 3 calls `onChange(3)` and closes it.
+- `ui/FrameStripSelectionUiTest` (new): with `selectedCount = 2` two frames are selected; selecting
   frame 30 of 40 scrolls it into view.
 - `natives/pdf/tests/worker.rs`:
   - 120 renders of one page answer the pixels of the first (a renewal changes nothing drawn);
@@ -287,4 +297,21 @@ remembered position is the stage's one write, with its one reader.
 
 ## Measured
 
-Filled in by Step 9.
+`long_document_memory` on Linux x64, 2026-12-10: the ISO spec (`PDF32000_2008.pdf`, 756 pages) at
+144 DPI, one request at a time, resident memory of the worker (four threads):
+
+| page | renewed every 50 renders | never renewed |
+|---|---|---|
+| 0 (opened) | 34 MB | 34 MB |
+| 50 | 111 MB | 91 MB |
+| 150 | 113 MB | 98 MB |
+| 300 | 112 MB | 103 MB |
+| 500 | 113 MB | 110 MB |
+| 700 | 113 MB | 128 MB |
+| 756 | 113 MB | 140 MB |
+| time | 12.7 s | 12.3 s |
+
+Flat from page 50 on with the renewal; without it, still climbing at the end. The level is above
+R111-003's 57–58 MB because that probe drew on one thread with one cache, while the worker keeps a
+cache and a page buffer per thread and the allocator an arena per thread; the reparse at page 50
+holds both documents for a moment, which is the step there.

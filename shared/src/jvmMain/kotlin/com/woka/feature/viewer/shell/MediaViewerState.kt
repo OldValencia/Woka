@@ -39,6 +39,12 @@ class MediaViewerState(initialId: String) {
     var frameSpeed by mutableStateOf(1f)
     var showFrameNumbers by mutableStateOf(false)
     var frameTransport by mutableStateOf<FrameTransport?>(null)
+    // A PDF's reader (R111-120): pages to a row, picked in the pill, and how far PageUp/PageDown
+    // step — a row while the stage is up, one frame otherwise. ↑/↓ raise [lineEvent] on a PDF.
+    var pagesAcross by mutableStateOf(1)
+    var pageStride by mutableStateOf(1)
+    val lineEvent = ViewerEvent()
+    var lineDirection by mutableStateOf(1)
     // A playing GIF's pictures come from one forward decode (`StreamedFramesEffect`, R110-005)
     // rather than from the per-frame still load, which stands aside while this is true.
     var framesStreaming by mutableStateOf(false)

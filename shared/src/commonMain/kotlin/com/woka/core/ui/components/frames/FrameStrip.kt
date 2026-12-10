@@ -4,9 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,9 +62,14 @@ internal fun FrameStrip(
     modifier: Modifier = Modifier,
     /** Frames carrying an edit of their own (ME-157) — empty says nothing at all. */
     editedFrames: Set<Int> = emptySet(),
-    colors: FrameStripColors = FrameStripDefaults.viewer
+    colors: FrameStripColors = FrameStripDefaults.viewer,
+    /** How many frames from [selectedIndex] are selected: a PDF's row, 1–4 pages (R111-120). */
+    selectedCount: Int = 1
 ) {
+    val list = rememberLazyListState()
+    FollowSelection(list, frames.indexOfFirst { it.index == selectedIndex })
     LazyColumn(
+        state = list,
         modifier = modifier
             .clip(CARD_SHAPE)
             .background(colors.card)
@@ -75,12 +84,33 @@ internal fun FrameStrip(
             FrameThumbnail(
                 item = item,
                 frame = frame,
-                isSelected = frame.index == selectedIndex,
+                isSelected = frame.index - selectedIndex in 0 until selectedCount,
                 isEdited = frame.index in editedFrames,
                 colors = colors,
                 loadPreview = loadPreview,
                 onClick = { onSelectFrame(frame.index) }
             )
         }
+    }
+}
+
+/**
+ * Brings the first selected frame into view, centred, when it is not wholly in view (R111-120,
+ * the mockup's `syncPdfPage`): a PDF scrolled to page 30, or a burst stepped past the strip's edge
+ * with PageDown, no longer leaves its selection out of sight.
+ */
+@Composable
+private fun FollowSelection(list: LazyListState, position: Int) {
+    LaunchedEffect(position) {
+        if (position < 0) return@LaunchedEffect
+        val info = list.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.index == position }
+        val whole = item != null &&
+            item.offset >= info.viewportStartOffset &&
+            item.offset + item.size <= info.viewportEndOffset
+        if (whole) return@LaunchedEffect
+        list.scrollToItem(position)
+        val size = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == position }?.size ?: 0
+        list.scrollBy(-(list.layoutInfo.viewportSize.height - size) / 2f)
     }
 }

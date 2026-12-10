@@ -70,6 +70,7 @@ impl Renderer {
             // The cache may be half-written; the document itself is untouched and stays open.
             self.caches.remove(&doc);
         }
+        store.rendered(doc);
         drawn
     }
 }
