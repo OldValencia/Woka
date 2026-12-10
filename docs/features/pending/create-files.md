@@ -1,9 +1,9 @@
 # Creating files
 
-**Scope.** A new file made in Woka from nothing, as well as opened from disk: a picture, a PDF, a
-video such as an `mkv`, and other documents. Raised by the author on 2026-12-10, while the PDF
-writer was being planned for 1.1.1: once Woka can draw and write PDF, it can also start one. **No
-version yet**; the idea is recorded here so it is not lost, and nothing below is decided.
+**Scope.** A new file made in Woka from nothing, as well as opened from disk: a PDF, a picture, a
+video such as an `mkv`. Raised by the author on 2026-12-10, while the PDF writer was being planned
+for 1.1.1: once Woka can draw and write PDF, it can also start one. **No version yet**; the order of
+the kinds is decided, the rest is open (below).
 
 **Why waiting.** Each kind rests on a writer that ships first: the image editor's save path (shipped),
 the PDF writer and the editor's page list (1.1.1, R111-104 and R111-106), the video editor's render
@@ -19,21 +19,34 @@ beside them.
 - **A video:** the video editor's timeline opened empty, clips, stills and audio added to it, and
   `Render video…` writing an `mkv` or `mp4`.
 
+## Answered by the author (2026-12-10)
+
+- **Order: PDF first, then pictures, then video.**
+- **"Other documents" are not created.** Office documents are *shown*, read-only, converted to PDF on
+  the fly: a feature of its own, [`office-documents.md`](office-documents.md).
+
 ## Open
 
-To settle with the author before any of it becomes a ticket:
+To settle with the author before a ticket:
 
-- Which kinds first, and in which version.
-- What "other documents" means: formats Woka does not open today (text, Office files) or only the
-  kinds it already shows.
+- In which version each kind lands.
 - What a video made from nothing is: a slideshow of stills, a montage of clips, a recording.
 - Where "New" lives: the sidebar, the folder's context menu, a shortcut; and where the file is saved
   first.
 
 ## Backlog
 
-### NEW-001 — Create a new file
+### NEW-001 — Create a new PDF
 
-A "New…" command that asks the kind and its basics (a picture's size and background, a PDF's page
-size, a video's frame size and rate), opens the matching editor on an empty document, and saves into
-the current folder. One block until the open questions above are answered, then cut per kind.
+A "New…" command that asks the page size and count, opens R111-106's page list with blank pages, and
+saves into the current folder through the PDF writer. First, by the author's order.
+
+### NEW-002 — Create a new picture
+
+The same command for a picture: size and background, the image editor opened on an empty canvas,
+saved in any format the editor writes.
+
+### NEW-003 — Create a new video
+
+The same command for a video: frame size and rate, the video editor's empty timeline, `Render
+video…` to `mkv` or `mp4`. Waits for the answer to what a video from nothing is.
