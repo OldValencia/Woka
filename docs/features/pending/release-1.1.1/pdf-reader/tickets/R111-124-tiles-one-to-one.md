@@ -56,7 +56,11 @@ newest set that showed anything stays, and the empty ones between are skipped.
        a new front starts empty; answers whether the front changed;
      - `covered(visible)`: drops the back once every tile of `visible` is in the front.
 3. **`PageTileLayer.kt`:**
-   - `tileWants` takes `s` from its caller instead of reckoning it;
+   - `class SheetPlace` keeps where the sheet last was on the stage (`sheet: Rect?`, `stage: Size`)
+     and answers `wants(size, scale, s)`. The scale comes to rest with the sheet standing still, and
+     then no move reports it, so the new tile scale is reckoned from the place kept;
+   - `tileWants(viewport, place, size, scale, s, onWants)` takes `s` from its caller instead of
+     reckoning it, and fills `place`;
    - `PageTileLayer` keeps one `TileSets` per `(file, page)`. Its `LaunchedEffect(wants)` calls
      `aim(wants.s)`; when the front changed, it cancels every job. Then it fills the front as
      R111-123 does, and calls `covered(wants.visible)` after each landing.
@@ -68,7 +72,7 @@ newest set that showed anything stays, and the empty ones between are skipped.
    - `LaunchedEffect(scale) { delay(SETTLE_MS); settledScale = scale }`;
    - passes `settled = settledScale == scale` to `DocumentRow`.
 5. **`DocumentRow.kt`:** `DocumentPage` gets `settled` and hands `tileScaleFor(scale, settled)` to
-   `tileWants`.
+   `tileWants`. A `LaunchedEffect(tiled, s)` asks `place.wants` for the new tile scale.
 6. **`PdfFixtures.dense`** (test support): one A4 page of 12 pt Helvetica lines from top to bottom,
    so any tile in view has text in it.
 
@@ -109,3 +113,24 @@ newest set that showed anything stays, and the empty ones between are skipped.
   and reported), the anti-FQN check clean, every file under 150 lines.
 - The author, on Windows: a wheel zoom on the ISO spec and on a scan, at rest and while it moves.
 - The pdf-reader status row says **done**, with the date.
+
+## Checked
+
+On Linux x64, 2026-12-10:
+
+- The new and changed tests, all green: `TileSetsTest` 4, `PageLayoutTest` 9, `PageTilesTest` 8,
+  `PdfTileSharpnessUiTest` 1, `PdfDeepZoomUiTest` 3.
+- `PdfTileSharpnessUiTest` on the dense page at 800 %: the tile in the middle is drawn at the shown
+  scale, its bitmap is as large as its place, and the stage's 64 × 64 patch equals its pixels
+  within one level, with text in the patch. With `settled` forced off, the test fails.
+- By eye, the ISO spec's page 21 at 800 % at rest; then, two frames after a step to 900 % with the
+  test clock held, the heading is still sharp: the last scale's tiles are on screen, not the soft
+  whole page. That frame also shows the page not yet moved to the zoom's anchor, which the next
+  frame does (R111-120's anchor, which its Checked leaves to the author).
+- `./gradlew :shared:build`: 2110 tests, 19 skipped, 36 failed, all in the classes that fail the
+  same way on a clean copy in this container (R111-120's Checked). None is new.
+- The anti-FQN check is clean; the longest file touched is `PdfDeepZoomUiTest.kt` at 148 lines.
+
+Not checked, left for the author's run: a wheel zoom on a real window, at rest and while it moves,
+and whether the zoom's first frame jumps before it reaches its anchor.
+

@@ -19,11 +19,11 @@ import com.woka.feature.viewer.document.PAGE_POSITION_TAG
 import com.woka.feature.viewer.document.PAGE_SHEET_TAG
 import com.woka.feature.viewer.document.PageBitmaps
 import com.woka.feature.viewer.document.Tile
+import com.woka.feature.viewer.document.exactTileScale
 import com.woka.feature.viewer.document.needsTiles
 import com.woka.feature.viewer.document.pointScale
 import com.woka.feature.viewer.document.regionInTiles
 import com.woka.feature.viewer.document.shownFraction
-import com.woka.feature.viewer.document.tileScale
 import com.woka.feature.viewer.document.tilesIn
 import com.woka.feature.viewer.shell.MediaViewerState
 import com.woka.feature.viewer.shell.SizeMode
@@ -56,7 +56,8 @@ private val pages = FrameStripModel(frames = (0 until LONG_PAGES).map { ImageFra
 
 /**
  * Deep zoom (R111-123), through the real worker (skipped where it is not built), on forty A4 pages:
- * past what a page's whole bitmap draws, the tiles of the part in view are drawn, and only those.
+ * past what a page's whole bitmap draws, the tiles of the part in view are drawn, and only those; at
+ * rest, at the shown scale itself (R111-124).
  */
 @OptIn(ExperimentalTestApi::class)
 class PdfDeepZoomUiTest {
@@ -93,12 +94,12 @@ class PdfDeepZoomUiTest {
         val at = sheet.positionInRoot - stage.positionInRoot
         val bounds = Rect(at, sheet.size.toSize())
         val scale = scale(state)
-        val s = tileScale(scale)
+        val s = exactTileScale(scale)
         return tilesIn(regionInTiles(bounds, stage.size.toSize(), s / scale), A4, s)
     }
 
     private fun ComposeUiTest.awaitTiles(file: File, state: MediaViewerState, page: Int) {
-        val s = tileScale(scale(state))
+        val s = exactTileScale(scale(state))
         waitUntil(timeoutMillis = DRAW_MS) {
             tilesShown(state, page).all { bitmaps().cachedTile(file, page, s, it) != null }
         }
@@ -111,7 +112,7 @@ class PdfDeepZoomUiTest {
         waitForIdle()
         val scale = scale(state)
         assertFalse(needsTiles(scale, A4))
-        assertNull(bitmaps().cachedTile(file, 0, tileScale(scale), Tile(0, 0)))
+        assertNull(bitmaps().cachedTile(file, 0, exactTileScale(scale), Tile(0, 0)))
     }
 
     @Test
@@ -124,7 +125,7 @@ class PdfDeepZoomUiTest {
         val shown = tilesShown(state, 0)
         assertTrue(shown.isNotEmpty(), "page 1 is on the stage")
         awaitTiles(file, state, 0)
-        val s = tileScale(scale(state))
+        val s = exactTileScale(scale(state))
         val corner = Tile(ceil(A4.widthPt * s / 512).toInt() - 1, ceil(A4.heightPt * s / 512).toInt() - 1)
         assertFalse(corner in shown, "the far corner is off the stage")
         assertNull(bitmaps().cachedTile(file, 0, s, corner))

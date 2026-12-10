@@ -105,6 +105,12 @@ fun renderBucket(scale: Float, page: PdfPageSize): Float {
 /** The scale a deep zoom's tiles are drawn at (R111-123): the bucket, unclamped but for the worker's. */
 fun tileScale(scale: Float): Float = min(scaleBucket(scale), PdfRegion.MAX_SCALE)
 
+/** A tile's scale once the zoom rests (R111-124): the shown scale itself, so a tile is drawn one to one. */
+fun exactTileScale(scale: Float): Float = min(scale, PdfRegion.MAX_SCALE)
+
+/** The scale tiles are drawn at: one to one at rest, the quarter-octave while the scale moves. */
+fun tileScaleFor(scale: Float, settled: Boolean): Float = if (settled) exactTileScale(scale) else tileScale(scale)
+
 /** Whether [page] at [scale] is past what its whole bitmap draws, and its region in view is tiled. */
 fun needsTiles(scale: Float, page: PdfPageSize): Boolean = tileScale(scale) > renderBucket(scale, page)
 

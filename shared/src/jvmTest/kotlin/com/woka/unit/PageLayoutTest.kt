@@ -5,12 +5,14 @@ import com.woka.core.data.ScalePreset
 import com.woka.core.pdf.PdfPageSize
 import com.woka.core.pdf.PdfRegion
 import com.woka.feature.viewer.document.PageRows
+import com.woka.feature.viewer.document.exactTileScale
 import com.woka.feature.viewer.document.needsTiles
 import com.woka.feature.viewer.document.renderBucket
 import com.woka.feature.viewer.document.rowInView
 import com.woka.feature.viewer.document.scrollContainer
 import com.woka.feature.viewer.document.shownFraction
 import com.woka.feature.viewer.document.tileScale
+import com.woka.feature.viewer.document.tileScaleFor
 import com.woka.feature.viewer.shell.SizeMode
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -101,6 +103,14 @@ class PageLayoutTest {
         near(5.6569f, tileScale(4.9f), slack = 1e-3f)
         assertEquals(PdfRegion.MAX_SCALE, tileScale(200f))
         assertFalse(needsTiles(1f, A4))
+    }
+
+    /** R111-124: one to one at rest, the quarter-octave while the zoom moves. */
+    @Test
+    fun `at rest a tile is drawn at the shown scale, capped at the worker's`() {
+        assertEquals(5.3f, tileScaleFor(5.3f, settled = true))
+        assertEquals(tileScale(5.3f), tileScaleFor(5.3f, settled = false))
+        assertEquals(PdfRegion.MAX_SCALE, exactTileScale(90f))
     }
 
     @Test

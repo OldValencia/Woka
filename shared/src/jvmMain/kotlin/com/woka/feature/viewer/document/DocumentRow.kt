@@ -40,6 +40,7 @@ internal fun DocumentRow(
     rows: PageRows,
     row: Int,
     scale: Float,
+    settled: Boolean,
     priority: PdfPriority,
     bitmaps: PageBitmaps,
     viewport: StageViewport
@@ -49,7 +50,7 @@ internal fun DocumentRow(
         horizontalArrangement = Arrangement.spacedBy(PAGE_GAP_DP.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.Top
     ) {
-        for (page in rows.pagesIn(row)) DocumentPage(file, rows, page, scale, priority, bitmaps, viewport)
+        for (page in rows.pagesIn(row)) DocumentPage(file, rows, page, scale, settled, priority, bitmaps, viewport)
     }
 }
 
@@ -64,6 +65,7 @@ private fun DocumentPage(
     rows: PageRows,
     page: Int,
     scale: Float,
+    settled: Boolean,
     priority: PdfPriority,
     bitmaps: PageBitmaps,
     viewport: StageViewport
@@ -76,14 +78,20 @@ private fun DocumentPage(
         bitmaps.render(file, page, bucket, priority)?.let { shown = it }
     }
     val tiled = needsTiles(scale, size)
+    val s = tileScaleFor(scale, settled)
+    val place = remember(file, page) { SheetPlace() }
     var wants by remember(file, page) { mutableStateOf<TileWants?>(null) }
+    // The zoom came to rest with the sheet standing still: no move reports the new tile scale.
+    LaunchedEffect(tiled, s) {
+        if (tiled) place.wants(size, scale, s)?.let { wants = it }
+    }
     Box(
         modifier = Modifier
             .size((size.widthPt * scale / density).dp, (size.heightPt * scale / density).dp)
             .shadow(4.dp, SHEET_SHAPE, ambientColor = Theme.viewer.pageShadow, spotColor = Theme.viewer.pageShadow)
             .clip(SHEET_SHAPE)
             .background(Theme.viewer.page)
-            .then(if (tiled) Modifier.tileWants(viewport, size, scale) { wants = it } else Modifier)
+            .then(if (tiled) Modifier.tileWants(viewport, place, size, scale, s) { wants = it } else Modifier)
             .testTag("$PAGE_SHEET_TAG${page + 1}")
     ) {
         shown?.let {

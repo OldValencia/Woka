@@ -6,11 +6,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntOffset
@@ -31,29 +34,43 @@ internal class StageViewport {
 @Immutable
 internal data class TileWants(val s: Float, val visible: List<Tile>, val ring: List<Tile>)
 
+/** Where a sheet last was on the stage, in px: kept for the tile scale changing while it stands still. */
+internal class SheetPlace {
+    var sheet: Rect? = null
+    var stage: Size = Size.Zero
+
+    /** The tiles the sheet wants at tile scale [s], or null before it was first placed. */
+    fun wants(size: PdfPageSize, scale: Float, s: Float): TileWants? {
+        val bounds = sheet ?: return null
+        val region = regionInTiles(bounds, stage, s / scale)
+        val visible = tilesIn(region, size, s)
+        return TileWants(s, visible, tilesIn(region, size, s, ring = 1) - visible.toSet())
+    }
+}
+
 /**
- * Tells [onWants] which tiles the sheet wants each time it moves on the stage or changes size. The
- * caller keeps them in state, which an equal answer does not touch, so a scroll within a tile
- * recomposes nothing.
+ * Keeps [place] where the sheet is on the stage and tells [onWants] the tiles it wants at [s] each
+ * time it moves or changes size. The caller keeps them in state, which an equal answer does not
+ * touch, so a scroll within a tile recomposes nothing.
  */
 internal fun Modifier.tileWants(
     viewport: StageViewport,
+    place: SheetPlace,
     size: PdfPageSize,
     scale: Float,
+    s: Float,
     onWants: (TileWants) -> Unit
 ): Modifier = onGloballyPositioned { sheet ->
     val stage = viewport.coordinates?.takeIf { it.isAttached } ?: return@onGloballyPositioned
-    val s = tileScale(scale)
-    val region = regionInTiles(stage.localBoundingBoxOf(sheet, false), stage.size.toSize(), s / scale)
-    val visible = tilesIn(region, size, s)
-    val ring = tilesIn(region, size, s, ring = 1) - visible.toSet()
-    onWants(TileWants(s, visible, ring))
+    place.sheet = stage.localBoundingBoxOf(sheet, false)
+    place.stage = stage.size.toSize()
+    place.wants(size, scale, s)?.let(onWants)
 }
 
 /**
  * A deep zoom's tiles over a sheet (R111-123): the ones [wants] names, drawn as they land, over the
- * whole page's bitmap below. A tile no longer wanted is cancelled and dropped; a new tile scale
- * starts empty.
+ * whole page's bitmap below. A tile no longer wanted is cancelled and dropped. At a new tile scale
+ * the last scale's tiles stay under the new ones until these cover the view (R111-124).
  */
 @Composable
 internal fun PageTileLayer(
@@ -64,35 +81,49 @@ internal fun PageTileLayer(
     wants: TileWants,
     bitmaps: PageBitmaps
 ) {
-    val shown = remember(file, page, wants.s) { mutableStateMapOf<Tile, ImageBitmap>() }
-    val jobs = remember(file, page, wants.s) { HashMap<Tile, Job>() }
+    val sets = remember(file, page) { TileSets(wants.s) }
+    val jobs = remember(file, page) { HashMap<Tile, Job>() }
+    val latest by rememberUpdatedState(wants)
     val scope = rememberCoroutineScope()
     DisposableEffect(jobs) {
         onDispose { jobs.values.forEach { it.cancel() } }
     }
-    LaunchedEffect(jobs, wants) {
+    LaunchedEffect(sets, wants) {
+        if (sets.aim(wants.s)) {
+            jobs.values.forEach { it.cancel() }
+            jobs.clear()
+        }
+        val front = sets.front
         val visible = wants.visible.toSet()
         val wanted = visible + wants.ring
         (jobs.keys - wanted).forEach { jobs.remove(it)?.cancel() }
-        (shown.keys - wanted).forEach { shown.remove(it) }
+        (front.shown.keys - wanted).forEach { front.shown.remove(it) }
         for (tile in wants.visible + wants.ring) {
-            if (tile in shown || tile in jobs) continue
-            val cached = bitmaps.cachedTile(file, page, wants.s, tile)
+            if (tile in front.shown || tile in jobs) continue
+            val cached = bitmaps.cachedTile(file, page, front.s, tile)
             if (cached != null) {
-                shown[tile] = cached
+                front.shown[tile] = cached
                 continue
             }
             val priority = if (tile in visible) PdfPriority.Visible else PdfPriority.Nearby
             jobs[tile] = scope.launch {
-                bitmaps.tile(file, page, wants.s, tile, priority)?.let { shown[tile] = it }
+                bitmaps.tile(file, page, front.s, tile, priority)?.let { front.shown[tile] = it }
                 jobs.remove(tile)
+                sets.covered(latest.visible)
             }
         }
+        sets.covered(wants.visible)
     }
     Canvas(Modifier.fillMaxSize()) {
-        for ((tile, bitmap) in shown) {
-            val at = tileOnScreen(tile, size, wants.s, scale)
-            drawImage(bitmap, dstOffset = IntOffset(at.left, at.top), dstSize = IntSize(at.width, at.height))
-        }
+        sets.back?.let { drawTiles(it, size, scale) }
+        drawTiles(sets.front, size, scale)
+    }
+}
+
+/** [set]'s tiles, each where its own tile scale puts it at [scale]. */
+private fun DrawScope.drawTiles(set: TileSet, size: PdfPageSize, scale: Float) {
+    for ((tile, bitmap) in set.shown) {
+        val at = tileOnScreen(tile, size, set.s, scale)
+        drawImage(bitmap, dstOffset = IntOffset(at.left, at.top), dstSize = IntSize(at.width, at.height))
     }
 }

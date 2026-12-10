@@ -31,6 +31,30 @@ class PdfFixtures(private val folder: File) {
     /** [LONG_PAGES] A4 pages, each with its number printed large: a document to scroll (R111-120). */
     val long: File by lazy { writeLong("forty-pages.pdf") }
 
+    /** One A4 page of 12 pt lines from top to bottom, so any part of it has text (R111-124). */
+    val dense: File by lazy { writeDense("dense.pdf") }
+
+    private fun writeDense(name: String): File {
+        val target = File(folder, name)
+        PDDocument().use { document ->
+            val page = PDPage(PDRectangle.A4)
+            document.addPage(page)
+            PDPageContentStream(document, page).use { content ->
+                content.beginText()
+                content.setFont(PDType1Font(Standard14Fonts.FontName.HELVETICA), 12f)
+                content.setLeading(13f)
+                content.newLineAtOffset(10f, 830f)
+                repeat(63) {
+                    content.showText("Woka reads every page one to one, line $it, ".repeat(3))
+                    content.newLine()
+                }
+                content.endText()
+            }
+            document.save(target)
+        }
+        return target
+    }
+
     private fun writeLong(name: String): File {
         val target = File(folder, name)
         val font = PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD)

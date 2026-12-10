@@ -14,10 +14,13 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -30,6 +33,7 @@ import com.woka.core.data.ReadingPosition
 import com.woka.core.pdf.PdfPageSize
 import com.woka.feature.viewer.shell.MediaViewerState
 import com.woka.feature.viewer.shell.SizeMode
+import kotlinx.coroutines.delay
 import java.io.File
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -39,6 +43,9 @@ private val INSET_TOP = 16.dp
 private val INSET_END = 72.dp
 private val INSET_BOTTOM = 132.dp
 private val INSET_START = 96.dp
+
+/** How long the scale holds still before tiles are drawn at it one to one (R111-124). */
+private const val SETTLE_MS = 150L
 
 /**
  * The rows of pages (R111-120): a `LazyColumn` inside a horizontal scroll, so a row wider than the
@@ -72,6 +79,11 @@ internal fun DocumentScroll(
             state.nativeSize = native
         }
         val scale = pointScale(shownFraction(state.sizeMode, container, native), density)
+        var settledScale by remember(file) { mutableStateOf(scale) }
+        LaunchedEffect(scale) {
+            delay(SETTLE_MS)
+            settledScale = scale
+        }
         val list = remember(file) {
             val row = rows.rowOf(opening.page)
             val offset = opening.offset * rows.rowHeightPt(row) * scale
@@ -103,7 +115,7 @@ internal fun DocumentScroll(
                 .fillMaxHeight()
         ) {
             items(rows.rowCount) { row ->
-                DocumentRow(file, rows, row, scale, view.priorityOf(row), dependencies.bitmaps, viewport)
+                DocumentRow(file, rows, row, scale, settledScale == scale, view.priorityOf(row), dependencies.bitmaps, viewport)
             }
         }
         VerticalScrollbar(
