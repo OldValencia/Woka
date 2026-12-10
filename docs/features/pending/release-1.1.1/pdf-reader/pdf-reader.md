@@ -17,6 +17,7 @@ extras, searching a folder, and printing. The screens are R111-002's approved sc
 | [R111-119](tickets/R111-119-pdf-in-grid-and-viewer.md) | A PDF in the grid and the viewer, page by page | **done** 2026-12-10 on Linux: a PDF is a kind, page 1 is its tile, its pages are the strip; tiles carry a chip (`PDF`, `GIF`, a video's length, a burst's count) and a junk file shows a torn page. The author, on Windows: the MSI offers `.pdf`, Explorer and a drop open the viewer, `.ai` unchanged |
 | [R111-120](tickets/R111-120-pdf-scroll-of-pages.md) | The pages as a scroll, 1–4 across; the position remembered | **done** 2026-12-10 on Linux: the scroll, Fit/Fill/Actual on a row, Pages across in the pill, the strip and "Page n of N" following the row in view, the position kept per file; the worker renews a document every 50 renders and stays flat over 756 pages. The author, on Windows: the same with the rebuilt `woka_pdf.exe` |
 | [R111-123](tickets/R111-123-deep-zoom-tiles.md) | Deep zoom draws tiles of the region in view | **done** 2026-12-10 on Linux: past a page's 4096 px, 512 px tiles of the part in view at the shown scale, over the whole page; no seam on text or scans (the scans' differences are spread, not on the edges); the worker renews after 50 different pages, not 50 renders. The author, on Windows: the same with the rebuilt `woka_pdf.exe` |
+| [R111-124](tickets/R111-124-tiles-one-to-one.md) | Deep zoom's tiles drawn one to one once the zoom rests | Ticket written 2026-12-10 |
 | [R111-121](../tickets/backlog.md#r111-121--several-dropped-files-show-a-notice) | Several dropped files show a notice and open nothing | Backlog |
 | [R111-102](../tickets/backlog.md#r111-102--passwords-and-owner-restrictions) | Open a protected PDF; say when the owner restricted it | Backlog |
 | [R111-103](../tickets/backlog.md#r111-103--find-select-copy-links-outline) | Find, select and copy text; follow links and the outline | Backlog |
@@ -24,4 +25,4 @@ extras, searching a folder, and printing. The screens are R111-002's approved sc
 | [R111-117](../tickets/backlog.md#r111-117--search-every-pdf-in-a-folder) | Search the text of every PDF in a folder, on request | Backlog |
 | [R111-118](../tickets/backlog.md#r111-118--print-a-pdf) | Print a PDF through the system's print path | Backlog |
 
-Order: 101 → 122 → 119 → 120 → 123 → 121, then 102 → 103; 110, 117 and 118 after 103.
+Order: 101 → 122 → 119 → 120 → 123 → 124 → 121, then 102 → 103; 110, 117 and 118 after 103.
