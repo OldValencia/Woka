@@ -8,20 +8,11 @@ row appears in that part's status table. Nothing here records state.
 
 R111-101 was the block "Open and read a PDF". It was re-cut on 2026-12-10 into the worker that draws
 pages (R111-101, a ticket now), Woka's side of it (R111-122, a ticket now), the PDF in the grid and the viewer
-(R111-119), the scroll of pages (R111-120) and the notice for several dropped files (R111-121).
+(R111-119, a ticket now), the scroll of pages (R111-120) and the notice for several dropped files (R111-121).
 
 ---
 
 ## The reader: [`pdf-reader/`](../pdf-reader/pdf-reader.md)
-
-### R111-119 — A PDF in the grid and the viewer
-
-`.pdf` becomes a supported kind, read-only as `.ai` is: Edit shows the editor notice until R111-104.
-The grid shows page 1 as the tile, cropped from the page's top (R111-002). A double-click, Explorer,
-the MSI file association and a single dropped PDF open it in the viewer, one page at a time, with the
-frame strip as the page strip; ←/→ switch files. Pages come from R111-101's worker; a PDF the worker
-cannot draw is a placeholder tile, never a crash. Removes PDF from the excluded formats in the
-author's `already_done.md` (not in git).
 
 ### R111-120 — Read a PDF as a scroll of pages
 
