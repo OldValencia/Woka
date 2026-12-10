@@ -41,7 +41,7 @@ them before any becomes a ticket ("research, then decide").
 | [R111-002](tickets/R111-002-pdf-prototype-scenes.md) | Every PDF surface drawn in `woka.html` and approved | Specified, after R111-001 |
 | [R111-003](tickets/R111-003-pdf-engine-recheck.md) | The engine choice re-checked against every viable candidate and a wider corpus, on Windows and macOS | In progress: d05 error code and the Windows printing path measured 2026-12-10 |
 | [R111-004](tickets/R111-004-arrows-change-volume-on-stills.md) | ↑/↓ on an image no longer show the volume slider (bug) | Done 2026-12-10, checked by the author |
-| [R111-005](tickets/R111-005-viewer-navigation-test-needs-koin.md) | `ViewerNavigationUiTest` passes again; `:shared:build` green (bug) | Specified, first |
+| [R111-005](tickets/R111-005-viewer-navigation-test-needs-koin.md) | `ViewerNavigationUiTest` passes again; `:shared:build` green (bug) | Fixed 2026-12-10 on Linux; Windows build to confirm |
 | [R111-101](tickets/backlog.md#r111-101--open-and-read-a-pdf) | Open a PDF and scroll its pages in the viewer | Backlog |
 | [R111-102](tickets/backlog.md#r111-102--passwords-and-owner-restrictions) | Open a protected PDF; say when the owner restricted it | Backlog |
 | [R111-103](tickets/backlog.md#r111-103--find-select-copy-links-outline) | Find, select and copy text; follow links and the outline | Backlog |

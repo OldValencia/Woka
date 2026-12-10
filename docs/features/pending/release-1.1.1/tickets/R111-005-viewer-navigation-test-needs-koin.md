@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **State** | Specified (found 2026-12-10 during R111-004) |
+| **State** | Fixed 2026-12-10, verified on Linux; the Windows `:shared:build` is still to be run by the author (found 2026-12-10 during R111-004) |
 | **Order** | First: `:shared:build` is red until it is fixed |
 | **Depends on** | Nothing |
 | **Feature** | [Woka 1.1.1](../release-1.1.1.md) |
@@ -45,3 +45,40 @@ knowing it could hide an order dependency.
 
 - `ViewerNavigationUiTest` passes on its own and in the full run.
 - `./gradlew.bat :shared:build` green.
+
+## Result (2026-12-10, Linux cloud session)
+
+**Step 1: why the other classes passed.** They did not pass on their own either. Every class on
+`onViewer` reaches `MediaViewerFrame` → `HdrModeAccess`, so every one needs Koin. Run alone, before
+the fix:
+
+| class | failed alone | starts Koin itself |
+|---|---|---|
+| `ViewerNavigationUiTest` | 6 of 6 | no |
+| `ViewerChromeUiTest` | 6 of 6 | no |
+| `ViewerZoomUiTest` | 5 of 5 | no |
+| `FrameStripUiTest` | 7 of 9 | no |
+| `ViewerInvalidationUiTest` | 1 of 3 | no |
+| `ViewerOriginalUiTest`, `FrameTransportUiTest` | 0 | yes, `@BeforeTest startKoinOnce()` |
+
+In the full run the four classes without their own start passed only when a class that starts Koin
+had run earlier in the same JVM; which of them did depended on the order the classes ran in.
+`FrameTransportUiTest` already says so in a comment ("without this the test passed by run order").
+
+**Step 2: the fix.** `onViewer` (`support/ViewerHarness.kt`) calls `startKoinOnce()` before the
+composition. No production code changed: the viewer reads its settings through Koin in the app too.
+The classes' own `@BeforeTest startKoinOnce()` stay; they are now redundant and harmless.
+
+**Checked.** All five classes above pass alone and in the full run; so do `ViewerOriginalUiTest`,
+`FrameTransportUiTest` and `ViewerVolumeKeysUiTest`. No `com.woka.ui` test fails in the full run.
+
+**Not checked: the Windows build.** On Linux `:shared:build` runs 2013 tests with 36 failures, all
+outside `com.woka.ui` and all down to the platform, not to this change:
+- natives bundled for Windows only: `libbrotlicommon.so`, `libwoka_jxr.so`, the Dolby Vision bridge
+  (`JxlStillDecoderTest`, `OwnStillDecodersTest`, `DoviConfigurationTest`, `RenderTracksTest`);
+- Windows file semantics: `NOSHARE_DELETE`, the hidden attribute (`FolderTempSweepTest`,
+  `SidebarTreeTest`, `LibrarySearchTest`, `FolderCopyCancelTest`);
+- FFmpeg playback and posters timing out (`Video*Test`, `Thumbnail*Test`, `DeinterlaceTest`);
+- text metrics one pixel apart (`MarkupTextFrameTest`).
+
+The author runs `./gradlew.bat :shared:build` on Windows to close the ticket.
