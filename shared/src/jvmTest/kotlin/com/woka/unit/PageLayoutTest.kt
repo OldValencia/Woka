@@ -5,16 +5,19 @@ import com.woka.core.data.ScalePreset
 import com.woka.core.pdf.PdfPageSize
 import com.woka.core.pdf.PdfRegion
 import com.woka.feature.viewer.document.PageRows
+import com.woka.feature.viewer.document.needsTiles
 import com.woka.feature.viewer.document.renderBucket
 import com.woka.feature.viewer.document.rowInView
 import com.woka.feature.viewer.document.scrollContainer
 import com.woka.feature.viewer.document.shownFraction
+import com.woka.feature.viewer.document.tileScale
 import com.woka.feature.viewer.shell.SizeMode
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private val A4 = PdfPageSize(595.28f, 841.89f)
@@ -88,6 +91,16 @@ class PageLayoutTest {
         near(1.1892f, renderBucket(1.1892f, A4), slack = 1e-3f)
         val deep = renderBucket(40f, A4)
         assertTrue(ceil(max(A4.widthPt, A4.heightPt) * deep) <= PdfRegion.MAX_SIDE)
+    }
+
+    /** R111-123: an A4 page's whole bitmap stops at 4096 / 842 = 4.86 px per point. */
+    @Test
+    fun `a page tiles past what its whole bitmap draws, and tiles stop at the worker's scale`() {
+        assertFalse(needsTiles(4.7f, A4), "4.7 rounds to 4.76, which the whole page still draws")
+        assertTrue(needsTiles(4.9f, A4))
+        near(5.6569f, tileScale(4.9f), slack = 1e-3f)
+        assertEquals(PdfRegion.MAX_SCALE, tileScale(200f))
+        assertFalse(needsTiles(1f, A4))
     }
 
     @Test

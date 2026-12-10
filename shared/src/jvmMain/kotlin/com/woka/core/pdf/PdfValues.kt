@@ -31,6 +31,9 @@ data class PdfRegion(
         /** The worker's bound per side (`natives/pdf/README.md`): 4096² pixels, 64 MB. */
         const val MAX_SIDE = 4096
 
+        /** The worker's largest scale, px per point (`render.rs`): 4608 DPI. */
+        const val MAX_SCALE = 64f
+
         /** All of page [page], [size] points, at [scale]. */
         fun whole(page: Int, size: PdfPageSize, scale: Float) = PdfRegion(
             page = page,

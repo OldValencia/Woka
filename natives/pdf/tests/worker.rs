@@ -121,18 +121,11 @@ fn pixels(status: u8, body: Vec<u8>) -> Vec<u8> {
     body[1..].to_vec()
 }
 
-/// A 200 × 100 pt page whose lower-left 100 × 50 pt is filled black, xref offsets computed.
-fn one_page_pdf() -> Vec<u8> {
-    let content = "0 0 0 rg 0 0 100 50 re f";
-    let objects = [
-        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
-        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
-        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R >>".to_string(),
-        format!(
-            "<< /Length {} >>\nstream\n{content}\nendstream",
-            content.len()
-        ),
-    ];
+/// What `pages_pdf` draws on every page: its lower-left 100 × 50 pt filled black.
+const BLACK_CORNER: &str = "0 0 0 rg 0 0 100 50 re f";
+
+/// A PDF of `objects`, numbered from 1, the first the catalog, xref offsets computed.
+fn pdf_of(objects: &[String]) -> Vec<u8> {
     let mut pdf = b"%PDF-1.7\n".to_vec();
     let mut offsets = Vec::new();
     for (i, object) in objects.iter().enumerate() {
@@ -152,6 +145,55 @@ fn one_page_pdf() -> Vec<u8> {
         .as_bytes(),
     );
     pdf
+}
+
+/// A stream object of `data`, with `entries` added to its dictionary.
+fn stream(entries: &str, data: &str) -> String {
+    format!(
+        "<< /Length {} {entries} >>\nstream\n{data}\nendstream",
+        data.len()
+    )
+}
+
+/// `n` pages of 200 × 100 pt, each drawing `content`.
+fn pages_pdf(n: usize, content: &str) -> Vec<u8> {
+    let kids: Vec<String> = (0..n).map(|i| format!("{} 0 R", 3 + 2 * i)).collect();
+    let mut objects = vec![
+        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+        format!("<< /Type /Pages /Kids [{}] /Count {n} >>", kids.join(" ")),
+    ];
+    for i in 0..n {
+        objects.push(format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents {} 0 R >>",
+            4 + 2 * i
+        ));
+        objects.push(stream("", content));
+    }
+    pdf_of(&objects)
+}
+
+/// One 200 × 100 pt page covered by a 16 × 16 grey image, its left half a gradient and its right
+/// half a checker: what a scan is to the resampling that R111-003 saw seam.
+fn image_page_pdf() -> Vec<u8> {
+    let samples: String = (0..16)
+        .flat_map(|y| {
+            (0..16).map(move |x| match x < 8 {
+                true => format!("{:02x}", (x * 16 + y * 8) % 256),
+                false => format!("{:02x}", if (x + y) % 2 == 0 { 0 } else { 255 }),
+            })
+        })
+        .collect();
+    let image = "/Type /XObject /Subtype /Image /Width 16 /Height 16 /ColorSpace /DeviceGray \
+                 /BitsPerComponent 8 /Filter /ASCIIHexDecode";
+    pdf_of(&[
+        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] \
+         /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>"
+            .to_string(),
+        stream("", "q 200 0 0 100 0 0 cm /Im0 Do Q"),
+        stream(image, &format!("{samples}>")),
+    ])
 }
 
 fn fixture(name: &str, bytes: &[u8]) -> String {
@@ -184,7 +226,7 @@ fn hello_names_the_protocol_threads_engine_and_operations() {
 #[test]
 fn requests_in_flight_together_are_each_answered_by_tag() {
     let mut worker = Worker::start();
-    let path = fixture("flight.pdf", &one_page_pdf());
+    let path = fixture("flight.pdf", &pages_pdf(1, BLACK_CORNER));
     assert_eq!(worker.open(1, &path).0, OK);
     assert_eq!(worker.open(2, &path).0, OK);
     let sent: Vec<(u32, u16)> = (0..6)
@@ -210,7 +252,7 @@ fn requests_in_flight_together_are_each_answered_by_tag() {
 #[test]
 fn a_page_opens_with_its_size_and_draws_where_its_content_is() {
     let mut worker = Worker::start();
-    let path = fixture("page.pdf", &one_page_pdf());
+    let path = fixture("page.pdf", &pages_pdf(1, BLACK_CORNER));
     let (status, body) = worker.open(7, &path);
     assert_eq!(status, OK);
     assert_eq!(
@@ -255,7 +297,7 @@ fn what_cannot_be_opened_or_drawn_says_why() {
     );
     assert_eq!(worker.open(1, "/no/such/file.pdf").0, IO);
     assert_eq!(worker.render(99, 0, 1.0, 0.0, 0.0, 10, 10).0, BAD_REQUEST);
-    worker.open(2, &fixture("bounds.pdf", &one_page_pdf()));
+    worker.open(2, &fixture("bounds.pdf", &pages_pdf(1, BLACK_CORNER)));
     assert_eq!(worker.render(2, 1, 1.0, 0.0, 0.0, 10, 10).0, BAD_REQUEST);
     assert_eq!(
         worker.render(2, 0, 1.0, 0.0, 0.0, 5000, 5000).0,
@@ -297,14 +339,139 @@ fn the_worker_ends_when_its_input_does() {
 #[test]
 fn a_document_renewed_along_the_way_draws_the_same_pixels() {
     let mut worker = Worker::start();
-    let path = fixture("renewed.pdf", &one_page_pdf());
+    let path = fixture("renewed.pdf", &pages_pdf(60, BLACK_CORNER));
     assert_eq!(worker.open(4, &path).0, OK);
     let (_, first) = worker.render(4, 0, 1.0, 0.0, 0.0, 200, 100);
-    // Past two renewals (every 50 renders, `store.rs`).
-    for round in 1..120 {
-        let (status, again) = worker.render(4, 0, 1.0, 0.0, 0.0, 200, 100);
-        assert_eq!(status, OK, "render {round}");
-        assert!(again == first, "render {round} draws what the first did");
+    // Past a renewal (every 50 different pages, `store.rs`).
+    for page in 1..60 {
+        assert_eq!(worker.render(4, page, 1.0, 0.0, 0.0, 200, 100).0, OK);
+    }
+    let (status, again) = worker.render(4, 0, 1.0, 0.0, 0.0, 200, 100);
+    assert_eq!(status, OK);
+    assert!(
+        again == first,
+        "page 1 draws after the renewal what it did before"
+    );
+}
+
+/// The side of a deep zoom's tile (R111-123).
+const TILE: usize = 512;
+
+/// Page `page` of `doc` at `scale`, `width` × `height` px, drawn in `TILE`-sided tiles and stitched.
+fn stitched(
+    worker: &mut Worker,
+    doc: u32,
+    page: u32,
+    scale: f32,
+    width: usize,
+    height: usize,
+) -> Vec<u8> {
+    let mut whole = vec![0u8; width * height * 4];
+    for top in (0..height).step_by(TILE) {
+        for left in (0..width).step_by(TILE) {
+            let (w, h) = (TILE.min(width - left), TILE.min(height - top));
+            let (status, tile) = worker.render(
+                doc,
+                page,
+                scale,
+                left as f32,
+                top as f32,
+                w as u16,
+                h as u16,
+            );
+            assert_eq!(status, OK, "the tile at ({left}, {top})");
+            for y in 0..h {
+                let at = ((top + y) * width + left) * 4;
+                whole[at..at + w * 4].copy_from_slice(&tile[y * w * 4..(y + 1) * w * 4]);
+            }
+        }
+    }
+    whole
+}
+
+/// How many pixels of `a` and `b` differ, and by how many levels at most in one channel.
+fn difference(a: &[u8], b: &[u8]) -> (usize, u8) {
+    let pixels = a.chunks(4).zip(b.chunks(4)).filter(|(p, q)| p != q).count();
+    let most = a
+        .iter()
+        .zip(b)
+        .map(|(p, q)| p.abs_diff(*q))
+        .max()
+        .unwrap_or(0);
+    (pixels, most)
+}
+
+/// R111-123's seams: a page drawn in tiles is the page drawn whole, to the pixel on vectors and
+/// within 2 levels on an image (R111-003 saw single columns of a scan differ).
+#[test]
+fn tiles_stitch_to_the_whole_page() {
+    let mut worker = Worker::start();
+    let pages = [
+        (
+            "vector",
+            fixture("seams-vector.pdf", &pages_pdf(1, BLACK_CORNER)),
+        ),
+        ("image", fixture("seams-image.pdf", &image_page_pdf())),
+    ];
+    for (doc, (kind, path)) in pages.iter().enumerate() {
+        let doc = doc as u32 + 1;
+        assert_eq!(worker.open(doc, path).0, OK);
+        let (status, whole) = worker.render(doc, 0, 8.0, 0.0, 0.0, 1600, 800);
+        assert_eq!(status, OK);
+        assert!(whole.chunks(4).any(|p| p != WHITE), "the {kind} page draws");
+        let tiles = stitched(&mut worker, doc, 0, 8.0, 1600, 800);
+        let (pixels, most) = difference(&whole, &tiles);
+        println!("{kind}: {pixels} of 1280000 pixels differ, by {most} levels at most");
+        match *kind {
+            "vector" => assert_eq!(pixels, 0, "vector tiles stitch to the pixel"),
+            _ => assert!(most <= 2, "image tiles differ by {most} levels"),
+        }
+    }
+}
+
+/// The same over page 1 of the PDF named by `WOKA_PDF_SCAN` at 6×, cut to 4096 px a side, with the
+/// share of differing pixels on the seams and inside the tiles. Run by hand:
+/// `WOKA_PDF_SCAN=… cargo test --release -- --ignored --nocapture tiles_stitch_on_a_scan`.
+#[test]
+#[ignore]
+fn tiles_stitch_on_a_scan() {
+    let path = std::env::var("WOKA_PDF_SCAN").expect("WOKA_PDF_SCAN names a scanned PDF");
+    let mut worker = Worker::start();
+    let (status, body) = worker.open(1, &path);
+    assert_eq!(status, OK);
+    let width = f32::from_le_bytes(body[4..8].try_into().unwrap());
+    let height = f32::from_le_bytes(body[8..12].try_into().unwrap());
+    let (w, h) = (
+        ((width * 6.0) as usize).min(4096),
+        ((height * 6.0) as usize).min(4096),
+    );
+    let (status, whole) = worker.render(1, 0, 6.0, 0.0, 0.0, w as u16, h as u16);
+    assert_eq!(status, OK);
+    let tiles = stitched(&mut worker, 1, 0, 6.0, w, h);
+    let (pixels, most) = difference(&whole, &tiles);
+    println!(
+        "scan {w} × {h}: {pixels} of {} pixels differ, by {most} levels at most",
+        w * h
+    );
+    // A seam would be a line of differences; a resampling phase is spread over the whole tile.
+    let on_seam = |x: usize, y: usize| {
+        (x > 0 && x < w - 1 && matches!(x % TILE, 0 | 511))
+            || (y > 0 && y < h - 1 && matches!(y % TILE, 0 | 511))
+    };
+    let mut counts = [[0usize; 2]; 2];
+    for y in 0..h {
+        for x in 0..w {
+            let at = (y * w + x) * 4;
+            let differs = whole[at..at + 4] != tiles[at..at + 4];
+            counts[on_seam(x, y) as usize][differs as usize] += 1;
+        }
+    }
+    for (name, [same, differ]) in [("inside a tile", counts[0]), ("at a seam", counts[1])] {
+        let share = 100.0 * differ as f64 / (same + differ) as f64;
+        println!(
+            "{name}: {differ} of {} pixels differ, {share:.2} %",
+            same + differ
+        );
     }
 }
 

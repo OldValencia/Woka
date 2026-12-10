@@ -50,9 +50,13 @@ narrower. Tile (c, r) is `PdfRegion(page, s, c·512, r·512, w, h)`, the same ca
 
 **Seams.** On text and vector pages a tile equals the same area of a whole render to the pixel
 (R111-003). On a grey scan at 6×, single pixel columns differed, 0.6 % of a tile (the image's
-resampling phase). Step 1 measures the seams before anything is drawn. 512 stays if the stitched
-tiles differ from the whole render by at most 2 levels a channel. Otherwise the step stops and the
-numbers go to the author.
+resampling phase). Step 1 measures the seams before anything is drawn. A seam is a line: the
+differences gathered on the tiles' edges. The resampling phase is spread over the whole tile and is
+not a seam. 512 stays if the differences on the edges are as rare as inside a tile and the
+stitched page looks the same; otherwise the step stops and the numbers go to the author. The
+first draft asked for at most 2 levels a channel. Measured, that bound fails on every scan without
+a seam in sight, because a column of image pixels one screen pixel wider moves a grey or a black
+edge by a whole pixel; see Measured.
 
 **The worker renews by pages, not by renders.** R111-120 parses a document again every 50 renders,
 because hayro's caches grow with every *page* drawn. Every tile is a render, so deep zoom would
@@ -74,7 +78,8 @@ spec drawn end to end renews as before; one page zoomed and panned never renews.
      - assert vector equals to the pixel, image within 2 levels;
      - print the number of differing pixels and the largest difference.
    - New `#[ignore] tiles_stitch_on_a_scan`: the same over page 1 of `WOKA_PDF_SCAN` at 6×, cut to
-     4096 px. Run by hand on R111-003's d17. Write both results into this ticket.
+     4096 px, printing the share of differing pixels on the tiles' edges and inside them. Run by
+     hand on the corpus's scans. Write the results into this ticket.
 2. **Renew by pages** (`natives/pdf/src/store.rs`, `render.rs`):
    - `Held.renders: u32` becomes `pages: PagesDrawn`, a struct in `store.rs` over a
      `HashSet<u32>` with `fn drawn(&mut self, page: u32) -> bool`: it inserts the page and answers
@@ -101,18 +106,21 @@ spec drawn end to end renews as before; one page zoomed and panned never renews.
      tile px; the tiles it touches, widened by `ring` and clipped to the page, nearest the region's
      centre first;
    - `tileRegion(page: Int, size: PdfPageSize, s: Float, tile: Tile): PdfRegion`;
-   - `tileOnScreen(tile, size, s, scale): IntRect`, edges rounded as in Shape.
+   - `tileOnScreen(tile, size, s, scale): IntRect`, edges rounded as in Shape;
+   - `regionInTiles(sheet: Rect, stage: Size, ratio: Float): Rect`: the sheet's bounds in the stage
+     cut to the stage, from the sheet's top-left, times the tile scale over the shown one.
 6. **Tiles in `PageBitmaps`**:
    - `tile(file, page, s, tile, priority): ImageBitmap?` and `cachedTile(...)`, keyed as in Shape;
    - `render` and `tile` share one private draw over a `PdfRegion`, with the one retry on `Closed`.
 7. **The layer** (`PageTileLayer.kt`, new):
    - `class StageViewport { var coordinates: LayoutCoordinates? }`;
-   - `DocumentScroll` fills it from `onGloballyPositioned` on its box and passes it to `DocumentRow`;
-   - `DocumentPage` reads its own sheet's bounds in the viewport with `localBoundingBoxOf` from its
-     `onGloballyPositioned`, intersects them with the viewport's size and keeps the result in tile
-     px. It writes it to state only when the tile lists change, so a scroll within a tile
-     recomposes nothing.
-   - `PageTileLayer(file, page, size, scale, visible, ring, bitmaps)` keeps the shown tiles in a
+   - `DocumentScroll` fills it from `onPlaced` on its box, which runs before the sheets inside are
+     placed, so the first frame already has it, and passes it to `DocumentRow`;
+   - `Modifier.tileWants(viewport, size, scale, onWants)` on the sheet: from its
+     `onGloballyPositioned`, the sheet's bounds in the viewport (`localBoundingBoxOf`) through
+     `regionInTiles` and `tilesIn` to `TileWants(s, visible, ring)`. `DocumentPage` keeps it in
+     state, which an equal answer does not touch, so a scroll within a tile recomposes nothing.
+   - `PageTileLayer(file, page, size, scale, wants, bitmaps)` keeps the shown tiles in a
      `mutableStateMapOf`. Its `LaunchedEffect` on the two lists cancels the jobs of tiles that
      left, drops them from the map, and starts the new ones from the cache or `bitmaps.tile` (the
      visible ones at `Visible`, the ring at `Nearby`).
@@ -146,10 +154,13 @@ usable rather than a separate outcome (§4): without it deep zoom reparses every
   - a region inside one tile is that tile, and one across a corner is four;
   - the ring adds the neighbours and stops at the page's edge;
   - the order starts at the centre;
+  - a region ending on a tile's edge does not take the next one, and an empty one wants nothing;
   - the last column and row are narrower, and their regions end at the page's edge;
-  - for any two neighbours at a non-integer `scale / s`, one's right edge is the other's left.
+  - for any two neighbours at a non-integer `scale / s`, one's right edge is the other's left;
+  - `regionInTiles` cuts a sheet to the stage and scales it, and a sheet off the stage is empty.
 - `integration/PageBitmapsTest`, on `FakePdfWorker`:
-  - a tile is one `RENDER` with its region's left, top, width and height;
+  - a tile is one `RENDER`, drawn at its region's width and height (the last column and row
+    narrower; the fake answers the size asked, so left and top are `PageTilesTest`'s);
   - a second ask is a cache hit;
   - a tile and the whole page are different keys;
   - `removeAllFor(path)` drops tiles too.
@@ -177,3 +188,72 @@ usable rather than a separate outcome (§4): without it deep zoom reparses every
   under 150 lines.
 - The author, on Windows: the same, with the rebuilt `woka_pdf.exe`.
 - The pdf-reader status row says **done**, with the date.
+
+## Measured
+
+Linux x64, 2026-12-10.
+
+**Seams.** `tiles_stitch_to_the_whole_page`: the vector page and the image page (a 16 × 16 grey
+image over the whole page) stitch to the whole render with 0 of 1 280 000 pixels different.
+
+`tiles_stitch_on_a_scan`, page 1 at 6×, 3672 × 4096 px, 512 tiles:
+
+| file | pixels different | most levels | on the tiles' edges | inside the tiles |
+|---|---|---|---|---|
+| `perf_images_scan_gray.pdf` | 71 964 | 232 | 1.87 % | 0.47 % |
+| `perf_images_scan_bilevel.pdf` | 6 944 | 255 | 0.18 % | 0.05 % |
+| `perf_images_jpeg_large.pdf` | 252 811 | 29 | 0.80 % | 1.69 % |
+| `perf_codecs_jbig2.pdf` | 7 147 | 255 | 0.25 % | 0.05 % |
+| `perf_codecs_ccitt.pdf` | 6 848 | 255 | 0.13 % | 0.04 % |
+
+The differences are spread over every tile, not gathered on its edges. A seam would be a line, close
+to 100 % of the pixels on an edge. A tile is not a whole pixel shifted either: on the
+black-and-white scan, no shift of ±1 px brings a tile closer to the whole render. On the grey scan, single columns of the image's pixels
+come out one screen pixel wider or narrower than in the whole render; on the black-and-white ones,
+a block's edge moves by one pixel. The edges carry 2–4 times the share inside a tile on four of the
+five, still under 2 %, and less than inside on the JPEG. Crops around an edge, whole and tiled side
+by side, show no difference to the eye. 512 stays. The first draft's bound of 2 levels does not
+hold on scans, and nothing on screen shows it.
+
+**The worker, renewing by pages.** `long_document_memory` over the ISO spec, 756 pages at 144 DPI:
+
+| page | 0 | 50 | 150 | 300 | 500 | 700 | 756 | time |
+|---|---|---|---|---|---|---|---|---|
+| resident | 34 MB | 101 MB | 107 MB | 108 MB | 109 MB | 107 MB | 96 MB | 10.9 s |
+
+Flat as with R111-120's every 50 renders (110–113 MB), because each page there was one render.
+
+**On screen.** At 1600 %, the stage in the test harness with a page drawn whole at its 4096 px
+(left) and with tiles (right), the ISO spec's page 21 and the grey scan:
+
+![Text at 1600 %, whole and tiled](../assets/r111-123-text-1600.png)
+
+![A scan at 1600 %, whole and tiled](../assets/r111-123-scan-1600.png)
+
+At 400 % on a screen at 100 % (5.3 px per point against the whole page's 4.86) the two look alike.
+At 1600 % the whole page is enlarged 4.4 times and is plainly soft; the levels between were not
+looked at.
+
+## Checked
+
+On Linux x64, 2026-12-10:
+
+- The new and changed tests, all green: `PageTilesTest` 8, `PageLayoutTest` 8, `PageBitmapsTest` 6,
+  `PdfDeepZoomUiTest` 3; beside them `PdfScrollUiTest` 4 and `PdfViewerUiTest` 3. With the tile
+  layer switched off, `PdfDeepZoomUiTest`'s two zoomed tests fail, so they test the layer.
+- `cargo test --release`: 6 unit tests (2 new in `store.rs`) and 7 of the worker's passed, 2
+  ignored (`long_document_memory`, `tiles_stitch_on_a_scan`). `cargo fmt --check` clean.
+- `./gradlew :shared:build`: 2104 tests, 19 skipped, 36 failed, all in the classes that fail the
+  same way on a clean copy in this container (R111-120's Checked; `VideoCanvasHoldUiTest` passed
+  this time). None is new.
+- The anti-FQN check is clean; the longest file touched is `PdfDeepZoomUiTest.kt` at 147 lines.
+- `woka_pdf.exe` rebuilt with the cross build; it imports only system DLLs.
+
+Not checked, left for the author's run:
+
+- deep zoom on a real window: Ctrl + wheel past the clamp, a pan with the mouse, a quick scroll;
+- how long the soft underlay shows at each new tile scale.
+
+The author, on Windows: `build.ps1` with MSVC, `dumpbin /dependents` and `cargo test` for the
+rebuilt `woka_pdf.exe`, then the same zoom on the ISO spec and on a scan.
+

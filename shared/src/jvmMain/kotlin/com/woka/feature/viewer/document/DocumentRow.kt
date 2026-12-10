@@ -41,20 +41,22 @@ internal fun DocumentRow(
     row: Int,
     scale: Float,
     priority: PdfPriority,
-    bitmaps: PageBitmaps
+    bitmaps: PageBitmaps,
+    viewport: StageViewport
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(PAGE_GAP_DP.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.Top
     ) {
-        for (page in rows.pagesIn(row)) DocumentPage(file, rows, page, scale, priority, bitmaps)
+        for (page in rows.pagesIn(row)) DocumentPage(file, rows, page, scale, priority, bitmaps, viewport)
     }
 }
 
 /**
  * One sheet: paper in both themes (`.pdf-page`), blank until its first render, then the last
- * bitmap it had, enlarged or shrunk, until the render at the new scale lands.
+ * bitmap it had, enlarged or shrunk, until the render at the new scale lands. Past what that
+ * bitmap draws, the tiles of the part in view over it (R111-123).
  */
 @Composable
 private fun DocumentPage(
@@ -63,7 +65,8 @@ private fun DocumentPage(
     page: Int,
     scale: Float,
     priority: PdfPriority,
-    bitmaps: PageBitmaps
+    bitmaps: PageBitmaps,
+    viewport: StageViewport
 ) {
     val size = rows.pages[page]
     val density = LocalDensity.current.density
@@ -72,16 +75,20 @@ private fun DocumentPage(
     LaunchedEffect(file, page, bucket, priority) {
         bitmaps.render(file, page, bucket, priority)?.let { shown = it }
     }
+    val tiled = needsTiles(scale, size)
+    var wants by remember(file, page) { mutableStateOf<TileWants?>(null) }
     Box(
         modifier = Modifier
             .size((size.widthPt * scale / density).dp, (size.heightPt * scale / density).dp)
             .shadow(4.dp, SHEET_SHAPE, ambientColor = Theme.viewer.pageShadow, spotColor = Theme.viewer.pageShadow)
             .clip(SHEET_SHAPE)
             .background(Theme.viewer.page)
+            .then(if (tiled) Modifier.tileWants(viewport, size, scale) { wants = it } else Modifier)
             .testTag("$PAGE_SHEET_TAG${page + 1}")
     ) {
         shown?.let {
             Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
         }
+        wants?.takeIf { tiled }?.let { PageTileLayer(file, page, size, scale, it, bitmaps) }
     }
 }

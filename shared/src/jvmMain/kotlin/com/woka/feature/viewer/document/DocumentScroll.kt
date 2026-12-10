@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
@@ -54,7 +55,8 @@ internal fun DocumentScroll(
     onSizeModeChange: (SizeMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BoxWithConstraints(modifier.fillMaxSize().testTag(DOCUMENT_STAGE_TAG)) {
+    val viewport = remember { StageViewport() }
+    BoxWithConstraints(modifier.fillMaxSize().onPlaced { viewport.coordinates = it }.testTag(DOCUMENT_STAGE_TAG)) {
         val density = LocalDensity.current.density
         val rows = remember(pages, state.pagesAcross) { PageRows(pages, state.pagesAcross) }
         val insetsWidth = ((INSET_START + INSET_END).value * density).roundToInt()
@@ -101,7 +103,7 @@ internal fun DocumentScroll(
                 .fillMaxHeight()
         ) {
             items(rows.rowCount) { row ->
-                DocumentRow(file, rows, row, scale, view.priorityOf(row), dependencies.bitmaps)
+                DocumentRow(file, rows, row, scale, view.priorityOf(row), dependencies.bitmaps, viewport)
             }
         }
         VerticalScrollbar(

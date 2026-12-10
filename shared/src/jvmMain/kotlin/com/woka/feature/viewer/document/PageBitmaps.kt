@@ -15,9 +15,10 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * The reader's pages as bitmaps (R111-120), each drawn whole at its [renderBucket] and kept in
- * `ImageBitmapCache`, the viewer's LRU bounded in bytes. Keyed `"$path#pdf$page@$bucket"`, so
- * `removeAllFor(path)` drops them with the file's other entries.
+ * The reader's pages as bitmaps (R111-120), each drawn whole at its [renderBucket], and a deep
+ * zoom's tiles (R111-123), kept in `ImageBitmapCache`, the viewer's LRU bounded in bytes. Keyed
+ * `"$path#pdf$page@$bucket"` and `"$path#pdf$page@$s/$column,$row"`, so `removeAllFor(path)` drops
+ * them with the file's other entries.
  *
  * Suspending, unlike `PdfStillDecoder`: the stage calls it from the page's own effect, which a
  * row leaving the composition cancels, and the worker's queue does the waiting.
@@ -30,27 +31,54 @@ class PageBitmaps(private val documents: PdfDocumentCache) {
 
     fun cached(file: File, page: Int, bucket: Float): ImageBitmap? = ImageBitmapCache[key(file, page, bucket)]
 
+    fun cachedTile(file: File, page: Int, s: Float, tile: Tile): ImageBitmap? = ImageBitmapCache[tileKey(file, page, s, tile)]
+
     /** Page [page] drawn at [bucket] px per point, or null when it cannot be: the sheet stays blank. */
-    suspend fun render(file: File, page: Int, bucket: Float, priority: PdfPriority): ImageBitmap? {
-        cached(file, page, bucket)?.let { return it }
-        val drawn = draw(file, page, bucket, priority)
+    suspend fun render(file: File, page: Int, bucket: Float, priority: PdfPriority): ImageBitmap? =
+        cached(file, page, bucket) ?: bitmap(file, page, key(file, page, bucket), priority) { size ->
+            PdfRegion.whole(page, size, bucket)
+        }
+
+    /** [tile] of page [page] at tile scale [s], or null when it cannot be: the whole page shows there. */
+    suspend fun tile(file: File, page: Int, s: Float, tile: Tile, priority: PdfPriority): ImageBitmap? =
+        cachedTile(file, page, s, tile) ?: bitmap(file, page, tileKey(file, page, s, tile), priority) { size ->
+            tileRegion(page, size, s, tile)
+        }
+
+    /** Draws the region of page [page] that [regionOf] names from its size, and caches it as [key]. */
+    private suspend fun bitmap(
+        file: File,
+        page: Int,
+        key: String,
+        priority: PdfPriority,
+        regionOf: (PdfPageSize) -> PdfRegion
+    ): ImageBitmap? {
+        val drawn = draw(file, page, priority, regionOf)
         // The cache closed it for a newer one between the open and the render: open it again, once.
         val answer = if (drawn is PdfRender.Failed && drawn.reason == PdfFailure.Closed) {
-            draw(file, page, bucket, priority)
+            draw(file, page, priority, regionOf)
         } else {
             drawn
         }
         val pixels = (answer as? PdfRender.Drawn)?.pixels ?: return null
         val bitmap = withContext(Dispatchers.Default) { pixels.toImageBitmap() }
-        ImageBitmapCache[key(file, page, bucket)] = bitmap
+        ImageBitmapCache[key] = bitmap
         return bitmap
     }
 
-    private suspend fun draw(file: File, page: Int, bucket: Float, priority: PdfPriority): PdfRender? {
+    private suspend fun draw(
+        file: File,
+        page: Int,
+        priority: PdfPriority,
+        regionOf: (PdfPageSize) -> PdfRegion
+    ): PdfRender? {
         val document = (documents.open(file, priority) as? PdfOpen.Opened)?.document ?: return null
         val size = document.pages.getOrNull(page) ?: return null
-        return document.render(PdfRegion.whole(page, size, bucket), priority)
+        return document.render(regionOf(size), priority)
     }
 
     private fun key(file: File, page: Int, bucket: Float): String = "${file.absolutePath}#pdf$page@$bucket"
+
+    private fun tileKey(file: File, page: Int, s: Float, tile: Tile): String =
+        "${file.absolutePath}#pdf$page@$s/${tile.column},${tile.row}"
 }

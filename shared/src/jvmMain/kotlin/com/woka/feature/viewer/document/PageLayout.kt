@@ -86,17 +86,27 @@ fun shownFraction(mode: SizeMode, container: IntSize, native: IntSize): Float {
 /** Pixels per point at [fraction] of Actual. */
 fun pointScale(fraction: Float, density: Float): Float = fraction * DP_PER_POINT * density
 
+/** [scale] rounded up to the next quarter-octave, so a wheel zoom renders anew at most every ~19%. */
+fun scaleBucket(scale: Float): Float {
+    val steps = ceil(log2(scale.coerceAtLeast(1e-3f)) * 4f - 1e-4f)
+    return 2f.pow(steps / 4f)
+}
+
 /**
- * The scale a page is drawn at for [scale]: up to the next quarter-octave, so a wheel zoom renders
- * anew at most every ~19%, and no larger than the worker's 4096 px a side (half a pixel short, as
- * `PdfStillDecoder` keeps it, because `PdfRegion.whole` rounds up).
+ * The scale a page is drawn whole at for [scale]: its [scaleBucket], no larger than the worker's
+ * 4096 px a side (half a pixel short, as `PdfStillDecoder` keeps it, because `PdfRegion.whole`
+ * rounds up).
  */
 fun renderBucket(scale: Float, page: PdfPageSize): Float {
-    val steps = ceil(log2(scale.coerceAtLeast(1e-3f)) * 4f - 1e-4f)
-    val bucket = 2f.pow(steps / 4f)
     val longest = max(page.widthPt, page.heightPt).coerceAtLeast(1f)
-    return min(bucket, (PdfRegion.MAX_SIDE - 0.5f) / longest)
+    return min(scaleBucket(scale), (PdfRegion.MAX_SIDE - 0.5f) / longest)
 }
+
+/** The scale a deep zoom's tiles are drawn at (R111-123): the bucket, unclamped but for the worker's. */
+fun tileScale(scale: Float): Float = min(scaleBucket(scale), PdfRegion.MAX_SCALE)
+
+/** Whether [page] at [scale] is past what its whole bitmap draws, and its region in view is tiled. */
+fun needsTiles(scale: Float, page: PdfPageSize): Boolean = tileScale(scale) > renderBucket(scale, page)
 
 /**
  * The row in view from the list's visible rows ([index] to its top and bottom in px, relative to
