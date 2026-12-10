@@ -275,7 +275,8 @@ remembered position is the stage's one write, with its one reader.
 - `natives/pdf/tests/worker.rs`:
   - 120 renders of one page answer the pixels of the first (a renewal changes nothing drawn);
   - `long_document_memory` is ignored by default and run by hand.
-- `ui/PdfViewerUiTest`, `ui/CanvasPillUiTest` and `ui/ViewerPanModeUiTest` unchanged and green.
+- `ui/PdfViewerUiTest`, `ui/CanvasPillUiTest`, `ui/ViewerPanModeUiTest`, `ui/FrameStripUiTest` and
+  `ui/FrameStripMarkUiTest` unchanged and green.
 
 ## Done when
 
@@ -315,3 +316,45 @@ Flat from page 50 on with the renewal; without it, still climbing at the end. Th
 R111-003's 57–58 MB because that probe drew on one thread with one cache, while the worker keeps a
 cache and a page buffer per thread and the allocator an arena per thread; the reparse at page 50
 holds both documents for a moment, which is the step there.
+
+## Checked
+
+On Linux x64, 2026-12-10:
+
+- The new tests, all green:
+
+  | class | tests |
+  |---|---|
+  | `PageLayoutTest` | 7 |
+  | `ReadingPositionTest` | 3 |
+  | `PageBitmapsTest` | 4 |
+  | `PdfScrollUiTest` | 4 |
+  | `PagesAcrossUiTest` | 3 |
+  | `FrameStripSelectionUiTest` | 2 |
+
+  Beside them, `PdfViewerUiTest` 3, `FrameStripUiTest` 9 and `FrameStripMarkUiTest` 3.
+- `./gradlew :shared:build`: 2081 tests, 19 skipped, 37 failed. Every failure is in a class that
+  fails the same way on a clean copy in this container: `DeinterlaceTest`,
+  `DoviConfigurationTest`, `FolderCopyCancelTest`, `FolderTempSweepTest`, `JxlStillDecoderTest`,
+  `LibrarySearchTest`, `OwnStillDecodersTest`, `RenderTracksTest`, `SidebarTreeTest`,
+  `ThumbnailCacheTest`, `ThumbnailPipelineTest`, `VideoFrameStepTest`, `VideoPlayerEngineTest`,
+  `VideoRecipeTest`, `VideoSeekTest`, `VideoTransportTest`, `VideoCanvasHoldUiTest`,
+  `MarkupTextFrameTest`. None is new.
+- `cargo test --release`: 6 passed, 1 ignored (`long_document_memory`), 4 unit tests.
+- The anti-FQN check is clean. The longest files are `MediaViewerScreen.kt` (150) and
+  `MediaViewerKeyHandler.kt` (149).
+- Screenshots from a throwaway test at 2 and 4 across: pages 9–10 and 9–20, "Page 9 of 40", the
+  scrollbar, and the strip selecting the row.
+
+Not checked, left for the author's run:
+
+- the percentages the pill's label reads at Fit and Fill on a real window;
+- that Ctrl + wheel keeps the point under the cursor in place;
+- that dragging with the mouse scrolls once, not twice (the drag and the list's own scrolling).
+
+The author, on Windows:
+
+- the rebuilt `woka_pdf.exe`: `build.ps1` with MSVC, `dumpbin /dependents`, `cargo test`;
+- the reader as in Done when, on a real window;
+- from R111-119: the MSI offers `.pdf`, Explorer and a drop open the viewer, `.ai` unchanged;
+- R111-003's checks.
