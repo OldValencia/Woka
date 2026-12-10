@@ -209,3 +209,5 @@ seams have to carry:
 | 2026-12-10 | Two save modes stay: Save (incremental, with the recipe, revertible) and Export (flat, no history). A dialog explains the difference | The author: what Save keeps is the point, and the user needs to know it |
 | 2026-12-10 | All in 1.1.1: split, extract images and attachments, copy a page, document info, metadata editing, redaction, watermark, clean scan, photo → PDF, revisions, signature verification, version compare, folder search, presentation, night reading, signature image | The author. R111-003 researches them before they become tickets |
 | 2026-12-10 | PDF printing moves from 1.1.6 to 1.1.1; the print path is picked after R111-003 | The author: a PDF without printing is incomplete |
+| 2026-12-10 | The engines are PDFium, PDFBox and hayro, hayro first to study; MuPDF and Poppler are not used, Woka stays MIT | Going GPL needs GraalVM Community Edition, which builds and runs slower (the author); R111-003: neither beat PDFium or hayro on the pdf.js corpus |
+| 2026-12-10 | Before the editor tickets are specified, confirm PDFBox covers them (R111-104) | The author: the basic editor must work; gaps are solved then |

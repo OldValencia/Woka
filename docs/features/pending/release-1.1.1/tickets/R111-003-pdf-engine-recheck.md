@@ -47,6 +47,11 @@ AGPL is a possible answer: the shipped MSI would be distributed under AGPL terms
 code stays MIT. That is the author's choice, to be made only if MuPDF wins clearly. Poppler (GPL)
 gets the same treatment.
 
+**Settled 2026-12-10: neither is used.** Neither won (results below), and AGPL or GPL would need
+GraalVM Community Edition instead of Oracle GraalVM, whose free terms, as read here (not legal
+advice), do not mix with GPL in one binary; the author found Community Edition slower to build and
+to run. The candidates are PDFium, PDFBox and hayro, hayro first.
+
 **Open-source toolboxes**, for features and their algorithms rather than their engines: Stirling-PDF
 (built on PDFBox), pdfcpu (Go), qpdf, PDFsam. Check each one's license before taking code.
 
@@ -401,9 +406,9 @@ Needs Windows, macOS, the author's documents or an application install:
    could not run.
 2. `jpx_numcomps.pdf` and `jpx_subsampling.pdf` with `pdfium.dll`, and in Edge or Chrome (PDFium in a
    sandbox: does the tab crash, is the half page the same?).
-3. The R111-001 table over d01–d21 with hayro and MuPDF added: the scans and signed forms are where
-   speed and fidelity matter. A Windows build of the two bench programs is needed (MSVC or
-   `cargo build` on Windows; MuPDF from mupdf.com with ICC).
+3. The R111-001 table over d01–d21 with hayro added: the scans and signed forms are where speed and
+   fidelity matter. A Windows build of the bench programs is needed (MSVC for PDFium, `cargo build`
+   for hayro). MuPDF is no longer needed here (settled above).
 4. The OS engines, the application timings, printing (unchanged from above).
 5. A decision for R111-101: PDFium in-process, PDFium in a child process, or hayro behind a Rust
    shim. The numbers for it are above; the deciding measurements are item 3.

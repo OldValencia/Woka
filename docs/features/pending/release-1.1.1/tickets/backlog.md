@@ -31,6 +31,14 @@ with Woka's recipe; Revert restores the original bytes; history as for images. S
 (flat). An encrypted PDF asks on each save: keep, change or remove the password; owner restrictions
 can be set or cleared. A failed or cancelled save leaves the original intact.
 
+**Check before starting** (the author, 2026-12-10). The editor is PDFBox; MuPDF is out (AGPL, Woka
+stays MIT). Before this ticket, 105 or 112 is specified, confirm that PDFBox 3 does each operation
+they name: page import, rotation and reorder, the crop box and the page matrix, annotations, images
+replaced inside a page, encryption on save, the incremental update with the recipe. The basic editor
+must work; what PDFBox lacks is listed with how each gap is closed. Redaction (112) is the known
+gap: PDFBox has no call that applies a redaction, so removing what lies under a box means rewriting
+content streams ourselves.
+
 ### R111-105 — Editor tools on a page
 
 Crop sets the crop box; straighten and transform change the page's matrix; resize changes the page
