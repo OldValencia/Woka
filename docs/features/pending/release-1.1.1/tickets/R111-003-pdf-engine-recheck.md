@@ -195,6 +195,109 @@ OCR layer), p02 = ISO 32000-1. Each output was reopened with PDFBox to count its
 - One run only, no warm-up: indicative, not a benchmark.
 - macOS (CUPS takes PDF) is not tried.
 
+## Results so far (2026-12-10, Linux cloud session)
+
+A cloud container: 4 vCPU Xeon at 2.3 GHz, 16 GB, Ubuntu 24.04, JDK 25. Absolute times are slower
+than the author's PC; only the ratios between engines compare with R111-001. PDFium `chromium/8206`
+for `linux-x64` from `_temp/pdf-corpus/pdfium/`, PDFBox 3.0.8 as bundled, with no JBIG2 or JPEG 2000
+plugin. Outputs stay outside the repo.
+
+### The probe runs off Windows
+
+- `PdfiumProbeFileAccess.kt` (new): `FPDF_FILEACCESS` and `m_GetBlock` take C's `unsigned long`,
+  so their shape comes from FFM's `canonicalLayouts()["long"]`: 32 bits on Windows, 64 on Linux and
+  macOS. The old upcall bound `m_GetBlock`'s two arguments as `int`, which is wrong outside Windows.
+- `PdfProbeMemory.kt` (new): `workingSetMb()` per OS. Linux reads `VmRSS`/`VmHWM`; macOS reads
+  `ps -o rss=` and `getrusage`'s `ru_maxrss` for the peak. **The macOS branch is untested**: no Mac
+  here.
+- `PdfPasswordProbe`: `captureCallState("GetLastError")` exists on Windows only; elsewhere only
+  `FPDF_GetLastError` is read.
+- `PdfPrintProbe` returns early off Windows (GDI, "Microsoft Print to PDF").
+- `WOKA_PDFIUM_DLL` keeps its name and takes `libpdfium.so` or `libpdfium.dylib` too.
+
+### Error codes off Windows
+
+`PdfPasswordProbe` on the AES-256 fixture:
+
+| case | opened | `FPDF_GetLastError` afterwards |
+|---|---|---|
+| no password | no | 4 |
+| wrong password | no | 4 |
+| its password | yes | **4** |
+
+The code lives in a PDFium global here and survives the next call, so a separate getter is reliable
+right after a failure. It is **not reset by a success**: the opened document still reads 4.
+`fpdfview.h` says so ("if the previous SDK call succeeded, the return value is not defined"). For
+R111-102: read the code only when the load returned null, captured on Windows, plain elsewhere.
+`FPDF_GetLastError` returns `unsigned long`; the probe binds it as `int`, which works because the
+codes fit in the low 32 bits. Woka's binding should use the platform's `long`.
+
+### PDFium crashes on one corpus file
+
+`edge-cases/jpx_numcomps.pdf` (a JPEG 2000 image with an unusual number of components) **kills the
+process** with SIGTRAP (exit 133) inside `FPDF_RenderPageBitmap` on page 0. Reproduced outside the
+JVM with a 40-line C program over the same `libpdfium.so`: it dies at the same call, so the binding
+is not the cause. PDFBox opens the file and draws a blank page.
+
+Every other file was stepped through the same C program (load, each page's render, form draw, text):
+the 62 `perf/` files, the other 13 `edge-cases/`, the 96 `jbig2-conformance/` files and ISO
+32000-1. None crashed; none failed to load. The damaged ones (`helloworld-bad`, `pdfjsbad1586`,
+`bad-PageLabels`) open after PDFium's own repair.
+
+This is the risk R111-001 accepted ("a crash inside PDFium takes Woka down"), now with a real file
+behind it. **Still to check:** the same file with `pdfium.dll` on Windows, and whether a newer
+`chromium/*` build fixes it. If it does not, R111-101 has to decide between rendering in a child
+process and accepting it. The grid tile is the exposed path: a folder with such a file would crash
+Woka on opening the folder, not on opening the file.
+
+### The R111-001 table re-run on the new corpus
+
+76 documents: `perf/` (62), `edge-cases/` without the crashing file (13), ISO 32000-1. Plus the 96
+JBIG2 cases in a separate run. Reports are in `report.md` beside the PNGs (outside the repo).
+
+**Fidelity**, checked by eye on side-by-side sheets with a difference map, not only by the numbers:
+
+| what | PDFBox | PDFium |
+|---|---|---|
+| JPEG 2000 (`bug_jpx`, `jp2k-resetprob`, `jpx_smaskindata`, `jpx_subsampling`, `perf_codecs_jpx`) | blank page | drawn |
+| JBIG2 (`perf_codecs_jbig2`) | blank page | drawn |
+| JBIG2 conformance, 96 files | 0 of 96: blank | **96 of 96**: identical to each other, as the suite intends |
+| hairlines (`perf_paths_hairlines`, 41 % differ) | thin, light | at least one device pixel wide, as the spec asks of a zero-width line |
+| CJK, not embedded (`perf_text_cjk_nonembedded`) | missing glyphs as boxes | missing glyphs left out |
+| text pages, 10–12 % differ | the same glyphs and layout; only anti-aliasing differs (PDFium a little lighter) | |
+
+The CJK row depends on the fonts installed: the container has IPA Gothic and little else, so both
+engines lack some glyphs. Re-check on Windows.
+
+PDFBox without plugins draws nothing for JPX and JBIG2 and throws nothing to the caller. For JBIG2
+it logs `SEVERE: Cannot read JBIG2 image: jbig2-imageio is not installed` (288 times in the run);
+for JPX it logs nothing at all. Scans from archives use both.
+
+**Speed**, the mean of up to 20 pages at 144 DPI, PDFBox ÷ PDFium, over 69 documents. Left out: the
+six where PDFBox drew a blank page and pages faster than 3 ms.
+
+| median | lower quartile | upper quartile |
+|---|---|---|
+| 2.0× | 1.6× | 5.4× |
+
+PDFium is slower on two: `ArabicCIDTrueType` (18 vs 20 ms) and `perf_text_transformed` (157 vs
+200 ms). The large gaps are images and shadings:
+`perf_transparency_group_stacks` 2409 vs 149 ms, `perf_shadings_function_based` 1758 vs 271 ms,
+`perf_images_inline_raw` 1199 vs 42 ms.
+
+ISO 32000-1 (756 pages): open 684 vs 19 ms, mean page 36 vs 5 ms, every page's thumbnail 4.8 s vs
+1.2 s. Text, links (3966) and outline (823) agree with R111-001's Windows run.
+
+**Memory**: both engines in one run, so not per engine: peak 897 MB for the 76-document run, 339 MB
+for the JBIG2 run. Per-engine runs as in R111-001 are still to do.
+
+### Not done here
+
+Anything that needs Windows or macOS, the author's documents, or an application install: the
+Windows rows of this table, the OS engines, the application timings, printing. Next in the cloud:
+MuPDF, Poppler and qpdf from the distribution, and hayro built with Cargo, timed against the same
+corpus.
+
 ## Done when
 
 - Every candidate above is measured or ruled out with a reason, recorded here with a date.

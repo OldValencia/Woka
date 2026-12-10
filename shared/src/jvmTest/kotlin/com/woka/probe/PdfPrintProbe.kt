@@ -34,6 +34,8 @@ class PdfPrintProbe {
     @Test
     fun report() {
         val dll = System.getenv("WOKA_PDFIUM_DLL") ?: return
+        // GDI and "Microsoft Print to PDF" exist on Windows only; macOS (CUPS) is a probe of its own.
+        if (!System.getProperty("os.name").lowercase().startsWith("windows")) return
         val out = File(System.getenv("WOKA_PDF_OUT") ?: error("WOKA_PDF_OUT is required")).apply { mkdirs() }
         val pages = System.getenv("WOKA_PRINT_PAGES")?.toInt() ?: 20
         val docs = System.getenv("WOKA_PRINT_DOCS").orEmpty().split(';').filter { it.isNotBlank() }.map(::File)

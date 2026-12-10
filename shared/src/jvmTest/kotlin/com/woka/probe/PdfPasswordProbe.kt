@@ -22,6 +22,9 @@ import kotlin.test.Test
  * `captureCallState("GetLastError")` reads it the moment the load returns. Each case prints both
  * values side by side; a difference confirms it.
  *
+ * Off Windows there is no OS last error to capture: PDFium keeps the code in its own global, so only
+ * `FPDF_GetLastError` is read and the captured column shows "—".
+ *
  * - `WOKA_PDFIUM_DLL` — the library; without it the probe does nothing.
  * - `WOKA_PDF_LOCKED` — an encrypted document of the author's (optional).
  * - `WOKA_PDF_PASSWORD` — its password, typed by the author into their own shell; never printed.
@@ -49,18 +52,25 @@ class PdfPasswordProbe {
     }
 }
 
-/** `FPDF_LoadDocument` bound twice over: with the Win32 last error captured, and the plain getter. */
+/**
+ * `FPDF_LoadDocument` bound twice over: with the Win32 last error captured, and the plain getter.
+ * `captureCallState("GetLastError")` exists on Windows only; elsewhere the load is bound plain.
+ */
 private class LoadErrors(dll: Path) {
 
+    private val windows = System.getProperty("os.name").lowercase().startsWith("windows")
     private val linker = Linker.nativeLinker()
     private val lookup = SymbolLookup.libraryLookup(dll, Arena.global())
-    private val capture = Linker.Option.captureCallState("GetLastError")
     private val stateLayout = Linker.Option.captureStateLayout()
     private val load: MethodHandle = linker.downcallHandle(
         lookup.find("FPDF_LoadDocument").orElseThrow(),
         FunctionDescriptor.of(ADDRESS, ADDRESS, ADDRESS),
-        capture
+        *captureOptions()
     )
+
+    private fun captureOptions(): Array<Linker.Option> =
+        if (windows) arrayOf(Linker.Option.captureCallState("GetLastError")) else emptyArray()
+
     private val lastError: MethodHandle = linker.downcallHandle(
         lookup.find("FPDF_GetLastError").orElseThrow(),
         FunctionDescriptor.of(JAVA_INT)
@@ -74,8 +84,13 @@ private class LoadErrors(dll: Path) {
         val state = arena.allocate(stateLayout)
         val path = arena.allocateFrom(file.absolutePath)
         val secret = password?.let { arena.allocateFrom(it) } ?: MemorySegment.NULL
-        val document = load.invokeWithArguments(state, path, secret) as MemorySegment
-        val captured = state.get(JAVA_INT, stateLayout.byteOffset(PathElement.groupElement("GetLastError")))
+        val arguments = if (windows) listOf(state, path, secret) else listOf(path, secret)
+        val document = load.invokeWithArguments(arguments) as MemorySegment
+        val captured = if (windows) {
+            state.get(JAVA_INT, stateLayout.byteOffset(PathElement.groupElement("GetLastError"))).toString()
+        } else {
+            "—"
+        }
         val later = lastError.invokeWithArguments() as Int
         val opened = document != MemorySegment.NULL
         if (opened) close.invokeWithArguments(document)

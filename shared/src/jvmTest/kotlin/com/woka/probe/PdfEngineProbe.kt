@@ -14,7 +14,8 @@ import kotlin.test.Test
  * - `WOKA_PDF_CORPUS` — folders or files, `;`-separated. Labelled `d01`… in the output; the
  *   label → name map goes to `labels.txt` in the output folder only.
  * - `WOKA_PDF_OUT` — where the report, the page PNGs and the fixtures go.
- * - `WOKA_PDFIUM_DLL` — `pdfium.dll`; PDFium is skipped without it.
+ * - `WOKA_PDFIUM_DLL` — the PDFium library: `pdfium.dll`, `libpdfium.so` or `libpdfium.dylib`;
+ *   PDFium is skipped without it.
  * - `WOKA_PDF_ENGINES` — `pdfbox`, `pdfium` or both (default), for memory measured per engine.
  * - `WOKA_PDFBOX_FONTCACHE` — an empty folder measures PDFBox's first-use font scan.
  *

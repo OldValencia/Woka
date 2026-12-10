@@ -2,14 +2,6 @@ package com.woka.probe
 
 import java.awt.image.BufferedImage
 import java.io.File
-import java.lang.foreign.Arena
-import java.lang.foreign.FunctionDescriptor
-import java.lang.foreign.Linker
-import java.lang.foreign.MemorySegment
-import java.lang.foreign.SymbolLookup
-import java.lang.foreign.ValueLayout.ADDRESS
-import java.lang.foreign.ValueLayout.JAVA_INT
-import java.lang.foreign.ValueLayout.JAVA_LONG
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -90,24 +82,4 @@ private fun onWhite(argb: Int): Int {
     val alpha = argb ushr 24
     fun channel(shift: Int) = ((argb shr shift and 0xFF) * alpha + 255 * (255 - alpha)) / 255
     return (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
-}
-
-/** Working set and its peak, in MB, through `K32GetProcessMemoryInfo` — native memory included. */
-internal fun workingSetMb(): Pair<Long, Long> = Arena.ofConfined().use { arena ->
-    val kernel = SymbolLookup.libraryLookup("kernel32", arena)
-    val linker = Linker.nativeLinker()
-    val current = linker.downcallHandle(
-        kernel.find("GetCurrentProcess").orElseThrow(),
-        FunctionDescriptor.of(ADDRESS)
-    )
-    val info = linker.downcallHandle(
-        kernel.find("K32GetProcessMemoryInfo").orElseThrow(),
-        FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, JAVA_INT)
-    )
-    val counters = arena.allocate(72)
-    counters.set(JAVA_INT, 0, 72)
-    info.invokeWithArguments(current.invokeWithArguments() as MemorySegment, counters, 72)
-    val peak = counters.get(JAVA_LONG, 8) / (1024 * 1024)
-    val now = counters.get(JAVA_LONG, 16) / (1024 * 1024)
-    now to peak
 }
