@@ -76,8 +76,13 @@ function mediaCover(item){
   const picture=item.audioOnly&&!item.view?`<span class="lib-no-cover">${icon('music')}</span>`:photoSvg(item.view);
   return `${picture}<i class="lib-calm"></i>${item.video?`<span class="lib-play">${icon('play')}</span>`:''}${tileChip(item)}`;
 }
-/* The format, top-left, where the cover alone would not say it (R111-119): an animation's; pdf.js adds a PDF's. */
-function tileChip(item){return item.gif?'<span class="lib-chip"><span>GIF</span></span>':'';}
+/* Top-left, what the cover alone would not say (R111-119), as the carousel's chip says it: an animation's
+   format, a video's length (its play badge says it plays), a burst's count; pdf.js adds a PDF's. */
+icons.stack='<path d="M8 4h10a2 2 0 0 1 2 2v10" stroke-width="2.2"/><rect x="4" y="8" width="12" height="12" rx="2" fill="currentColor" stroke-width="2.2"/>';
+function tileChip(item){
+  const chip=item.audioOnly?'':item.video?`<span>${shortTime(32)}</span>`:item.gif?'<span>GIF</span>':item.frames>1?`${icon('stack')}<span>${item.frames}</span>`:'';
+  return chip?`<span class="lib-chip">${chip}</span>`:'';
+}
 function checkCircle(id){return `<span class="lib-check ${lib.selection.has(id)?'on':''}" data-lib-check="${id}">${icon('check')}</span>`;}
 function watched(item){return item.watched?`<span class="lib-watched"><i style="width:${item.watched*100}%"></i></span>`:'';}
 function mediaCard(item,mosaic){

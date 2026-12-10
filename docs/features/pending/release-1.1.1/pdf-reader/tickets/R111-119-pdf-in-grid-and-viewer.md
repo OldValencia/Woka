@@ -50,16 +50,23 @@ the tools.
 page or a file that cannot be read, as a single still shows no frame count. The carousel chip says
 `PDF`.
 
-**The tile names its format** (the author, 2026-12-10: "in the grid it reads as just a picture").
-A chip, top-left on the cover, always shown, not only on hover:
+**The tile says what its cover does not** (the author, 2026-12-10: "in the grid it reads as just a
+picture"). A chip, top-left on the cover, always shown, not only on hover. It says what the
+carousel's chip says of the same file (`chipFor` is the one source), with two differences below:
 - `PDF` on every PDF tile: a page, a torn page, a locked one;
 - an animation's format, as the carousel's chip names it: `GIF`, `WEBP` (the author chose to add
   GIF in this ticket; the carousel's `Animation` chip is the one source, so an animated WebP says
   `WEBP` too);
-- nothing for a photograph, a video (its play badge says it), a burst or a multi-page TIFF (the
-  carousel counts those; the grid keeps them for a later ticket);
-- the carousel's `.media-chip` grown for a tile: 18 dp, 10 sp semibold, 6 dp in, the same scrim.
-  Top-left, because the check circle has the top-right and the caption the bottom;
+- a video's length, `0:32`: the result's length once it is edited, as the carousel reads it. No
+  play glyph, unlike the carousel: the tile's play badge already says it plays;
+- a burst's or a multi-page file's frame count beside a stack glyph (two pictures, the front one
+  filled): a bare `12` on a grid of photographs does not say what it counts, where the carousel's
+  bare count sits above the strip it counts;
+- the last two the author added the same day ("the length and the bursts would be useful");
+- nothing for a photograph, whose format changes nothing about it (in the caption on hover and in
+  Info), or a track, whose cover is the music glyph;
+- the carousel's `.media-chip` grown for a tile: 18 dp, 10 sp semibold, a 10 dp glyph, 6 dp in,
+  the same scrim. Top-left, because the check circle has the top-right and the caption the bottom;
 - one place for the format: the glyph in the middle has no label of its own (variant 1 of two the
   author was shown, 2026-12-10);
 - the lock in a locked PDF's chip is R111-102's.
@@ -128,11 +135,14 @@ draws its lock.
    - `FolderGlyph` moves to `TileGlyph.kt` as `TileGlyph(icon, tag, modifier)`. The folder keeps
      `FOLDER_GLYPH_TAG`; `FolderCardPreview` passes `TileGlyph(Icons.Static.FileTorn,
      PAGE_GLYPH_TAG)` for a `Document`.
-   - The chip: `TileChip(text)` (new, `TILE_CHIP_TAG`). `FolderCardData` gains `chip`: `PDF` for
-     a `Document`, else `animationFormat(file)` for a file that `mayHoldFrames`, probed before the
-     frames are counted. `animationFormat` is a new `expect` beside `countFrames`; its `actual`
-     reads the carousel's `chipFor`, so the two never disagree. `FolderCardPreview` gains
-     `chip: String? = null`, drawn top-start above the rest dimming; `FolderCardTile` and
+   - The chip: `TileChip(TileChipLabel)` (new, `TILE_CHIP_TAG`); a label is a text and an
+     optional glyph. `drawable/frames_stack.svg`, `Icons.Static.FramesStack`.
+   - `expect suspend fun tileChipOf(file)` (new, `TileChipProbe.kt`); its `actual` maps the
+     carousel's `chipFor` to a label: `Pdf`, `Animation`, `Frames` (with the stack), `Film` (its
+     length, nothing when 0); `Music` and `None` to nothing.
+   - `FolderCardData` gains `chip`, probed for a file that `mayHoldFrames`, a `Document` or a
+     video, before its frames are counted (a video's are not). `FolderCardPreview` gains
+     `chip: TileChipLabel? = null`, drawn top-start above the rest dimming; `FolderCardTile` and
      `FolderCardBody` pass `data.chip`.
    - `StillCoverImage` gains `alignment: Alignment = Alignment.Center`.
    - `FolderCardPreview` passes `Alignment.TopCenter` for a `Document`.
@@ -153,9 +163,10 @@ draws its lock.
   - `core/data/LocalMediaRepository.kt` (edit)
   - `core/ui/components/FolderCardUtils.kt`, `FolderCardData.kt`, `FolderCoverChoice.kt`,
     `FolderCardPreview.kt`, `FolderCardTile.kt`, `FolderCardBody.kt` and `StillCoverImage.kt`
-    (edit), `TileGlyph.kt` and `TileChip.kt` (new)
-  - `core/utils/StillCover.kt` (edit), and `jvmMain`'s `core/utils/StillCover.jvm.kt` (edit)
-  - `core/ui/icons/Icons.kt` (edit), `composeResources/drawable/file_torn.svg` (new)
+    (edit), `TileGlyph.kt`, `TileChip.kt` and `TileChipProbe.kt` (new), and `jvmMain`'s
+    `TileChipProbe.jvm.kt` (new)
+  - `core/ui/icons/Icons.kt` (edit), `composeResources/drawable/file_torn.svg` and
+    `frames_stack.svg` (new)
   - `feature/folder/FolderScreen.kt` (edit)
 - `shared/src/jvmMain/kotlin/com/woka/`:
   - `core/pdf/PdfDocumentCache.kt` (new)
@@ -170,7 +181,8 @@ draws its lock.
 - `desktopApp/build.gradle.kts` (edit)
 - `docs/launch.md` (edit)
 - `docs/mockups/design/woka/pdf.js` (edit): `Scan 2019.pdf`, the torn tile, a PDF's chip
-- `docs/mockups/design/woka/library.js` and `library.css` (edit): `tileChip`, `.lib-chip`, `GIF`
+- `docs/mockups/design/woka/library.js` and `library.css` (edit): `tileChip`, `.lib-chip`; `GIF`,
+  a video's length, a burst's count
 - `tickets/backlog.md` (edit): R111-102 draws the lock in the chip
 - Tests below.
 
@@ -207,7 +219,9 @@ no tile.
   - `PdfFixtures.plain` shows none (skipped when the worker is not built).
 - `ui/TileChipUiTest`, on `rememberFolderCardData` and `FolderCardPreview` as the grid wires them:
   - a PDF says `PDF`; `anim.gif` says `GIF`; `anim.webp` says `WEBP`;
-  - `multipage.tif` has no chip once its frames are counted.
+  - `chapters.mkv` says its length; `burst.heic` says `5`;
+  - `still.jpg` has no chip.
+- `ui/CarouselBadgesUiTest` unchanged and green: the carousel's chips are the same source.
 - `unit/WindowsFileAssociationsTest`: 154 formats, `pdf` among them.
 - `ui/PdfViewerUiTest`, on `ViewerHarness`. The harness's thumbnails are fakes, so the strip is
   given as `PdfStillDecoder` reports a two-page file:
@@ -225,7 +239,8 @@ no tile.
   - Edit shows the notice.
   - The caption reads `PDF · N pages · size`, and the carousel chip `PDF`.
   - A junk `.pdf` shows the torn page, and no crash.
-  - Every PDF tile and every animated GIF tile carries its chip, hovered or not.
+  - Every PDF, animation, video and burst tile carries its chip, hovered or not; a photograph
+    carries none.
 - The tests above, `./gradlew :shared:build` green (failures elsewhere checked against a clean copy
   and reported), the anti-FQN check clean, every file under 150 lines.
 - The author, on Windows:

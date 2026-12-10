@@ -55,8 +55,8 @@ fun FolderCardPreview(
     // photograph, and every video not yet opened.
     watch: WatchRecord? = null,
     dimWatched: Boolean = false,
-    // The format, where the cover alone would not say it (`FolderCardData.chip`, R111-119).
-    chip: String? = null
+    // What the cover alone would not say: a format, a length, a count (`FolderCardData.chip`).
+    chip: TileChipLabel? = null
 ) {
     val saturation by animateFloatAsState(
         targetValue = if (isHovered) 1f else REST_SATURATION,

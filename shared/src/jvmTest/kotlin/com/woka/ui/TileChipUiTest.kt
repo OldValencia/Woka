@@ -16,10 +16,15 @@ import com.woka.core.ui.components.FolderCardData
 import com.woka.core.ui.components.FolderCardPreview
 import com.woka.core.ui.components.TILE_CHIP_TAG
 import com.woka.core.ui.components.rememberFolderCardData
+import com.woka.feature.viewer.video.engine.probe.containerLengthMs
+import com.woka.feature.viewer.video.formatTime
 import com.woka.fixtures.ANIM_GIF
 import com.woka.fixtures.ANIM_WEBP
-import com.woka.fixtures.MULTIPAGE_TIFF
+import com.woka.fixtures.BURST_FRAME_COUNT
+import com.woka.fixtures.BURST_HEIC
+import com.woka.fixtures.CHAPTERS
 import com.woka.fixtures.SampleMedia
+import com.woka.fixtures.STILL_JPG
 import com.woka.support.PdfFixtures
 import com.woka.support.onUi
 import com.woka.support.startKoinOnce
@@ -29,13 +34,13 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/** Long enough for a card's probe to answer. */
-private const val PROBE_MS = 5_000L
+/** Long enough for a card's probe to answer: a film's is a container open. */
+private const val PROBE_MS = 10_000L
 
 /**
- * The format chip on a grid tile (R111-119): a PDF and an animation say what they are, top-left,
- * because their cover alone reads as a picture; a multi-page TIFF, which the carousel counts
- * rather than names, says nothing.
+ * The chip on a grid tile (R111-119), top-left: what the cover alone would not say. A PDF and an
+ * animation say their format, a film its length, a burst its count, each as the carousel says it;
+ * a photograph says nothing.
  */
 @OptIn(ExperimentalTestApi::class)
 class TileChipUiTest {
@@ -88,11 +93,28 @@ class TileChipUiTest {
         onNodeWithText("WEBP").assertIsDisplayed()
     }
 
-    /** The chip is probed before the frames are counted, so a counted caption means it settled. */
     @Test
-    fun `a multi-page TIFF has no chip`() = onUi {
-        val data = card(SampleMedia.file(MULTIPAGE_TIFF))
-        waitUntil(timeoutMillis = PROBE_MS) { data()?.meta?.contains("frames") == true }
+    fun `a film says its length`() = onUi {
+        val film = SampleMedia.file(CHAPTERS)
+        card(film)
+        waitUntil(timeoutMillis = PROBE_MS) { onAllNodesWithTag(TILE_CHIP_TAG).fetchSemanticsNodes().isNotEmpty() }
+
+        onNodeWithText(formatTime(containerLengthMs(film))).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a burst says how many frames it holds`() = onUi {
+        card(SampleMedia.file(BURST_HEIC))
+        waitUntil(timeoutMillis = PROBE_MS) { onAllNodesWithTag(TILE_CHIP_TAG).fetchSemanticsNodes().isNotEmpty() }
+
+        onNodeWithText("$BURST_FRAME_COUNT").assertIsDisplayed()
+    }
+
+    /** A JPEG is never opened for a chip: its card resolves with none, at once. */
+    @Test
+    fun `a photograph has no chip`() = onUi {
+        val data = card(SampleMedia.file(STILL_JPG))
+        waitUntil(timeoutMillis = PROBE_MS) { data() != null }
         waitForIdle()
 
         onAllNodesWithTag(TILE_CHIP_TAG).assertCountEquals(0)
