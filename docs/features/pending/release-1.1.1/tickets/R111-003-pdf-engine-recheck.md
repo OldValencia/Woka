@@ -423,7 +423,7 @@ catches panics. `HayroFfm.java` calls it from JDK 25:
 | | |
 |---|---|
 | ISO spec, 756 pages at 144 DPI through FFM | open 61 ms, rendering 2.5 s |
-| memory with one document cache over all 756 pages | +42 MB over 1 page (cache never cleared: a TODO in hayro) |
+| memory with one document cache over all 756 pages | +42 MB over 1 page |
 | `jpx_numcomps.pdf` (kills PDFium) | opens, page 1 drawn in 4 ms: a full grid of colour ramps |
 | a text file named `.pdf` | status 2, not a PDF |
 | right, wrong and Cyrillic passwords | as in the table above |
@@ -438,10 +438,28 @@ The pages drawn through FFM were checked by eye: right colours, RGBA in byte ord
 
 The DLL imports only Windows system libraries; it was built, not run.
 
+**Memory over a long document** (`hayro-probe mem` and `reopen`, the ISO spec's 756 pages at 144 DPI,
+resident memory of the Rust process, 37 MB after page 1). hayro has no call that empties its cache
+(a TODO in its source), but the cache is an object the caller owns: replacing it frees it, with no
+change to hayro.
+
+| | after 756 pages | time |
+|---|---|---|
+| one cache for the whole document | 79 MB | 3.5 s |
+| a new cache every 50 pages | 67 MB | 3.6 s |
+| a new cache every page | 62 MB | 4.8 s |
+| the document reopened every 50 pages | 57–58 MB from page 150 on, flat | — |
+
+The rest of the growth is held by the open document itself and goes when it is closed. Neither
+needs a fork: the shim renews the cache past a size or page count, and the viewer reopens a document
+it has scrolled far through. hayro released 11 versions from 0.1 (2025-07-22) to 0.10
+(2026-12-07), about one a month; what Woka would add inside hayro (Unicode for Type3 glyphs, the
+permission bits, clearing the cache in place) goes upstream as a pull request, used through Cargo's
+`[patch]` until it is released.
+
 **What is not in hayro and would be Woka's:** text boxes for selection and search, word spacing and
 right-to-left order; reading the permission bits; appearance streams for form widgets that lack
-them; cancelling a render (a worker process can be killed instead); clearing the cache (drop and
-reopen the document).
+them; cancelling a render (a worker process can be killed instead).
 
 ### PDFium as the writer too
 

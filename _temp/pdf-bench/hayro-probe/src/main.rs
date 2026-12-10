@@ -3,6 +3,7 @@
 //! text <file> <page>          text from glyph runs, in drawing order, one line per baseline
 //! tile <file> <page> <scale>  a 512 px region against the same region of a full render
 //! outline <file>              outline entries and link annotations, read through raw dictionaries
+//! mem <file> <every>          resident memory while rendering every page, cache renewed every N pages (0: never)
 //! par <threads> <pages> <files...>  render the first pages of every file on N threads
 use hayro::hayro_interpret::font::GlyphRun;
 use hayro::hayro_interpret::hayro_cmap::BfString;
@@ -45,6 +46,8 @@ fn main() {
         "text" => text(&a[2], a[3].parse().unwrap()),
         "tile" => tile(&a[2], a[3].parse().unwrap(), a[4].parse().unwrap()),
         "outline" => outline(&a[2]),
+        "mem" => mem(&a[2], a[3].parse().unwrap()),
+        "reopen" => reopen(&a[2], a[3].parse().unwrap()),
         "par" => par(a[2].parse().unwrap(), a[3].parse().unwrap(), &a[4..]),
         _ => panic!("unknown command"),
     }
@@ -192,4 +195,46 @@ fn outline(path: &str) {
         }
     }
     println!("outline entries\t{}\tfirst\t{:?}\tlinks\t{}\turi\t{}", entries, shown, links, uris);
+}
+
+fn rss_mb() -> f64 {
+    let status = std::fs::read_to_string("/proc/self/status").unwrap();
+    let line = status.lines().find(|l| l.starts_with("VmRSS:")).unwrap();
+    line.split_whitespace().nth(1).unwrap().parse::<f64>().unwrap() / 1024.0
+}
+
+fn mem(path: &str, every: usize) {
+    let pdf = open(path, "").unwrap();
+    let px = PixmapSettings { x_scale: 2.0, y_scale: 2.0, bg_color: WHITE };
+    let settings = InterpreterSettings::default();
+    let mut cache = RenderCache::new();
+    let t = Instant::now();
+    for (i, page) in pdf.pages().iter().enumerate() {
+        if every > 0 && i > 0 && i % every == 0 {
+            cache = RenderCache::new();
+        }
+        drop(render(page, &cache, &settings, &RenderSettings::default(), &px));
+        if i % 150 == 0 || i + 1 == pdf.pages().len() {
+            println!("page\t{}\trss_mb\t{:.0}", i, rss_mb());
+        }
+    }
+    println!("every\t{}\twall_ms\t{:.0}", every, t.elapsed().as_secs_f64() * 1e3);
+}
+
+fn reopen(path: &str, every: usize) {
+    let count = open(path, "").unwrap().pages().len();
+    let px = PixmapSettings { x_scale: 2.0, y_scale: 2.0, bg_color: WHITE };
+    let settings = InterpreterSettings::default();
+    let mut start = 0;
+    while start < count {
+        let pdf = open(path, "").unwrap();
+        let cache = RenderCache::new();
+        for page in pdf.pages().iter().skip(start).take(every) {
+            drop(render(page, &cache, &settings, &RenderSettings::default(), &px));
+        }
+        start += every;
+        if start % 150 == 0 || start >= count {
+            println!("page\t{}\trss_mb\t{:.0}", start, rss_mb());
+        }
+    }
 }

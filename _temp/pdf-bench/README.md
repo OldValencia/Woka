@@ -12,7 +12,7 @@ are not part of Woka and never ship; they go when `_temp/` is deleted.
 | `engines.py` | runs PDFium, hayro, `mutool draw` and `pdftoppm` over a folder; `engines.tsv` and page-1 PNGs |
 | `fidelity.py` | share of page-1 pixels differing from PDFium's (the probe's `*-PDFium-first.png`) |
 | `montage.py`, `montage4.py` | side-by-side sheets for checking by eye |
-| `hayro-probe/` | hayro: `pw` (passwords), `text` (glyph text), `tile` (a region against a full render), `outline`, `par` (threads) |
+| `hayro-probe/` | hayro: `pw` (passwords), `text` (glyph text), `tile` (a region against a full render), `outline`, `par` (threads), `mem` and `reopen` (memory) |
 | `textcmp.py` | hayro's glyph text against PDFium's text on page 1 of every file (needs `pypdfium2`) |
 | `hayro-shim/` | `woka_hayro`: a C ABI over hayro (open, page count, page size, render a region, close) |
 | `HayroFfm.java` | calls `woka_hayro` through FFM, renders the first N pages, optionally saves page 1 as PNG |
