@@ -5,7 +5,7 @@
 | **State** | Done 2026-12-10, checked by the author (bug, reported by the author 2026-12-10) |
 | **Order** | Any time; before R111-101, which gives ↑/↓ to page scrolling in a PDF |
 | **Depends on** | Nothing |
-| **Feature** | [Woka 1.1.1](../release-1.1.1.md) |
+| **Feature** | [Woka 1.1.1 — foundation](../foundation.md) |
 
 **Goal.** ↑/↓ change the volume only on a video or an audio file.
 

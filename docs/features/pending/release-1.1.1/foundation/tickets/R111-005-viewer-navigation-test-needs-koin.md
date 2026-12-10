@@ -5,7 +5,7 @@
 | **State** | Fixed 2026-12-10, verified on Linux; the Windows `:shared:build` is still to be run by the author (found 2026-12-10 during R111-004) |
 | **Order** | First: `:shared:build` is red until it is fixed |
 | **Depends on** | Nothing |
-| **Feature** | [Woka 1.1.1](../release-1.1.1.md) |
+| **Feature** | [Woka 1.1.1 — foundation](../foundation.md) |
 
 **Goal.** `./gradlew.bat :shared:build` is green again.
 

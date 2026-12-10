@@ -33,49 +33,31 @@ them before any becomes a ticket ("research, then decide").
 - PDF/A conformance;
 - opening several files at once (a known gap, `next_steps.md` → Backlog).
 
-## Status
+## Parts
 
-| Ticket | Outcome | State |
+Split on 2026-12-10, when the first block was promoted: 4 tickets and 18 blocks were more than the
+fifteen per feature `tickets.md` sets. Each part keeps its own status table; this file keeps the
+architecture and the decisions, and no ticket rows. One [backlog](tickets/backlog.md) serves all
+three building parts, a section each.
+
+| Part | What it owns | State |
 |---|---|---|
-| [R111-001](tickets/R111-001-pdf-engine-spike.md) | Pick the engine that renders and reads PDF, by measurement on real files | Done 2026-12-10: PDFium reads, PDFBox writes |
-| [R111-002](tickets/R111-002-pdf-prototype-scenes.md) | Every PDF surface drawn in `woka.html` and approved | In progress: the reader (library, viewer, Contents, Find, selection, password, restriction notice) drawn and approved 2026-12-10; the editor and the dialogs not drawn |
-| [R111-003](tickets/R111-003-pdf-engine-recheck.md) | The engine choice re-checked against every viable candidate and a wider corpus, on Windows and macOS | In progress: d05 error code and the Windows printing path measured 2026-12-10; the probe ported off Windows; PDFium, PDFBox, hayro, MuPDF and Poppler measured on the pdf.js corpus on Linux. PDFium crashes on one JPEG 2000 file and misdraws another; hayro matches its speed, and its passwords, text, tiles, threads and a C shim called from Java were probed. Windows checks listed for the author |
-| [R111-004](tickets/R111-004-arrows-change-volume-on-stills.md) | ↑/↓ on an image no longer show the volume slider (bug) | Done 2026-12-10, checked by the author |
-| [R111-005](tickets/R111-005-viewer-navigation-test-needs-koin.md) | `ViewerNavigationUiTest` passes again; `:shared:build` green (bug) | Fixed 2026-12-10 on Linux; Windows build to confirm |
-| [R111-101](tickets/backlog.md#r111-101--open-and-read-a-pdf) | Open a PDF and scroll its pages in the viewer | Backlog |
-| [R111-102](tickets/backlog.md#r111-102--passwords-and-owner-restrictions) | Open a protected PDF; say when the owner restricted it | Backlog |
-| [R111-103](tickets/backlog.md#r111-103--find-select-copy-links-outline) | Find, select and copy text; follow links and the outline | Backlog |
-| [R111-104](tickets/backlog.md#r111-104--the-pdf-editor-pages-and-save) | Edit pages and save, revertibly, with the security on save | Backlog |
-| [R111-105](tickets/backlog.md#r111-105--editor-tools-on-a-page) | Crop, straighten, resize, markup, Adjust and filters on a page | Backlog |
-| [R111-106](tickets/backlog.md#r111-106--assemble-a-pdf) | Build a PDF from images, from several PDFs, or from picked pages | Backlog |
-| [R111-107](tickets/backlog.md#r111-107--pages-to-images) | Export pages as images | Backlog |
-| [R111-108](tickets/backlog.md#r111-108--optimize-a-pdf) | Make a PDF smaller with little visible loss | Backlog |
-| [R111-109](tickets/backlog.md#r111-109--take-things-out-of-a-pdf) | Split a PDF; save its images as stored and its attachments | Backlog |
-| [R111-110](tickets/backlog.md#r111-110--viewer-extras-copy-a-page-night-reading-presentation) | Copy a page, night reading, presentation mode | Backlog |
-| [R111-111](tickets/backlog.md#r111-111--document-info-and-metadata) | Ctrl+I with what the size consists of; edit, remove or write metadata | Backlog |
-| [R111-112](tickets/backlog.md#r111-112--redaction) | Remove what is under a redaction box, for real | Backlog |
-| [R111-113](tickets/backlog.md#r111-113--stamps-watermark-and-signature-image) | Watermark copies; place a signature image | Backlog |
-| [R111-114](tickets/backlog.md#r111-114--clean-a-scan-photo-of-a-sheet-to-pdf) | Clean a scan; straighten a photo of a sheet into a PDF | Backlog |
-| [R111-115](tickets/backlog.md#r111-115--revisions-and-signatures) | Open earlier revisions; verify signatures | Backlog |
-| [R111-116](tickets/backlog.md#r111-116--compare-two-versions-of-a-pdf) | Two versions side by side, changed words highlighted | Backlog |
-| [R111-117](tickets/backlog.md#r111-117--search-every-pdf-in-a-folder) | Search the text of every PDF in a folder, on request | Backlog |
-| [R111-118](tickets/backlog.md#r111-118--print-a-pdf) | Print a PDF through the system's print path | Backlog |
+| [`foundation/`](foundation/foundation.md) | The engine research (R111-001, R111-003), the prototype scenes (R111-002), two fixes (R111-004, R111-005) | R111-001, R111-004 done; R111-005 fixed on Linux; R111-002 and R111-003 in progress |
+| [`pdf-reader/`](pdf-reader/pdf-reader.md) | The worker that draws pages, the grid and the viewer, protected files, text, links and the outline, viewer extras, folder search, printing | R111-101 specified 2026-12-10; the rest in the backlog |
+| [`pdf-editor/`](pdf-editor/pdf-editor.md) | The page list and save, tools on a page, assembling, redaction, stamps, revisions and signatures | Backlog |
+| [`pdf-tools/`](pdf-tools/pdf-tools.md) | Pages to images, the optimizer, splitting and extracting, document info and metadata, clean scan, compare | Backlog |
 
-Order: R111-001, R111-002 and R111-003, then 101 → 102 → 103 → 104 → 105 → 106 → 107 → 108. 106 and
-107 need only 104's save path and 101's rendering; 108 is independent of 105–107. R111-004 fits
-anywhere before 101. R111-005 comes first: the build is red until it lands.
+Order: `foundation/`, then the reader 101 → 122 → 119 → 120 → 121 → 102 → 103, then the editor
+104 → 105 → 106, then the tools 107 → 108. 106 and 107 need only 104's save path and 119's rendering;
+108 is independent of 105–107. R111-005 comes first: the build is red until it lands.
 
 Dependencies of 109–118:
-- 110 and 117 need 101 and 103;
+- 110 and 117 need 119 and 103;
 - 109, 111, 113 and 115 need 104;
 - 112 needs 103 and 104;
 - 114 needs 105 and 106;
 - 116 needs 103;
-- 118 needs 101 and the printing path from R111-003.
-
-**Size.** 4 tickets and 18 blocks, more than the fifteen per feature `tickets.md` sets. When the
-blocks are promoted, split the release into features under this folder, each with its own doc and
-tickets: for instance the reader, the editor, the tools.
+- 118 needs 119 and the printing path from R111-003.
 
 ## Architecture
 
@@ -83,10 +65,32 @@ tickets: for instance the reader, the editor, the tools.
 
 Reading and writing are separate jobs. **Writing is PDFBox** — already bundled for `.ai`, Apache 2.0,
 and the only candidate with a Java API for page import, rotation, annotations, encryption and
-incremental save. **Reading** (rendering, text with glyph boxes, links, outline) is **PDFium**
-(R111-001, 2026-12-10), re-checked against every viable candidate by R111-003 before R111-101. The
-reader sits behind one interface, so the viewer, the grid and the editor never name the library.
-MuPDF is excluded: AGPL, and Woka is MIT.
+incremental save. **Reading** (rendering, text with glyph boxes, links, outline) is **hayro**, in a
+process of its own (the author, 2026-12-10, after R111-003). R111-001 had picked PDFium; R111-003
+found that PDFium ends the process on a JPEG 2000 file it was not built to survive, and that hayro
+is as fast and closer on JPEG 2000. The reader sits behind one interface, so the viewer, the grid
+and the editor never name the library. MuPDF and Poppler are not used: AGPL and GPL, and Woka stays
+MIT.
+
+### Reading in a worker process
+
+hayro runs in `woka_pdf`, a small Rust program Woka ships beside itself and starts on first use. Woka
+sends it requests on its standard input and reads replies on its standard output: open a document
+(a path and a password), the pages' sizes, a region of a page drawn at a scale as RGBA pixels, close.
+Why a process and not a library called in Woka's own:
+
+- **A failure inside the engine cannot take Woka down.** A panic is caught inside the worker and
+  answered as an error; an abort, a stack overflow or running out of memory end only the worker,
+  which Woka restarts. Chrome keeps PDFium in a sandboxed process for the same reason.
+- **Memory comes back.** hayro's cache grows while a long document is read and is not returned to
+  the system in place (R111-003); ending the worker returns all of it.
+- **A slow page can be cancelled** by ending the worker, which hayro has no call for.
+- **Nothing native enters the JVM or the GraalVM image**: no FFM binding, no reachability metadata.
+
+The cost is a copy of every drawn region through a pipe — 8 MB for an A4 page at 144 DPI, a few
+milliseconds — and one more binary to build per platform. Whether PDFium joins hayro in the same
+worker, for what hayro lacks or as a second opinion, is decided after R111-003's Windows checks (the
+author, 2026-12-10); the worker is where it would go, so it is isolated in the same way.
 
 ### The viewer
 
@@ -136,8 +140,9 @@ page, rotation) until the save writes it; PDF pages are imported as PDF pages, n
 ### Native image
 
 PDFBox already runs in the native image (`ReachabilityRules`). Every new path — text extraction,
-encryption, font mapping, annotations, the PDFium binding — is exercised under the agent,
-and each ticket is checked on the native MSI.
+encryption, font mapping, annotations — is exercised under the agent, and each ticket is checked on
+the native MSI. The worker is a separate program, so the native image needs nothing for it beyond
+starting a process.
 
 ### Test files
 
@@ -157,13 +162,13 @@ seams have to carry:
   converted to images on disk or to CBZ, and the document is untouched. The viewer's layout must
   leave room for a second reading mode.
 - **1.1.2: a PDF inside a ZIP/RAR.** Opened from the archive without extracting it to disk. The reading
-  interface therefore takes a random-access source, not only a `File`. PDFium's block-reading load
-  (`FPDF_LoadCustomDocument`, R111-001) fits that.
+  interface therefore takes a source, not only a `File`. The worker reads a path today; hayro holds
+  a document's bytes in memory, so an archive entry is sent to it as bytes by a request added then.
 - **1.1.3: two files side by side**, for images, PDF, CBZ/CBR and video, mixed types included. It
   reuses R111-116's comparison.
 - **1.1.3: slideshow.** It reuses R111-110's presentation mode.
 - **1.1.3: contact sheet**, saved as an image or a PDF. It reuses R111-106's writer.
-- **1.1.4: "Continue"** lists unfinished films, comics and PDFs with their last position. R111-101
+- **1.1.4: "Continue"** lists unfinished films, comics and PDFs with their last position. R111-120
   keeps the page and the position within it.
 - **1.1.6: printing images and contact sheets**, through R111-118's path. Checked without a physical
   printer, through "Microsoft Print to PDF". Check the resulting document's pages and their order,
@@ -175,7 +180,7 @@ seams have to carry:
 
 ## Open
 
-- How the file kind is modelled: PDF as an image kind, or a new document kind. Settle in R111-101
+- How the file kind is modelled: PDF as an image kind, or a new document kind. Settle in R111-119
   against the grid's counting and filtering.
 - Whether "folder → PDF" includes subfolders. Settle in R111-106.
 - Page size and image placement options for images into a PDF. Settle in R111-002.
@@ -213,3 +218,6 @@ seams have to carry:
 | 2026-12-10 | The tile and the carousel crop a page from its top; a locked PDF shows a lock | R111-002; the author approved |
 | 2026-12-10 | Pages stay paper-white in both themes; only night reading darkens them | R111-002; the author approved |
 | 2026-12-10 | The app reproduces the approved reader scenes of `woka.html` one to one | The author: it looks the way it was meant to |
+| 2026-12-10 | The release is split into parts: `foundation/`, `pdf-reader/`, `pdf-editor/`, `pdf-tools/`, with one shared backlog | `tickets.md`'s fifteen per feature; the author |
+| 2026-12-10 | The reader is hayro in a worker process of its own; PDFium in the same worker is decided after R111-003's Windows checks, and R111-101 stays open until then | The author: hayro first, fail-safe; R111-003: PDFium ends the process on a JPEG 2000 file |
+| 2026-12-10 | R111-101 is re-cut into the worker (101), Woka's client (122), the grid and the viewer (119), the scroll (120) and the drop notice (121) | `tickets.md` §4a: one ticket per sitting; each part complete on its own |

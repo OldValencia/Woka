@@ -5,7 +5,7 @@
 | **State** | In progress: the reader drawn and approved 2026-12-10; the editor and the dialogs not drawn |
 | **Order** | After [R111-001](R111-001-pdf-engine-spike.md); before every UI ticket of 1.1.1 |
 | **Depends on** | R111-001 (what the engine can show — e.g. text selection boxes) |
-| **Feature** | [Woka 1.1.1](../release-1.1.1.md) |
+| **Feature** | [Woka 1.1.1 — foundation](../foundation.md) |
 
 **Goal.** Draw each PDF screen and state in `woka.html`, and have the author approve them.
 
@@ -89,7 +89,7 @@ viewer scenes unchanged. `shot.mjs` needs Edge on Windows and was not run.
 Not drawn yet: the editor, the dialogs and the scenes added for R111-109…118.
 
 **Approved by the author on 2026-12-10:** every scene in the table above and every proposal. The
-app reproduces these scenes one to one (R111-101…103).
+app reproduces these scenes one to one (`pdf-reader/`: R111-119, R111-120, R111-102, R111-103).
 
 ## Done when
 

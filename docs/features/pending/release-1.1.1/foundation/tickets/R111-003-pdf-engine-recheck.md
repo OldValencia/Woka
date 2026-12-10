@@ -5,7 +5,7 @@
 | **State** | Specified |
 | **Order** | After [R111-001](R111-001-pdf-engine-spike.md); before R111-101 promotes into a ticket |
 | **Depends on** | R111-001 (the probe and its numbers) |
-| **Feature** | [Woka 1.1.1](../release-1.1.1.md) |
+| **Feature** | [Woka 1.1.1 — foundation](../foundation.md) |
 
 **Goal.** Confirm or replace "PDFium reads, PDFBox writes" against every viable candidate, so the
 engine Woka ships is the fastest, most faithful and lightest available, not just the better of two.
@@ -500,7 +500,9 @@ Needs Windows, macOS, the author's documents or an application install:
    for hayro). MuPDF is no longer needed here (settled above).
 4. The OS engines, the application timings, printing (unchanged from above).
 5. A decision for R111-101: PDFium in-process, PDFium in a child process, or hayro behind a Rust
-   shim. The numbers for it are above; the deciding measurements are item 3.
+   shim. The numbers for it are above; the deciding measurements are item 3. **Decided 2026-12-10
+   by the author: hayro in a worker process** (R111-101); whether PDFium joins it waits for items 2,
+   3 and 6.
 6. `woka_hayro.dll` on Windows: `cargo build --release` in `_temp/pdf-bench/hayro-shim`, then
    `HayroFfm.java` over d01–d21 with a page-1 PNG each, and d05 with its password.
 

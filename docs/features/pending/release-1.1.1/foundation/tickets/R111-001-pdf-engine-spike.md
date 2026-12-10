@@ -5,7 +5,7 @@
 | **State** | Done 2026-12-10 — PDFium reads, PDFBox writes; re-checked by [R111-003](R111-003-pdf-engine-recheck.md) |
 | **Order** | First ticket of 1.1.1. Before [R111-002](R111-002-pdf-prototype-scenes.md) and every reading ticket |
 | **Depends on** | Nothing |
-| **Feature** | [Woka 1.1.1](../release-1.1.1.md) |
+| **Feature** | [Woka 1.1.1 — foundation](../foundation.md) |
 
 **Goal.** Measure PDFBox and PDFium on real documents and record which one renders and reads PDF in
 Woka. Writing is PDFBox either way.
