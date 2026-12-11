@@ -15,15 +15,6 @@ dropped files (R111-121, a ticket now). R111-123, deep zoom, was cut from R111-1
 
 ## The reader: [`pdf-reader/`](../pdf-reader/pdf-reader.md)
 
-### R111-110 — Viewer extras: copy a page, night reading, presentation
-
-Added by the author 2026-12-10.
-- **Copy a page.** Ctrl+C on a page copies it as an image, as the image viewer copies a picture.
-- **Night reading** inverts the pages' lightness for a dark room. Images stay natural where the engine
-  can tell them apart.
-- **Presentation mode.** Full screen, one page at a time, controls hidden. The 1.1.3 slideshow
-  reuses it.
-
 ### R111-117 — Search every PDF in a folder
 
 Added by the author 2026-12-10. From the grid, search the text of every PDF in the open folder. The

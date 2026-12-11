@@ -172,7 +172,7 @@ seams have to carry:
   a document's bytes in memory, so an archive entry is sent to it as bytes by a request added then.
 - **1.1.3: two files side by side**, for images, PDF, CBZ/CBR and video, mixed types included. It
   reuses R111-116's comparison.
-- **1.1.3: slideshow.** It reuses R111-110's presentation mode.
+- **1.1.3: slideshow.** It reuses R111-133's presentation mode.
 - **1.1.3: contact sheet**, saved as an image or a PDF. It reuses R111-106's writer.
 - **1.1.4: "Continue"** lists unfinished films, comics and PDFs with their last position. R111-120
   keeps the page and the position within it.
@@ -215,6 +215,9 @@ seams have to carry:
 | 2026-12-10 | The optimizer and the editor's full tool set stay in 1.1.1 | The author |
 | 2026-12-11 | hayro alone draws PDF, in the `woka_pdf` worker; PDFium does not join it | hayro drew every file tried, including the one that crashes PDFium; a second engine adds a build per platform for nothing (R111-101) |
 | 2026-12-11 | Woka opens one file at a time; how several open waits in `next_steps.md` (R111-126) | The author |
+| 2026-12-11 | Copy a page: Ctrl+C with nothing selected copies the page in the position label as a picture, and a page's right-click menu has Copy page; the selection's menu has it too, without a key | The author (R111-110) |
+| 2026-12-11 | Night reading inverts the pages' lightness and leaves every picture in them as it is, a scan included | The worker knows where each picture is drawn: no guess (R111-132) |
+| 2026-12-11 | Presentation: a pill button and F5; one page on the whole screen, arrows, Space and Page keys turn, Esc leaves on the page shown; a mouse move shows ‹ n / m › and Exit, because Esc alone looks like a bug | The author (R111-133) |
 | 2026-12-11 | A PDF's password is kept in memory until Woka closes, per file; nothing drawn from a protected PDF is written to disk | Proposed in R111-102, for the author to confirm: a file reopens without asking, and its pages do not outlive the password in the cache folder |
 | 2026-12-10 | PDFium reads, PDFBox writes | R111-001: PDFBox renders 3.6× slower on the median page, same fidelity; the author agreed |
 | 2026-12-10 | Re-check the engines for the best possible choice; code from MIT/BSD/Apache projects may be taken and rewritten | The author: the fastest, best, most efficient solution, not the better of two |

@@ -83,3 +83,29 @@ mark.pdf-hit.current{background:var(--match-current);box-shadow:0 0 0 .3cqw var(
 .pdf-lock .dialog-actions{margin-top:18px}
 .pdf-lock .primary{width:100%;padding:8px 20px;border-radius:18px;background:var(--accent);color:var(--on-accent)}
 #enter-editor[aria-disabled]{opacity:.45}
+/* R111-110. Night reading inverts the pages' lightness and keeps their hues; a picture in a page is
+   put back as it was, a little dimmed by the page's brightness. The app draws the page with a colour
+   matrix and the pictures' rectangles, which the worker reports, without it. */
+.pdf-view.night .pdf-page,.pdf-present-page.night .pdf-page{filter:invert(1) hue-rotate(180deg) brightness(.9)}
+.pdf-view.night .pdf-cover-photo svg,.pdf-present-page.night .pdf-cover-photo svg{filter:brightness(1.111) hue-rotate(180deg) invert(1)}
+/* The page strip shows the pages as they read. */
+.frame-column.pdf-strip.night .page-thumb>svg{filter:invert(1) hue-rotate(180deg) brightness(.9)}
+.frame-column.pdf-strip.night .page-thumb>svg svg{filter:brightness(1.111) hue-rotate(180deg) invert(1)}
+.frame-column.pdf-strip.night .page-thumb{background:#1a1a1a}
+/* Presentation: the screen is the page's, black around it. Its controls show while the mouse moves. */
+/* The prototype's screen is the window below its 42 px scene bar. */
+.pdf-present{position:fixed;inset:42px 0 0 0;z-index:40;display:grid;place-items:center;background:#000}
+.pdf-present[hidden]{display:none}
+.pdf-present-page{height:100%;aspect-ratio:595/842;max-width:100%;display:grid}
+.pdf-present-page .pdf-page{width:100%;height:auto;align-self:center;border-radius:0;box-shadow:none}
+.pdf-present.idle{cursor:none}
+.pdf-present:not(.idle){cursor:default}
+.pdf-present-bar{position:absolute;left:50%;bottom:24px;translate:-50% 0;display:flex;align-items:center;gap:4px;padding:5px 6px;border-radius:12px;background:rgba(44,44,46,.9);border:1px solid rgba(255,255,255,.12);color:var(--white);font-size:13px;transition:opacity .3s}
+.pdf-present.idle .pdf-present-bar{opacity:0;pointer-events:none}
+.pdf-present-bar .icon-button{color:var(--white)}
+.pdf-present-bar .icon-button:disabled{opacity:.35}
+.pdf-present-count{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.pdf-present-divider{width:1px;height:18px;margin:0 4px;background:rgba(255,255,255,.2)}
+.pdf-present-exit{display:flex;align-items:center;gap:6px;min-height:28px;padding:0 12px 0 9px;border-radius:8px;background:rgba(255,255,255,.12);color:var(--white);font-size:13px}
+.pdf-present-exit:hover{background:rgba(255,255,255,.2)}
+.pdf-present-exit svg{width:12px;height:12px}
