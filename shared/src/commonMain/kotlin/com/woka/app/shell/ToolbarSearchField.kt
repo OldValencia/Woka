@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +44,10 @@ import org.jetbrains.compose.resources.painterResource
 fun ToolbarSearchField() {
     val focusManager = LocalFocusManager.current
     val query = SearchState.query
+    DisposableEffect(Unit) {
+        SearchState.boxes++
+        onDispose { SearchState.boxes-- }
+    }
     Row(
         modifier = Modifier
             .width(if (LocalToolbarCompact.current) 120.dp else 180.dp)
