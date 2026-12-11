@@ -3,6 +3,9 @@ package com.woka.feature.viewer.document
 import androidx.compose.ui.graphics.ImageBitmap
 import com.woka.core.pdf.PdfDocumentCache
 import com.woka.core.pdf.PdfFailure
+import com.woka.core.pdf.PdfLink
+import com.woka.core.pdf.PdfLinkTarget
+import com.woka.core.pdf.PdfLinks
 import com.woka.core.pdf.PdfOpen
 import com.woka.core.pdf.PdfPageSize
 import com.woka.core.pdf.PdfPriority
@@ -54,6 +57,18 @@ class PageBitmaps(private val documents: PdfDocumentCache) {
         val answer = if (first is PdfText.Failed && first.reason == PdfFailure.Closed) read() else first
         val text = (answer as? PdfText.Read)?.text ?: return null
         return withContext(Dispatchers.Default) { SearchablePage(text.glyphs) }
+    }
+
+    /** Page [page]'s links (R111-130), at `Background`, without a URI Woka does not open; null when unread. */
+    suspend fun links(file: File, page: Int): List<PdfLink>? {
+        val read = suspend {
+            val document = (documents.open(file, PdfPriority.Background) as? PdfOpen.Opened)?.document
+            document?.links(page, PdfPriority.Background)
+        }
+        val first = read()
+        val answer = if (first is PdfLinks.Failed && first.reason == PdfFailure.Closed) read() else first
+        val links = (answer as? PdfLinks.Read)?.links ?: return null
+        return links.filter { (it.target as? PdfLinkTarget.Uri)?.let { uri -> isWebLink(uri.uri) } ?: true }
     }
 
     fun cached(file: File, page: Int, bucket: Float): ImageBitmap? = ImageBitmapCache[key(file, page, bucket)]

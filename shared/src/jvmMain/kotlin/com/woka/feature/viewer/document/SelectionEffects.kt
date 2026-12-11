@@ -10,7 +10,7 @@ import com.woka.feature.viewer.shell.MediaViewerState
 import com.woka.feature.viewer.shell.openFind
 import java.io.File
 
-/** [file]'s find, page text and selection, with the selection menu's Copy and Find, one per file. */
+/** [file]'s find, page text, selection and links, with the selection menu's Copy and Find, one per file. */
 @Composable
 internal fun rememberPageMarks(file: File, state: MediaViewerState, bitmaps: PageBitmaps): PageMarks = remember(file) {
     val texts = PageTexts { bitmaps.searchable(file, it) }
@@ -19,6 +19,7 @@ internal fun rememberPageMarks(file: File, state: MediaViewerState, bitmaps: Pag
         find = DocumentFind(),
         texts = texts,
         selection = selection,
+        links = DocumentLinks(read = { bitmaps.links(file, it) }, browse = { state.browse(it) }),
         onCopy = { selection.text(texts)?.let { copyTextToClipboard(it) } },
         onFind = { state.openFind(selection.text(texts)) }
     )

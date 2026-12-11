@@ -26,19 +26,29 @@ private class LastTap(var page: Int = -1, var glyph: Int = -1, var atMs: Long = 
  * drag, selects from the glyph pressed to the glyph nearest the pointer; a double-click selects a
  * word; a right click with a selection opens its menu. A press off the text clears the selection
  * and is left unconsumed, so the scroll's pan takes it. The pointer is an I-beam over text.
+ *
+ * Links (R111-130): the pointer is a hand over one, and its hint shows. A click on it follows it; a
+ * press on it that moves is a selection drag if it started on text, and nothing otherwise.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun Modifier.selectText(page: Int, scale: Float, marks: PageMarks): Modifier {
-    var overText by remember { mutableStateOf(false) }
+    var icon by remember { mutableStateOf(PointerIcon.Default) }
     val last = remember { LastTap() }
     val selection = marks.selection
+    val links = marks.links
     return this
         .onPointerEvent(PointerEventType.Move) { event ->
             val at = event.changes.first().position
-            overText = marks.texts.cached(page)?.glyphAt(at.x / scale, at.y / scale) != null
+            val link = links.cached(page)?.linkAt(at.x / scale, at.y / scale)
+            val overText = marks.texts.cached(page)?.glyphAt(at.x / scale, at.y / scale) != null
+            icon = if (link != null) PointerIcon.Hand else if (overText) PointerIcon.Text else PointerIcon.Default
+            links.hover = link?.let { LinkHover(page, it, at) } ?: links.hover?.takeUnless { it.page == page }
         }
-        .pointerHoverIcon(if (overText) PointerIcon.Text else PointerIcon.Default)
+        .onPointerEvent(PointerEventType.Exit) {
+            if (links.hover?.page == page) links.hover = null
+        }
+        .pointerHoverIcon(icon)
         .pointerInput(page, scale, marks) {
             awaitEachGesture {
                 // Any button: `awaitFirstDown` waits for the primary one, and a right click opens the menu.
@@ -52,10 +62,20 @@ internal fun Modifier.selectText(page: Int, scale: Float, marks: PageMarks): Mod
                     }
                     return@awaitEachGesture
                 }
+                val x = down.position.x / scale
+                val y = down.position.y / scale
+                val link = links.cached(page)?.linkAt(x, y)
                 val text = marks.texts.cached(page)
-                val glyph = text?.glyphAt(down.position.x / scale, down.position.y / scale)
+                val glyph = text?.glyphAt(x, y)
+                if (link != null) {
+                    down.consume()
+                    if (releasedInPlace(down.position, viewConfiguration.touchSlop)) {
+                        links.follow(link)
+                        return@awaitEachGesture
+                    }
+                }
                 if (text == null || glyph == null) {
-                    selection.clear()
+                    if (link == null) selection.clear()
                     return@awaitEachGesture
                 }
                 down.consume()
@@ -75,6 +95,19 @@ internal fun Modifier.selectText(page: Int, scale: Float, marks: PageMarks): Mod
                 }
             }
         }
+}
+
+/** Waits for the press to lift: true when it lifts within [slop] of [from], false once it moves past. */
+private suspend fun AwaitPointerEventScope.releasedInPlace(from: Offset, slop: Float): Boolean {
+    while (true) {
+        val change = awaitPointerEvent().changes.first()
+        if (!change.pressed) {
+            change.consume()
+            return true
+        }
+        if ((change.position - from).getDistance() > slop) return false
+        change.consume()
+    }
 }
 
 /** Follows the pressed pointer until it lifts, calling [onMove] once it has moved past [slop]. */

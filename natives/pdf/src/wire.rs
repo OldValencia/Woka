@@ -3,10 +3,10 @@
 
 use std::io::{self, Read, Write};
 
-pub const PROTOCOL: u32 = 4;
+pub const PROTOCOL: u32 = 5;
 
 /// The operations this worker answers, as `HELLO` lists them.
-pub const OPS: [u8; 5] = [0, 1, 2, 3, 4];
+pub const OPS: [u8; 6] = [0, 1, 2, 3, 4, 5];
 
 /// A request frame larger than this is the two sides out of step, not a real request: the
 /// largest real one is an `OPEN` with a long path and a password.
@@ -41,6 +41,11 @@ pub enum Request {
     },
     /// A page's text and glyph boxes (R111-103).
     Text {
+        doc: u32,
+        page: u32,
+    },
+    /// A page's links and where they go (R111-130).
+    Links {
         doc: u32,
         page: u32,
     },
@@ -111,6 +116,10 @@ fn parse(op: u8, mut body: Body) -> Option<Request> {
         },
         3 => Request::Close { doc: body.u32()? },
         4 => Request::Text {
+            doc: body.u32()?,
+            page: body.u32()?,
+        },
+        5 => Request::Links {
             doc: body.u32()?,
             page: body.u32()?,
         },
@@ -230,6 +239,10 @@ mod tests {
         assert_eq!(
             one(&frame(4, 3, &text)).unwrap(),
             Some((3, Request::Text { doc: 5, page: 6 }))
+        );
+        assert_eq!(
+            one(&frame(5, 4, &text)).unwrap(),
+            Some((4, Request::Links { doc: 5, page: 6 }))
         );
     }
 

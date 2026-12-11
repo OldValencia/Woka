@@ -202,6 +202,67 @@ fn glyphs(body: &[u8]) -> Vec<(String, [f32; 4])> {
         .collect()
 }
 
+/// Two 200 × 100 pt pages; the first has a link of each kind the worker reads, and a `/Launch`
+/// link it leaves out.
+fn links_pdf() -> Vec<u8> {
+    let annots = [
+        "<< /Subtype /Link /Rect [10 10 50 30] /Dest [5 0 R /XYZ 0 80 null] >>",
+        "<< /Subtype /Link /Rect [60 10 100 30] /A << /S /GoTo /D [5 0 R /Fit] >> >>",
+        "<< /Subtype /Link /Rect [110 10 150 30] /Dest (chapter) >>",
+        "<< /Subtype /Link /Rect [160 10 190 30] /A << /S /URI /URI (https://example.com/a) >> >>",
+        "<< /Subtype /Link /Rect [10 60 50 90] /A << /S /Launch /F (calc.exe) >> >>",
+        "<< /Subtype /Link /Rect [100 90 60 60] /Dest /old >>",
+    ];
+    pdf_of(&[
+        "<< /Type /Catalog /Pages 2 0 R /Dests << /old [3 0 R /XYZ null null null] >> \
+         /Names << /Dests << /Kids [<< /Limits [(a) (d)] \
+         /Names [(apple) [3 0 R /Fit] (chapter) << /D [5 0 R /FitH 50] >>] >>] >> >> >>"
+            .to_string(),
+        "<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>".to_string(),
+        format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R /Annots [{}] >>",
+            annots.join(" ")
+        ),
+        stream("", ""),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 6 0 R >>".to_string(),
+        stream("", ""),
+    ])
+}
+
+/// A link of a `LINKS` reply: its sides, and its target page and top or its URI.
+#[derive(Debug, PartialEq)]
+enum Link {
+    Place([f32; 4], u32, Option<f32>),
+    Uri([f32; 4], String),
+}
+
+fn links(body: &[u8]) -> Vec<Link> {
+    let word = |at: usize| u32::from_le_bytes(body[at..at + 4].try_into().unwrap());
+    let float = |at: usize| f32::from_le_bytes(body[at..at + 4].try_into().unwrap());
+    let mut at = 4;
+    let links = (0..word(0))
+        .map(|_| {
+            let sides = [0, 1, 2, 3].map(|i| float(at + 4 * i));
+            at += 17;
+            match body[at - 1] {
+                0 => {
+                    at += 8;
+                    let top = Some(float(at - 4)).filter(|top| !top.is_nan());
+                    Link::Place(sides, word(at - 8), top)
+                }
+                _ => {
+                    let length = word(at) as usize;
+                    at += 4 + length;
+                    let uri = String::from_utf8(body[at - length..at].to_vec()).unwrap();
+                    Link::Uri(sides, uri)
+                }
+            }
+        })
+        .collect();
+    assert_eq!(at, body.len(), "the reply ends with its last link");
+    links
+}
+
 /// One 200 × 100 pt page covered by a 16 × 16 grey image, its left half a gradient and its right
 /// half a checker: what a scan is to the resampling that R111-003 saw seam.
 fn image_page_pdf() -> Vec<u8> {
@@ -245,12 +306,12 @@ fn hello_names_the_protocol_threads_engine_and_operations() {
     let (status, body) = Worker::start().call(0, &[]);
     assert_eq!(status, OK);
     let word = |at: usize| u32::from_le_bytes(body[at..at + 4].try_into().unwrap());
-    assert_eq!(word(0), 4, "protocol");
+    assert_eq!(word(0), 5, "protocol");
     assert!((1..=16).contains(&word(4)), "threads");
     assert_eq!(word(8), 12);
     assert_eq!(&body[12..24], b"hayro 0.10.0");
-    assert_eq!(word(24), 5);
-    assert_eq!(&body[28..], &[0, 1, 2, 3, 4]);
+    assert_eq!(word(24), 6);
+    assert_eq!(&body[28..], &[0, 1, 2, 3, 4, 5]);
 }
 
 #[test]
@@ -347,6 +408,34 @@ fn a_page_answers_its_text_with_each_glyphs_box() {
     );
     assert_eq!(
         worker.call(4, &page(1)).0,
+        BAD_REQUEST,
+        "a page it does not have"
+    );
+}
+
+#[test]
+fn a_page_answers_its_links_with_where_each_goes() {
+    let mut worker = Worker::start();
+    let path = fixture("links.pdf", &links_pdf());
+    assert_eq!(worker.open(1, &path).0, OK);
+    let page = |n: u32| [&1u32.to_le_bytes()[..], &n.to_le_bytes()].concat();
+    let (status, body) = worker.call(5, &page(0));
+    assert_eq!(status, OK);
+    assert_eq!(
+        links(&body),
+        vec![
+            Link::Place([10.0, 70.0, 50.0, 90.0], 1, Some(20.0)),
+            Link::Place([60.0, 70.0, 100.0, 90.0], 1, None),
+            Link::Place([110.0, 70.0, 150.0, 90.0], 1, Some(50.0)),
+            Link::Uri([160.0, 70.0, 190.0, 90.0], "https://example.com/a".into()),
+            Link::Place([60.0, 10.0, 100.0, 40.0], 0, None),
+        ],
+        "y down; the named one through the tree, the old one through /Dests, /Launch left out"
+    );
+    let (status, body) = worker.call(5, &page(1));
+    assert_eq!((status, links(&body)), (OK, vec![]), "a page without links");
+    assert_eq!(
+        worker.call(5, &page(2)).0,
         BAD_REQUEST,
         "a page it does not have"
     );

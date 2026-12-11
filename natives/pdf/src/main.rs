@@ -5,6 +5,7 @@
 // Started from a windowed app: no console window on Windows. Piped standard handles still work.
 #![windows_subsystem = "windows"]
 
+mod links;
 mod render;
 mod rights;
 mod store;
@@ -143,6 +144,7 @@ fn draw(store: &Store, queued: &Jobs, replies: &Sender<Reply>) {
                 renderer.render(store, doc, &region)
             }
             Request::Text { doc, page } => text::page_text(store, doc, page),
+            Request::Links { doc, page } => links::page_links(store, doc, page),
             _ => Err(BAD_REQUEST),
         };
         if replies.send((tag, answer)).is_err() {

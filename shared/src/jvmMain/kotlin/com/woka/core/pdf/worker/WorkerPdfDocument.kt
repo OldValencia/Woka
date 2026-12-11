@@ -2,6 +2,7 @@ package com.woka.core.pdf.worker
 
 import com.woka.core.pdf.PdfDocument
 import com.woka.core.pdf.PdfFailure
+import com.woka.core.pdf.PdfLinks
 import com.woka.core.pdf.PdfPageSize
 import com.woka.core.pdf.PdfPriority
 import com.woka.core.pdf.PdfRegion
@@ -40,7 +41,14 @@ internal class WorkerPdfDocument(
         if (isClosed.get()) return PdfText.Failed(PdfFailure.Closed)
         if (page !in pages.indices) return PdfText.Failed(PdfFailure.BadRequest)
         val answer = CompletableDeferred<PdfText>()
-        return scheduler.run(PdfJob.Text(record, priority, scheduler.nextOrder(), page, answer), answer)
+        return scheduler.run(PdfTextJob(record, priority, scheduler.nextOrder(), page, answer), answer)
+    }
+
+    override suspend fun links(page: Int, priority: PdfPriority): PdfLinks {
+        if (isClosed.get()) return PdfLinks.Failed(PdfFailure.Closed)
+        if (page !in pages.indices) return PdfLinks.Failed(PdfFailure.BadRequest)
+        val answer = CompletableDeferred<PdfLinks>()
+        return scheduler.run(PdfLinksJob(record, priority, scheduler.nextOrder(), page, answer), answer)
     }
 
     override fun close() {

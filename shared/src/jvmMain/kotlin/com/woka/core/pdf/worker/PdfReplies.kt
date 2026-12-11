@@ -120,7 +120,8 @@ internal object PdfReplies {
         return if (buffer.hasRemaining()) null else PdfPageText(glyphs)
     }
 
-    private fun text(buffer: ByteBuffer): String? {
+    /** `u32 n` + UTF-8; `null` when the count runs past the body. */
+    fun text(buffer: ByteBuffer): String? {
         val size = buffer.getInt()
         if (size < 0 || size > buffer.remaining()) return null
         val bytes = ByteArray(size)

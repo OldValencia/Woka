@@ -71,13 +71,14 @@ class DocumentSelection {
 }
 
 /**
- * What goes over a sheet besides its pixels: find's hits while [finding], the selection, and the
- * selection's menu actions. One per file, copied when [finding] changes.
+ * What goes over a sheet besides its pixels: find's hits while [finding], the selection, the
+ * selection's menu actions, and the links (R111-130). One per file, copied when [finding] changes.
  */
 data class PageMarks(
     val find: DocumentFind,
     val texts: PageTexts,
     val selection: DocumentSelection,
+    val links: DocumentLinks,
     val finding: Boolean = false,
     val onCopy: () -> Unit,
     val onFind: () -> Unit

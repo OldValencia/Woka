@@ -198,3 +198,52 @@ are moves that keep files under 150 lines.
   - a link to a web page;
   - a drag over a contents line, which still selects.
 - The pdf-reader status row says **done**, with the date.
+
+## Checked
+
+2026-12-11, on Linux:
+
+- **Tests.**
+  - `cargo test`: the wire round-trips op 5, `HELLO` says protocol 5 and ops 0–5. The worker test
+    gets five links back, each with its rectangle y down and its target: an explicit `/Dest`, a
+    `/GoTo` action, a named destination through the `/Names` tree, the catalog's own `/Dests`, and
+    a URI. The `/Launch` link is left out. `cargo clippy` and `cargo fmt --check` are clean.
+  - `PdfLinkReplyTest` 3/3 and `DocumentLinksTest` 4/4 are green.
+  - `PdfLinksUiTest` is 5/5 green, on the real worker. The fifth test checks a `file:` link: it
+    shows no hint, and a click on it opens nothing.
+- **Mutations.** Fourteen were made, and each failed at least one test.
+  - In the viewer:
+    - no scroll on a jump;
+    - a URI not opened;
+    - the first link at a point taken instead of the last;
+    - `file:` accepted;
+    - the hint's page counted from 0;
+    - every press on a link taken as a click;
+    - no hover.
+  - In the client and the worker:
+    - URIs not filtered when read;
+    - NaN kept as a top;
+    - bytes after the last link accepted;
+    - the `/XYZ` top read from the wrong index;
+    - the name tree's `/Limits` misread;
+    - the top not passed through the page's transform;
+    - `/GoTo` not read.
+
+  The URI-filter mutation first passed, because no test had a link Woka refuses. The `file:` link
+  was added to the fixture, and the mutation now fails.
+- **The ISO spec** through the worker's pipes:
+  - all 756 pages answer 3966 links in 0.13 s: 3915 places, all with a height, and 51 URIs;
+  - on the contents page, Foreword goes to page 6, Introduction to page 7, and "2 Conformance" to
+    page 9 at 464 pt. The heading's top is at 467 pt in `pdftotext -bbox`.
+- **`woka_pdf.exe`** is cross-built for protocol 5. It imports only Windows system DLLs, as before,
+  and runs as a GUI subsystem program.
+- **Build.** `:shared:build`: 2172 tests, 38 failed, 20 skipped. The failures are the environmental
+  baseline, plus `FolderDeleteConfirmUiTest`, which passes alone (2/2).
+- **Anti-FQN check:** clean. Every changed file is at most 150 lines.
+- **By eye** ([screenshot](../assets/r111-130-link.png)): the hint shows the URI 24 dp under the
+  pointer.
+- **Deviations:**
+  - `PdfJob.Text` became the top-level `PdfTextJob` in `PdfPageJobs.kt`, beside `PdfLinksJob`. A
+    nested class cannot live in another file.
+  - `PdfReplies.text(ByteBuffer)` is now internal, not private, so `PdfLinkReplies.kt` can read a
+    URI with it.

@@ -86,6 +86,8 @@ private fun DocumentPage(
     var shown by remember(file, page) { mutableStateOf(bitmaps.cached(file, page, bucket)?.let { PageBitmap(it, bucket) }) }
     // Its text, for selection, once it is shown (R111-129); find reads the same.
     LaunchedEffect(file, page) { marks.texts.get(page) }
+    // Its links, to follow (R111-130).
+    LaunchedEffect(file, page) { marks.links.get(page) }
     LaunchedEffect(file, page, bucket, priority) {
         bitmaps.render(file, page, bucket, priority)?.let { shown = PageBitmap(it, bucket) }
     }
@@ -120,5 +122,6 @@ private fun DocumentPage(
         SelectionLayer(marks.selection, page, marks.texts, scale)
         FindHits(marks.find.takeIf { marks.finding }, page, scale)
         SelectionMenuOn(page, marks)
+        LinkHint(page, marks.links)
     }
 }

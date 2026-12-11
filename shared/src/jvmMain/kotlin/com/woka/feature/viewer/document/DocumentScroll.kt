@@ -100,6 +100,7 @@ internal fun DocumentScroll(
 
         DocumentScrollEffects(file, view, state, dependencies, density)
         FindRevealEffect(marks.find, view, constraints.maxWidth, (INSET_START.value * density).roundToInt(), insetsWidth, density)
+        LinkJumpEffect(marks.links, view)
         LazyColumn(
             state = list,
             contentPadding = PaddingValues(start = INSET_START, top = INSET_TOP, end = INSET_END, bottom = INSET_BOTTOM),

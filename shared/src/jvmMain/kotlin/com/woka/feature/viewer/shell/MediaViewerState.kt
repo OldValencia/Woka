@@ -12,6 +12,7 @@ import com.woka.core.data.ScalePreset
 import com.woka.core.data.StillColorInfo
 import com.woka.core.ui.components.OriginalCompare
 import com.woka.core.ui.components.frames.FrameTransport
+import com.woka.core.utils.openInBrowser
 
 @Stable
 class MediaViewerState(initialId: String) {
@@ -57,6 +58,8 @@ class MediaViewerState(initialId: String) {
     // A PDF's selected text, as it is copied (R111-129); [selectionCleared] asks the stage to drop it.
     var selectedText by mutableStateOf<String?>(null)
     val selectionCleared = ViewerEvent()
+    // How a PDF's link to a web page or a mail address is opened (R111-130); a test swaps it.
+    var browse: (String) -> Unit = ::openInBrowser
     val lineEvent = ViewerEvent()
     var lineDirection by mutableStateOf(1)
     // A playing GIF's pictures come from one forward decode (`StreamedFramesEffect`, R110-005)

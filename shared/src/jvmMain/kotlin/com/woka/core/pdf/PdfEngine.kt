@@ -47,4 +47,7 @@ interface PdfDocument : AutoCloseable {
 
     /** Page [page]'s text and glyph boxes, for find and selection (R111-103). */
     suspend fun text(page: Int, priority: PdfPriority = PdfPriority.Visible): PdfText
+
+    /** Page [page]'s links and where each goes (R111-130). */
+    suspend fun links(page: Int, priority: PdfPriority = PdfPriority.Visible): PdfLinks
 }

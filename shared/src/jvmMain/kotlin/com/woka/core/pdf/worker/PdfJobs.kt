@@ -6,7 +6,6 @@ import com.woka.core.pdf.PdfPageSize
 import com.woka.core.pdf.PdfPriority
 import com.woka.core.pdf.PdfRegion
 import com.woka.core.pdf.PdfRender
-import com.woka.core.pdf.PdfText
 import kotlinx.coroutines.CompletableDeferred
 import java.io.File
 
@@ -107,28 +106,6 @@ internal sealed class PdfJob(val record: PdfRecord, val priority: PdfPriority, v
 
         override fun fail(failure: PdfFailure) {
             answer.complete(PdfRender.Failed(failure))
-        }
-    }
-
-    class Text(
-        record: PdfRecord,
-        priority: PdfPriority,
-        order: Long,
-        val page: Int,
-        val answer: CompletableDeferred<PdfText>
-    ) : OnPage(record, priority, order) {
-        override val carriesPixels = false
-
-        override fun frame(tag: Int): ByteArray = PdfWire.text(tag, record.doc, page)
-
-        override fun complete(reply: PdfReply): Boolean {
-            val text = PdfReplies.text(reply.body) ?: return false
-            answer.complete(PdfText.Read(text))
-            return true
-        }
-
-        override fun fail(failure: PdfFailure) {
-            answer.complete(PdfText.Failed(failure))
         }
     }
 }
