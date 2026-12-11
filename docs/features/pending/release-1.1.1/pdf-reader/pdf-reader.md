@@ -20,11 +20,13 @@ extras, searching a folder, and printing. The screens are R111-002's approved sc
 | [R111-124](tickets/R111-124-tiles-one-to-one.md) | Deep zoom's tiles drawn one to one once the zoom rests | **done** 2026-12-10 on Linux: 150 ms after the zoom stops, the tiles in view are drawn at the shown scale and copied to the screen pixel for pixel; while it moves, the last scale's tiles stay until the new ones cover the view. The author, on Windows: a wheel zoom on the ISO spec and a scan |
 | [R111-125](tickets/R111-125-pages-one-to-one.md) | Whole pages drawn one to one once the zoom rests | **done** 2026-12-10 on Linux: 150 ms after the scale stops, the pages in view are drawn whole at the shown scale, up to the 4096 px clamp, and copied to the screen pixel for pixel; tiles start only past the clamp. The author, on Windows: the ISO spec at Fit, two across and at 150 % |
 | [R111-121](tickets/R111-121-several-dropped-files.md) | Several dropped files show a notice and open nothing | **done** 2026-12-10 on Linux: more than one file, with no folder among them, opens nothing and shows the toast "Several files were dropped. Woka opens one file at a time." for 4.5 s; folders and one file behave as before. The author, on Windows: a drag from Explorer of several PDFs, one PDF and a folder with files |
-| [R111-102](../tickets/backlog.md#r111-102--passwords-and-owner-restrictions) | Open a protected PDF; say when the owner restricted it | Backlog |
+| [R111-102](tickets/R111-102-pdf-password.md) | A protected PDF asks for its password in the viewer | Ticket written 2026-12-11 |
+| [R111-127](../tickets/backlog.md#r111-127--a-protected-pdfs-tile-shows-a-lock) | A protected PDF's tile and chip show a lock | Backlog |
+| [R111-128](../tickets/backlog.md#r111-128--say-when-the-owner-restricted-a-pdf) | Say when the owner restricted a PDF | Backlog |
 | [R111-103](../tickets/backlog.md#r111-103--find-select-copy-links-outline) | Find, select and copy text; follow links and the outline | Backlog |
 | [R111-110](../tickets/backlog.md#r111-110--viewer-extras-copy-a-page-night-reading-presentation) | Copy a page, night reading, presentation mode | Backlog |
 | [R111-117](../tickets/backlog.md#r111-117--search-every-pdf-in-a-folder) | Search the text of every PDF in a folder, on request | Backlog |
 | [R111-118](../tickets/backlog.md#r111-118--print-a-pdf) | Print a PDF through the system's print path | Backlog |
 | [R111-126](../tickets/backlog.md#r111-126--decide-how-several-files-open) | Decide how several files open: a set, a folder with no path | Backlog: a decision for the author |
 
-Order: 101 → 122 → 119 → 120 → 123 → 124 → 125 → 121, then 102 → 103; 110, 117 and 118 after 103; 126 when the author decides.
+Order: 101 → 122 → 119 → 120 → 123 → 124 → 125 → 121, then 102 → 127 → 128 → 103; 110, 117 and 118 after 103; 126 when the author decides.

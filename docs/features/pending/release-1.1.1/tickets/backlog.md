@@ -15,13 +15,23 @@ dropped files (R111-121, a ticket now). R111-123, deep zoom, was cut from R111-1
 
 ## The reader: [`pdf-reader/`](../pdf-reader/pdf-reader.md)
 
-### R111-102 — Passwords and owner restrictions
+### R111-127 — A protected PDF's tile shows a lock
 
-A password-protected PDF asks for its password, in the grid tile's place and in the viewer; a wrong
-password says so. An owner-restricted PDF opens fully, with a notice that the owner restricted it and
-Woka does not enforce it. A locked tile shows the lock glyph, and its grid chip reads lock + `PDF`, as
-the carousel chip does (`#library/documents`, `Tax return 2025.pdf`; R111-119 draws the chip without
-the lock).
+Cut from "Passwords and owner restrictions" on 2026-12-11, when R111-102 became the password in the
+viewer. A PDF that needs a password shows a lock in its tile's place, where a damaged one shows the
+torn page, drawn as the torn page is. Its grid chip reads lock + `PDF`, and so does its carousel
+chip (`#library/documents`, `Tax return 2025.pdf`). The tile keeps the lock after the file is opened
+in the viewer: page 1 of a protected file is not drawn in the grid.
+
+### R111-128 — Say when the owner restricted a PDF
+
+Cut from "Passwords and owner restrictions" on 2026-12-11. A PDF whose owner restricted printing,
+copying text or changes opens fully, with the notice drawn in `#viewer/lease`: "The owner of this
+PDF restricted printing, copying text and changes. Woka shows it fully and does not enforce these
+restrictions." It has an OK button (decision 2026-12-10, `release-1.1.1.md`). The list names only
+what this file restricts. The permission bits are not public in hayro (R111-003), so the worker
+reads `/Encrypt` itself and its answer to an open carries them. The ISO spec restricts copying and
+changes, so it shows the notice.
 
 ### R111-103 — Find, select, copy, links, outline
 
