@@ -106,8 +106,8 @@ does each job, what it costs, and whether it is reliable enough to ship:
 
 **Downloaded 2026-12-10, temporarily in the repo:** `_temp/pdf-corpus/`. It holds pdf.js's 62-file
 performance suite, 96 JBIG2 cases, 14 edge cases including damaged files, and PDFium for Linux and
-macOS. Its `README.md` lists the sources and licences. **Delete `_temp/` once the author is back
-home** and the measurements are done. What is still missing from the list below: CAD drawings from
+macOS. Its `README.md` lists the sources and licences. **Deleted 2026-12-11** with `_temp/pdf-bench/`,
+once the author dropped PDFium (item 5 below); the files are in this ticket's history. What is still missing from the list below: CAD drawings from
 real projects, the Ghent suite, and signed PDFs, which the probe generates.
 
 Download into a folder outside the repo, like ISO 32000-1, and record where each file came from:
@@ -502,7 +502,8 @@ Needs Windows, macOS, the author's documents or an application install:
 5. A decision for R111-101: PDFium in-process, PDFium in a child process, or hayro behind a Rust
    shim. The numbers for it are above; the deciding measurements are item 3. **Decided 2026-12-10
    by the author: hayro in a worker process** (R111-101); whether PDFium joins it waits for items 2,
-   3 and 6.
+   3 and 6. **Decided 2026-12-11 by the author: PDFium does not join** (R111-101). Items 1, 2, 3
+   and 6 measured PDFium and the bench shim against hayro and are dropped with it; item 4 stays.
 6. `woka_hayro.dll` on Windows: `cargo build --release` in `_temp/pdf-bench/hayro-shim`, then
    `HayroFfm.java` over d01–d21 with a page-1 PNG each, and d05 with its password.
 

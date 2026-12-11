@@ -115,3 +115,8 @@ tests below.
   elsewhere in the suite are checked against a clean copy of the branch and reported); the anti-FQN
   check is clean; every file is under 150 lines.
 - The pdf-reader status table says **built, nothing visible yet**.
+
+## Checked on Windows (2026-12-11)
+
+- Checked by the author with the app: pages, covers and restarts behave on Windows. The hang in
+  `PdfDocumentCache` is R111-119's (its Checked on Windows).

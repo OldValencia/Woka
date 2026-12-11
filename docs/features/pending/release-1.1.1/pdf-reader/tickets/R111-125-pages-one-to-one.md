@@ -124,3 +124,7 @@ On Linux x64, 2026-12-10:
 - The anti-FQN check is clean. The longest file touched is `PdfDeepZoomUiTest.kt` at 148 lines.
 
 Not checked, left for the author's run on Windows: the ISO spec at Fit, two across and at 150 %.
+
+## Checked on Windows (2026-12-11)
+
+- Checked by the author: the ISO spec at Fit, two across and at 150 %.

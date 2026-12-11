@@ -247,3 +247,8 @@ are moves that keep files under 150 lines.
     nested class cannot live in another file.
   - `PdfReplies.text(ByteBuffer)` is now internal, not private, so `PdfLinkReplies.kt` can read a
     URI with it.
+
+## Checked on Windows (2026-12-11)
+
+- Checked by the author: the ISO spec's contents page, a web link in the browser, a drag over a
+  contents line.

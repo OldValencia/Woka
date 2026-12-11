@@ -256,3 +256,11 @@ author nothing.
   - search the ISO spec;
   - an OCR'd scan of their own, if they have one;
   - a scan without a text layer.
+
+## Checked on Windows (2026-12-11)
+
+- Checked by the author: find in the ISO spec, a scan with OCR and a scan without text.
+- **Fixed** (`7816f92`): Ctrl+F did nothing in the app. The window's key hook (`WindowKeys`) handed
+  it to `MainShell`'s library search before the viewer saw it, and the search field, not on screen,
+  logged a `FocusRequester` warning. The shell now asks the screen's handler first. The UI test
+  passed all along: it has no window hook.

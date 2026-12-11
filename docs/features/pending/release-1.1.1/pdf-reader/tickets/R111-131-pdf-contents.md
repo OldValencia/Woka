@@ -33,8 +33,9 @@ PDFDocEncoding, which is Latin-1 except 0x18–0x1F and 0x80–0x9F.
 - **The panel** (`.pdf-contents-panel`).
   - It sits 12 dp from the stage's left and 16 dp from its top, 264 dp wide, and at most the
     stage's height less 212 dp tall. It has a glass background, a 1 dp border, a 12 dp radius and
-    6 dp padding, and it scrolls inside.
-  - Its heading says "Contents" (13 sp, semibold), with a × to close it.
+    6 dp padding.
+  - Its heading says "Contents" (13 sp, semibold), with a × to close it. The heading stays; the
+    rows scroll under it (the author, 2026-12-11).
   - The pages move right to make room: the stage's left inset is 296 dp while the panel is open,
     instead of 96 dp.
   - The page strip hides while the panel is open, and comes back when the panel closes.
@@ -253,3 +254,15 @@ nothing, and the panel has nothing to list without the op (§4).
 - **Build.** `:shared:build`: 2183 tests, 36 failed, 20 skipped. The failures are the
   environmental baseline only.
 - **Anti-FQN check:** clean. Every changed file is at most 150 lines.
+
+## Checked on Windows (2026-12-11)
+
+- Checked by the author: Contents on the ISO spec, a jump deep into section 7, the current entry
+  following the scroll.
+- **Changed** (`7816f92`, the author): a PDF without an outline offers no Contents button. The
+  outline is read once the pages open, not when the panel does.
+- **Changed** (the author): the heading no longer scrolls away with the rows; it sits above them
+  and only the rows scroll. While the panel is open the owner's notice is centred over the pages,
+  right of the panel (`CONTENTS_PANEL_END`, 276 dp), so at 1024 px it no longer covers the panel.
+  The mockup has both. `PdfRestrictionUiTest` checks the notice starts right of the panel; without
+  the shift it fails (the notice from 202 px, the panel to 270).

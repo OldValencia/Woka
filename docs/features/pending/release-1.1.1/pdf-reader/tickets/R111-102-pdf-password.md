@@ -186,3 +186,11 @@ Not checked, left for the author's run on Windows: typing a password in the real
 viewer's window-wide keys are registered. The test harness does not register them. Also a protected
 PDF of their own, the tax form, the cache folder, and a restart.
 
+## Checked on Windows (2026-12-11)
+
+- Checked by the author: their own protected PDF and the tax form; nothing of it in the cache
+  folder; a restart asks again.
+- **Fixed** (`7816f92`): the carousel's preview of a protected file printed a stack trace for
+  "needs a password". It is now `PdfLockedException`, which `MediaThumbnails.decoded` answers quietly.
+- **Changed** (`7816f92`): the wrong-password text reads "Incorrect password. Try again." (the
+  author: the old one did not sound right).

@@ -144,3 +144,7 @@ say (§4).
   - pull the rebuilt `woka_pdf.exe`, or run `build.ps1`. A protocol-2 worker reads no PDF at all;
   - the ISO spec shows "copying text and changes";
   - their own restricted PDF, if they have one.
+
+## Checked on Windows (2026-12-11)
+
+- Checked by the author: the ISO spec shows the notice, and `OK` hides it.

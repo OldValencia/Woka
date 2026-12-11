@@ -257,3 +257,6 @@ Not checked, left for the author's run:
 The author, on Windows: `build.ps1` with MSVC, `dumpbin /dependents` and `cargo test` for the
 rebuilt `woka_pdf.exe`, then the same zoom on the ISO spec and on a scan.
 
+## Checked on Windows (2026-12-11)
+
+- Checked by the author: a wheel zoom deep into the ISO spec and a scan.

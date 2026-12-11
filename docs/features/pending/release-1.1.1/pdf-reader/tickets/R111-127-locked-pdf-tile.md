@@ -106,3 +106,7 @@ file is not damaged: R111-102 opens it. The tile should say why there is no page
     `TileChipUiTest` "a protected PDF's caption says locked", caught by a mutation).
 - **Left to the author, on Windows:** a protected PDF of their own in a folder shows the lock,
   before and after opening it in the viewer.
+
+## Checked on Windows (2026-12-11)
+
+- Checked by the author: the lock on a protected PDF's tile and chip in their own folder.

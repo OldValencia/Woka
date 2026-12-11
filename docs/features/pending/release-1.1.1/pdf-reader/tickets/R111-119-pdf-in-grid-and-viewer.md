@@ -249,3 +249,15 @@ no tile.
   - `.ai` is unchanged.
 - The pdf-reader status row says **done**, with the date. The author's `already_done.md` (not in
   git) no longer lists PDF as excluded.
+
+## Checked on Windows (2026-12-11)
+
+- Checked by the author against the handoff's list: the grid, the viewer, a drop from Explorer.
+  The MSI's `.pdf` association is counted done without a run (the author: the extension goes the
+  way the other formats' do).
+- **A hang found and fixed** (`e86e272`): `PdfDocumentCache` guarded its map with a coroutine
+  `Mutex`. On `ImageBitmapCache.ioDispatcher`'s two threads, `PdfStillDecoder` blocked one in
+  `runBlocking` around `open` while the chip's `chipFor` suspended in `isProtected`; the `Mutex` handed
+  its lock to a suspended chip with no thread to run on, and every PDF stopped drawing with nothing in
+  the log. The map is now guarded by a plain monitor, with nothing suspending inside it.
+  `PdfDocumentCacheDispatchTest` reproduced the hang before the fix and passes after it.

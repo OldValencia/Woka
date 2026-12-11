@@ -119,3 +119,21 @@ none of it is Kotlin. Splitting it would leave a worker without its build or its
 - `licenses.py` runs clean and `THIRD-PARTY.txt` lists every crate in `Cargo.lock` but `woka_pdf`.
 - `./gradlew.bat :shared:build` green (nothing in it changes; the rule stands).
 - The pdf-reader status table says **landed, open for the PDFium decision**, not done.
+
+## Checked on Windows (2026-12-11)
+
+- `build.ps1` with MSVC (`x86_64-pc-windows-msvc`, toolchain 1.97.0) wrote `woka_pdf.exe`, 6.9 MB,
+  committed in place of the cross build (`81b464c`). `dumpbin /dependents`: `api-ms-win-core-synch-l1-2-0`,
+  `bcryptprimitives`, `KERNEL32`, `ntdll`; no `VCRUNTIME*`, `MSVCP*` or `msvcrt`. Windows GUI
+  subsystem; with its input closed it exits 0.
+- `cargo test`: 20 passed; `long_document_memory` and `tiles_stitch_on_a_scan` ignored, as written.
+- `:shared:build` green on Windows.
+- Driven by hand over the author's own folder: every one of its 20 PDFs opened and drew page 1 in
+  milliseconds; the protected one answered `PASSWORD`.
+- `licenses.py`: 80 crates written, `THIRD-PARTY.txt` unchanged.
+- **PDFium does not join the worker** (the author, 2026-12-11). hayro drew every file tried: the
+  author's folder, the ISO spec, the scans, the R6/AES-256 tax form, and `jpx_numcomps.pdf`, which
+  kills PDFium. Printing (R111-118) can draw hayro's pages through `PrinterJob`; writing stays
+  PDFBox's, which PDFium could not replace (R111-003). A second engine would bring its own build per
+  platform and 5–6 MB for none of that. Asked again only if a file turns up that hayro draws wrong.
+  **R111-101 is done.**

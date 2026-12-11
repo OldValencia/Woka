@@ -134,3 +134,6 @@ On Linux x64, 2026-12-10:
 Not checked, left for the author's run: a wheel zoom on a real window, at rest and while it moves,
 and whether the zoom's first frame jumps before it reaches its anchor.
 
+## Checked on Windows (2026-12-11)
+
+- Checked by the author: a wheel zoom at rest and while it moves.

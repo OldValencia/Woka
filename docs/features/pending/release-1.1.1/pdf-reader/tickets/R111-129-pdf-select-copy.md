@@ -201,3 +201,7 @@ lines.
   - double-click a word;
   - drag in the margin, which should still pan;
   - Ctrl+C, which the headless run here did not check.
+
+## Checked on Windows (2026-12-11)
+
+- Checked by the author: a paragraph of the ISO spec into a text editor with Ctrl+C.

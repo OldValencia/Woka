@@ -358,3 +358,9 @@ The author, on Windows:
 - the reader as in Done when, on a real window;
 - from R111-119: the MSI offers `.pdf`, Explorer and a drop open the viewer, `.ai` unchanged;
 - R111-003's checks.
+
+## Checked on Windows (2026-12-11)
+
+- Checked by the author: the ISO spec scrolls; Fit, two across, 150 %; the position is kept.
+- **Fixed** (`7816f92`): the Pages across popover spread over the whole window; it is the mockup's
+  `.chrome-popover`, 244 dp wide, 14 dp padding, 12 dp radius, a 13 sp title.

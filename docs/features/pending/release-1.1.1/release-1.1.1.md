@@ -43,7 +43,7 @@ three building parts, a section each.
 | Part | What it owns | State |
 |---|---|---|
 | [`foundation/`](foundation/foundation.md) | The engine research (R111-001, R111-003), the prototype scenes (R111-002), two fixes (R111-004, R111-005) | R111-001, R111-004 done; R111-005 fixed on Linux; R111-002 and R111-003 in progress |
-| [`pdf-reader/`](pdf-reader/pdf-reader.md) | The worker that draws pages, the grid and the viewer, protected files, text, links and the outline, viewer extras, folder search, printing | R111-101 landed 2026-12-10 on Linux, open for the PDFium decision; the rest in the backlog |
+| [`pdf-reader/`](pdf-reader/pdf-reader.md) | The worker that draws pages, the grid and the viewer, protected files, text, links and the outline, viewer extras, folder search, printing | 101–103, 119–125 and 127–131 done, checked by the author on Windows 2026-12-11; PDFium does not join the worker; 110, 117, 118 in the backlog; 126 moved to `next_steps.md` |
 | [`pdf-editor/`](pdf-editor/pdf-editor.md) | The page list and save, tools on a page, assembling, redaction, stamps, revisions and signatures | Backlog |
 | [`pdf-tools/`](pdf-tools/pdf-tools.md) | Pages to images, the optimizer, splitting and extracting, document info and metadata, clean scan, compare | Backlog |
 
@@ -213,6 +213,8 @@ seams have to carry:
 | 2026-12-10 | Several dropped files open nothing and show a notice | Woka opens one file; a known gap |
 | 2026-12-10 | `.pdf` is registered in the MSI's file associations | The author |
 | 2026-12-10 | The optimizer and the editor's full tool set stay in 1.1.1 | The author |
+| 2026-12-11 | hayro alone draws PDF, in the `woka_pdf` worker; PDFium does not join it | hayro drew every file tried, including the one that crashes PDFium; a second engine adds a build per platform for nothing (R111-101) |
+| 2026-12-11 | Woka opens one file at a time; how several open waits in `next_steps.md` (R111-126) | The author |
 | 2026-12-11 | A PDF's password is kept in memory until Woka closes, per file; nothing drawn from a protected PDF is written to disk | Proposed in R111-102, for the author to confirm: a file reopens without asking, and its pages do not outlive the password in the cache folder |
 | 2026-12-10 | PDFium reads, PDFBox writes | R111-001: PDFBox renders 3.6× slower on the median page, same fidelity; the author agreed |
 | 2026-12-10 | Re-check the engines for the best possible choice; code from MIT/BSD/Apache projects may be taken and rewritten | The author: the fastest, best, most efficient solution, not the better of two |

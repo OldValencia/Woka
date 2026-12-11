@@ -87,3 +87,7 @@ On Linux x64, 2026-12-10:
 Not checked, left for the author's run on Windows: a drag from Explorer itself (several PDFs, one
 PDF, a folder with files beside it). No test here drives the AWT drop: `fileDrops` passes the file
 list to `WindowDrops.drop` unchanged, and the tests start there.
+
+## Checked on Windows (2026-12-11)
+
+- Checked by the author: a drag from Explorer of several PDFs, one PDF, and a folder.

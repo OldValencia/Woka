@@ -41,7 +41,8 @@ through the same path.
 
 ### R111-126 — Decide how several files open
 
-Added by the author 2026-12-11. A decision to make before any code. R111-121 opens nothing when
+Added by the author 2026-12-11. **Moved to `next_steps.md` → Backlog** (the author, 2026-12-11):
+for now Woka opens one file at a time, and this waits with no version. A decision to make before any code. R111-121 opens nothing when
 several files are dropped and says so; this block decides what opens instead. Two pictures, or a
 picture and a film, open together, as a folder does but with no folder's path behind it.
 
