@@ -310,6 +310,41 @@ fn entries(body: &[u8]) -> Vec<(u8, String, u32, Option<f32>)> {
     entries
 }
 
+/// One 200 × 100 pt page with a 4 × 4 grey image drawn at (10, 10)–(60, 35) in PDF space, the same
+/// image at (100, 10)–(150, 35) under a clip of x 100–125, and a stencil mask at (140, 60)–(190, 85).
+fn pictures_pdf() -> Vec<u8> {
+    let grey = "/Type /XObject /Subtype /Image /Width 4 /Height 4 /ColorSpace /DeviceGray                 /BitsPerComponent 8 /Filter /ASCIIHexDecode";
+    let mask = "/Type /XObject /Subtype /Image /Width 8 /Height 1 /ImageMask true                 /BitsPerComponent 1 /Filter /ASCIIHexDecode";
+    pdf_of(&[
+        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100]          /Resources << /XObject << /Im0 5 0 R /Mk 6 0 R >> >> /Contents 4 0 R >>"
+            .to_string(),
+        stream(
+            "",
+            "q 50 0 0 25 10 10 cm /Im0 Do Q              q 100 0 25 100 re W n 50 0 0 25 100 10 cm /Im0 Do Q              q 50 0 0 25 140 60 cm /Mk Do Q",
+        ),
+        stream(grey, &format!("{}>", "80".repeat(16))),
+        stream(mask, "AA>"),
+    ])
+}
+
+/// An `IMAGES` reply as `[left, top, right, bottom]` per rectangle.
+fn rectangles(body: &[u8]) -> Vec<[f32; 4]> {
+    let count = u32::from_le_bytes(body[0..4].try_into().unwrap()) as usize;
+    assert_eq!(
+        body.len(),
+        4 + count * 16,
+        "the reply ends with its last rectangle"
+    );
+    (0..count)
+        .map(|i| {
+            let at = 4 + i * 16;
+            [0, 4, 8, 12].map(|o| f32::from_le_bytes(body[at + o..at + o + 4].try_into().unwrap()))
+        })
+        .collect()
+}
+
 /// One 200 × 100 pt page covered by a 16 × 16 grey image, its left half a gradient and its right
 /// half a checker: what a scan is to the resampling that R111-003 saw seam.
 fn image_page_pdf() -> Vec<u8> {
@@ -353,12 +388,12 @@ fn hello_names_the_protocol_threads_engine_and_operations() {
     let (status, body) = Worker::start().call(0, &[]);
     assert_eq!(status, OK);
     let word = |at: usize| u32::from_le_bytes(body[at..at + 4].try_into().unwrap());
-    assert_eq!(word(0), 6, "protocol");
+    assert_eq!(word(0), 7, "protocol");
     assert!((1..=16).contains(&word(4)), "threads");
     assert_eq!(word(8), 12);
     assert_eq!(&body[12..24], b"hayro 0.10.0");
-    assert_eq!(word(24), 7);
-    assert_eq!(&body[28..], &[0, 1, 2, 3, 4, 5, 6]);
+    assert_eq!(word(24), 8);
+    assert_eq!(&body[28..], &[0, 1, 2, 3, 4, 5, 6, 7]);
 }
 
 #[test]
@@ -751,4 +786,40 @@ fn long_document_memory() {
         }
     }
     println!("{pages} pages in {:.1} s", started.elapsed().as_secs_f64());
+}
+
+#[test]
+fn a_page_answers_where_its_pictures_are_drawn() {
+    let mut worker = Worker::start();
+    assert_eq!(
+        worker.open(1, &fixture("pictures.pdf", &pictures_pdf())).0,
+        OK
+    );
+    let page = [1u32.to_le_bytes(), 0u32.to_le_bytes()].concat();
+    let (status, body) = worker.call(7, &page);
+    assert_eq!(status, OK);
+    assert_eq!(
+        rectangles(&body),
+        vec![[10.0, 65.0, 60.0, 90.0], [100.0, 65.0, 125.0, 90.0]],
+        "y down; the second cut by its clip; the stencil mask is ink, not a picture"
+    );
+    assert_eq!(
+        worker
+            .open(2, &fixture("no-pictures.pdf", &pages_pdf(1, "")))
+            .0,
+        OK
+    );
+    let none = [2u32.to_le_bytes(), 0u32.to_le_bytes()].concat();
+    let (status, body) = worker.call(7, &none);
+    assert_eq!(
+        (status, rectangles(&body)),
+        (OK, vec![]),
+        "a page with no image"
+    );
+    let past = [1u32.to_le_bytes(), 5u32.to_le_bytes()].concat();
+    assert_eq!(
+        worker.call(7, &past).0,
+        BAD_REQUEST,
+        "a page it does not have"
+    );
 }

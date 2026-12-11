@@ -6,6 +6,7 @@
 #![windows_subsystem = "windows"]
 
 mod dests;
+mod images;
 mod links;
 mod outline;
 mod render;
@@ -148,6 +149,7 @@ fn draw(store: &Store, queued: &Jobs, replies: &Sender<Reply>) {
             Request::Text { doc, page } => text::page_text(store, doc, page),
             Request::Links { doc, page } => links::page_links(store, doc, page),
             Request::Outline { doc } => outline::outline(store, doc),
+            Request::Images { doc, page } => images::page_images(store, doc, page),
             _ => Err(BAD_REQUEST),
         };
         if replies.send((tag, answer)).is_err() {

@@ -129,3 +129,26 @@ nothing, and the drawing without them would turn every photo into a negative (§
 - The author, on Windows: night reading on a report with photos, on the ISO spec at deep zoom, and
   after a restart.
 - The pdf-reader status row says **done**, with the date.
+
+## Checked
+
+- **Departures from the steps.**
+  - `drawPage` takes an offset and a size, not an `IntRect`, so the tiles draw through it too.
+  - While night reading is on, a sheet draws nothing over its dark paper until the page's pictures
+    are read, so a photo never shows as its negative; pictures are read at `Visible` for that reason.
+  - The setting is written through `PlaybackSettings.setPdfNightReading`, as the reading position is,
+    not through `SettingsMutations.kt`, which is at 145 lines.
+  - The strip is keyed on night reading, so its thumbnails load again when it turns; a thumbnail
+    whose pictures cannot be read stays as it is.
+  - `pictured` is `support/PdfPictureFixture.kt`'s `writePictured`, not a `PdfFixtures` property:
+    that file is at 147 lines.
+- **Tests:** `cargo test` (the wire's op 7, `HELLO` protocol 7, the worker test on two pictures, one
+  clipped, and a stencil mask), `cargo clippy -D warnings` and `cargo fmt --check` green;
+  `PdfImageReplyTest` 3, `NightMatrixTest` 3, `PdfNightUiTest` 2 green on Windows through the real
+  worker.
+- **`woka_pdf.exe`** rebuilt with `build.ps1`: GUI subsystem; imports `KERNEL32`, `ntdll`,
+  `bcryptprimitives` and `api-ms-win-core-synch` only.
+
+## Checked on Windows (2026-12-11)
+
+- Checked by the author: night reading on and off from the pill, apart from the app's theme.

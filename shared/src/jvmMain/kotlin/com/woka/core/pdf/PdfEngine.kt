@@ -53,4 +53,7 @@ interface PdfDocument : AutoCloseable {
 
     /** The document's outline, for Contents (R111-131). */
     suspend fun outline(priority: PdfPriority = PdfPriority.Visible): PdfOutline
+
+    /** Where page [page] draws its pictures, for night reading (R111-132). */
+    suspend fun images(page: Int, priority: PdfPriority = PdfPriority.Visible): PdfImages
 }

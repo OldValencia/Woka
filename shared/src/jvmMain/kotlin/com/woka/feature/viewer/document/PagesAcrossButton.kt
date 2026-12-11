@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,13 +36,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import com.woka.core.data.MediaItem
 import com.woka.core.ui.components.SegmentedControl
 import com.woka.core.ui.icons.Icons
 import com.woka.core.ui.theme.Theme
-import com.woka.feature.viewer.shell.MediaViewerState
 import com.woka.feature.viewer.shell.ViewerTooltip
-import com.woka.feature.viewer.shell.openFind
 import org.jetbrains.compose.resources.painterResource
 
 /** The pill's button and its popover, tagged for tests. */
@@ -52,34 +48,6 @@ const val PAGES_ACROSS_MENU_TAG = "pages-across-menu"
 
 private const val TITLE = "Pages across"
 private val MENU_SHAPE = RoundedCornerShape(12.dp)
-
-/**
- * How many pages a row of the open PDF holds, and how to change it (R111-120); whether find's bar
- * is open, and how to open it (R111-103); whether Contents is offered and open, and its toggle (R111-131).
- */
-@Immutable
-data class PagesAcrossControl(
-    val value: Int,
-    val finding: Boolean = false,
-    val onFind: () -> Unit = {},
-    val contents: Boolean = false,
-    val hasContents: Boolean = false,
-    val onContents: () -> Unit = {},
-    val onChange: (Int) -> Unit
-)
-
-/** The control for the open file: a PDF's, wired to the viewer's state; nothing for the rest or a locked PDF. */
-fun pagesAcrossFor(state: MediaViewerState, item: MediaItem?): PagesAcrossControl? {
-    if (item !is MediaItem.Document || state.documentLocked) return null
-    return PagesAcrossControl(
-        value = state.pagesAcross,
-        finding = state.finding,
-        onFind = { state.openFind() },
-        contents = state.contents,
-        hasContents = state.hasContents,
-        onContents = { state.contents = !state.contents }
-    ) { state.pagesAcross = it }
-}
 
 /**
  * Pages across, in the pill after the size control (`#pdf-across`): two pages side by side, opening

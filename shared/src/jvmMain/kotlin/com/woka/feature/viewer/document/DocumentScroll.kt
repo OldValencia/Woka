@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +68,7 @@ internal fun DocumentScroll(
     modifier: Modifier = Modifier
 ) {
     val viewport = remember { StageViewport() }
+    val night = dependencies.settings.settings.collectAsState().value.pdfNightReading
     BoxWithConstraints(modifier.fillMaxSize().onPlaced { viewport.coordinates = it }.testTag(DOCUMENT_STAGE_TAG)) {
         val density = LocalDensity.current.density
         val rows = remember(pages, state.pagesAcross) { PageRows(pages, state.pagesAcross) }
@@ -123,7 +125,7 @@ internal fun DocumentScroll(
                 .fillMaxHeight()
         ) {
             items(rows.rowCount) { row ->
-                val shown = marks.copy(finding = state.finding)
+                val shown = marks.copy(finding = state.finding, night = night)
                 DocumentRow(file, rows, row, scale, settled, view.priorityOf(row), dependencies.bitmaps, viewport, shown)
             }
         }

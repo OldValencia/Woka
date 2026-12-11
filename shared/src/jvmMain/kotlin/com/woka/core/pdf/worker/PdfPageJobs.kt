@@ -1,6 +1,7 @@
 package com.woka.core.pdf.worker
 
 import com.woka.core.pdf.PdfFailure
+import com.woka.core.pdf.PdfImages
 import com.woka.core.pdf.PdfLinks
 import com.woka.core.pdf.PdfOutline
 import com.woka.core.pdf.PdfPriority
@@ -75,5 +76,28 @@ internal class PdfOutlineJob(
 
     override fun fail(failure: PdfFailure) {
         answer.complete(PdfOutline.Failed(failure))
+    }
+}
+
+/** Where page [page] draws its pictures (R111-132), read by the worker's `IMAGES`. */
+internal class PdfImagesJob(
+    record: PdfRecord,
+    priority: PdfPriority,
+    order: Long,
+    val page: Int,
+    val answer: CompletableDeferred<PdfImages>
+) : PdfJob.OnPage(record, priority, order) {
+    override val carriesPixels = false
+
+    override fun frame(tag: Int): ByteArray = PdfWire.images(tag, record.doc, page)
+
+    override fun complete(reply: PdfReply): Boolean {
+        val pictures = PdfReplies.images(reply.body) ?: return false
+        answer.complete(PdfImages.Read(pictures))
+        return true
+    }
+
+    override fun fail(failure: PdfFailure) {
+        answer.complete(PdfImages.Failed(failure))
     }
 }

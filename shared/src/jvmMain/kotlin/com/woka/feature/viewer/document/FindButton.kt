@@ -21,14 +21,16 @@ import com.woka.feature.viewer.shell.ViewerTooltip
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-/** The pill's Find and Contents buttons, for tests. */
+/** The pill's Find, Contents and Night reading buttons, for tests. */
 const val PDF_FIND_TAG = "pdf-find"
 const val PDF_CONTENTS_TAG = "pdf-contents"
+const val PDF_NIGHT_TAG = "pdf-night"
 
 /**
- * A PDF's buttons in the pill: Pages across, Contents, then Find (`#pdf-across`, `#pdf-contents`,
- * `#pdf-find`). Find opens its bar or focuses its field again (R111-103); Contents opens and closes
- * the outline panel (R111-131). Each is tinted while what it opens is open.
+ * A PDF's buttons in the pill: Pages across, Contents, Find, then Night reading (`#pdf-across`,
+ * `#pdf-contents`, `#pdf-find`, `#pdf-night`). Find opens its bar or focuses its field again
+ * (R111-103); Contents opens and closes the outline panel (R111-131); Night reading darkens the
+ * pages (R111-132). Each is tinted while what it opens, or turns on, is.
  */
 @Composable
 fun DocumentPillButtons(control: PagesAcrossControl) {
@@ -40,6 +42,9 @@ fun DocumentPillButtons(control: PagesAcrossControl) {
         PillGap()
     }
     PillIconButton("Find (Ctrl+F)", Icons.Static.Search, control.finding, PDF_FIND_TAG, control.onFind)
+    PillGap()
+    val night = if (control.night) "Night reading: on" else "Night reading"
+    PillIconButton(night, Icons.Static.Moon, control.night, PDF_NIGHT_TAG, control.onNight)
 }
 
 @Composable

@@ -2,6 +2,7 @@ package com.woka.core.pdf.worker
 
 import com.woka.core.pdf.PdfDocument
 import com.woka.core.pdf.PdfFailure
+import com.woka.core.pdf.PdfImages
 import com.woka.core.pdf.PdfLinks
 import com.woka.core.pdf.PdfOutline
 import com.woka.core.pdf.PdfPageSize
@@ -56,6 +57,13 @@ internal class WorkerPdfDocument(
         if (isClosed.get()) return PdfOutline.Failed(PdfFailure.Closed)
         val answer = CompletableDeferred<PdfOutline>()
         return scheduler.run(PdfOutlineJob(record, priority, scheduler.nextOrder(), answer), answer)
+    }
+
+    override suspend fun images(page: Int, priority: PdfPriority): PdfImages {
+        if (isClosed.get()) return PdfImages.Failed(PdfFailure.Closed)
+        if (page !in pages.indices) return PdfImages.Failed(PdfFailure.BadRequest)
+        val answer = CompletableDeferred<PdfImages>()
+        return scheduler.run(PdfImagesJob(record, priority, scheduler.nextOrder(), page, answer), answer)
     }
 
     override fun close() {

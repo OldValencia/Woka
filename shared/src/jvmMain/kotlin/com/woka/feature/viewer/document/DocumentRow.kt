@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.woka.core.pdf.PdfPriority
@@ -66,7 +67,7 @@ internal fun DocumentRow(
  * bitmap it had, enlarged or shrunk, until the render at the new scale lands; at rest that render
  * is at the shown scale itself (R111-125). Past what that bitmap draws, the tiles of the part in
  * view over it (R111-123), and over all of it the selection (R111-129) and find's matches while the
- * bar is open (R111-103).
+ * bar is open (R111-103). Night reading darkens the paper and the pixels, but not the pictures (R111-132).
  */
 @Composable
 private fun DocumentPage(
@@ -88,6 +89,8 @@ private fun DocumentPage(
     LaunchedEffect(file, page) { marks.texts.get(page) }
     // Its links, to follow (R111-130).
     LaunchedEffect(file, page) { marks.links.get(page) }
+    // Its pictures, which night reading draws as they are (R111-132).
+    LaunchedEffect(file, page, marks.night) { if (marks.night) marks.pictures.get(page) }
     LaunchedEffect(file, page, bucket, priority) {
         bitmaps.render(file, page, bucket, priority)?.let { shown = PageBitmap(it, bucket) }
     }
@@ -104,7 +107,7 @@ private fun DocumentPage(
             .size((size.widthPt * scale / density).dp, (size.heightPt * scale / density).dp)
             .shadow(4.dp, SHEET_SHAPE, ambientColor = Theme.viewer.pageShadow, spotColor = Theme.viewer.pageShadow)
             .clip(SHEET_SHAPE)
-            .background(Theme.viewer.page)
+            .background(if (marks.night) nightColor(Theme.viewer.page) else Theme.viewer.page)
             .then(if (tiled) Modifier.tileWants(viewport, place, size, scale, s) { wants = it } else Modifier)
             .selectText(page, scale, marks)
             .testTag("$PAGE_SHEET_TAG${page + 1}")
@@ -115,10 +118,11 @@ private fun DocumentPage(
             Canvas(Modifier.fillMaxSize()) {
                 val ratio = scale / drawn.scale
                 val width = (drawn.bitmap.width * ratio).roundToInt()
-                drawImage(drawn.bitmap, dstSize = IntSize(width, (drawn.bitmap.height * ratio).roundToInt()))
+                val dst = IntSize(width, (drawn.bitmap.height * ratio).roundToInt())
+                drawPage(drawn.bitmap, IntOffset.Zero, dst, marks.night, marks.pictures.cached(page), scale)
             }
         }
-        wants?.takeIf { tiled }?.let { PageTileLayer(file, page, size, scale, it, bitmaps) }
+        wants?.takeIf { tiled }?.let { PageTileLayer(file, page, size, scale, it, bitmaps, marks) }
         SelectionLayer(marks.selection, page, marks.texts, scale)
         FindHits(marks.find.takeIf { marks.finding }, page, scale)
         SelectionMenuOn(page, marks)

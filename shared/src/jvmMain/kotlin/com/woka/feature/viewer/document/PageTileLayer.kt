@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
 import com.woka.core.pdf.PdfPageSize
+import com.woka.core.pdf.PdfPicture
 import com.woka.core.pdf.PdfPriority
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -70,7 +71,8 @@ internal fun Modifier.tileWants(
 /**
  * A deep zoom's tiles over a sheet (R111-123): the ones [wants] names, drawn as they land, over the
  * whole page's bitmap below. A tile no longer wanted is cancelled and dropped. At a new tile scale
- * the last scale's tiles stay under the new ones until these cover the view (R111-124).
+ * the last scale's tiles stay under the new ones until these cover the view (R111-124). They are
+ * drawn as the page below them is, darkened while night reading is on (R111-132).
  */
 @Composable
 internal fun PageTileLayer(
@@ -79,7 +81,8 @@ internal fun PageTileLayer(
     size: PdfPageSize,
     scale: Float,
     wants: TileWants,
-    bitmaps: PageBitmaps
+    bitmaps: PageBitmaps,
+    marks: PageMarks
 ) {
     val sets = remember(file, page) { TileSets(wants.s) }
     val jobs = remember(file, page) { HashMap<Tile, Job>() }
@@ -115,15 +118,16 @@ internal fun PageTileLayer(
         sets.covered(wants.visible)
     }
     Canvas(Modifier.fillMaxSize()) {
-        sets.back?.let { drawTiles(it, size, scale) }
-        drawTiles(sets.front, size, scale)
+        val pictures = marks.pictures.cached(page)
+        sets.back?.let { drawTiles(it, size, scale, marks.night, pictures) }
+        drawTiles(sets.front, size, scale, marks.night, pictures)
     }
 }
 
-/** [set]'s tiles, each where its own tile scale puts it at [scale]. */
-private fun DrawScope.drawTiles(set: TileSet, size: PdfPageSize, scale: Float) {
+/** [set]'s tiles, each where its own tile scale puts it at [scale], as [drawPage] draws a page. */
+private fun DrawScope.drawTiles(set: TileSet, size: PdfPageSize, scale: Float, night: Boolean, pictures: List<PdfPicture>?) {
     for ((tile, bitmap) in set.shown) {
         val at = tileOnScreen(tile, size, set.s, scale)
-        drawImage(bitmap, dstOffset = IntOffset(at.left, at.top), dstSize = IntSize(at.width, at.height))
+        drawPage(bitmap, IntOffset(at.left, at.top), IntSize(at.width, at.height), night, pictures, scale)
     }
 }

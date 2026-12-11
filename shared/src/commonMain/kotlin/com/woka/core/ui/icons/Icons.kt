@@ -54,6 +54,8 @@ object Icons {
         val Search = Res.drawable.magnifyingglass
         /** Phosphor's `list-bullets` — a PDF's Contents (R111-131), the prototype's `contents` glyph. */
         val Contents = Res.drawable.list_bullets
+        /** Phosphor's `moon` — a PDF's Night reading (R111-132). */
+        val Moon = Res.drawable.moon
         val Filter = Res.drawable.line_3_horizontal_decrease
         val Settings = Res.drawable.settings
         val Sort = Res.drawable.arrow_up_arrow_down

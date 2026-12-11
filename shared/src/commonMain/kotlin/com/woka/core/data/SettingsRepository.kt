@@ -100,6 +100,9 @@ interface PlaybackSettings {
     /** Where a PDF was left (R111-120). */
     fun setReadingPosition(filePath: String, position: ReadingPosition)
 
+    /** Night reading on or off, for every PDF (R111-132). */
+    fun setPdfNightReading(on: Boolean)
+
     fun setDimWatchedVideos(enabled: Boolean)
     fun setCarryTracksAcrossFolder(enabled: Boolean)
     fun setSystemMediaControls(enabled: Boolean)

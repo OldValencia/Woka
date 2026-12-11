@@ -144,7 +144,7 @@ fun MediaViewerScreen(
         // From the list the carousel draws, so the two never disagree (R110-003).
         position = remember(state.currentId, mediaItems) { carouselPosition(state.currentId, mediaItems) },
         opening = startSizeMode(settings, activeItem),
-        pagesAcross = pagesAcrossFor(state, activeItem),
+        pagesAcross = pagesAcrossFor(state, activeItem, settings.pdfNightReading, settingsRepo::setPdfNightReading),
         playerContent = playerContent
     )
 }
