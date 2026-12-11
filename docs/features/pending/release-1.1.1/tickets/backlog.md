@@ -53,6 +53,31 @@ system's print path, picked after R111-003. It is checked on "Microsoft Print to
 of a virtual printer are recorded (`next_steps.md` 1.1.6). 1.1.6 prints images and contact sheets
 through the same path.
 
+### R111-126 — Decide how several files open
+
+Added by the author 2026-12-11. A decision to make before any code. R111-121 opens nothing when
+several files are dropped and says so; this block decides what opens instead. Two pictures, or a
+picture and a film, open together, as a folder does but with no folder's path behind it.
+
+The options weighed on 2026-12-11:
+- **The folder, with the files selected.** Only when they share a folder. Nothing new, but the
+  viewer walks the whole folder, not the files dropped.
+- **The viewer over the list, with no grid.** The strip holds only the files dropped. Closing the
+  viewer returns to the first file's folder, and the list is gone.
+- **A set: a folder with no path.** A grid of only these files, the path bar reading "2 files", the
+  viewer walking the set and returning to its grid. Recommended. The cost is everything the grid
+  ties to a folder's path: the remembered sort and scroll, the sweep of temporary files, the offer
+  to link, paste and move into the folder, and watching for new files. Each needs an answer with no
+  path, and that audit sizes the ticket.
+
+To decide with it:
+- the set's order: as dropped, or by name;
+- a limit on how many files a set holds;
+- whether a set lives until it is closed or has a place in the sidebar;
+- whether `Woka.exe a.jpg b.jpg`, which Explorer's "Open with" sends for several files, opens the
+  same way (`docs/launch.md` names one path today);
+- comparing two pictures side by side is 1.1.3's mode, which R111-116 reuses, and is not this.
+
 ---
 
 ## The editor: [`pdf-editor/`](../pdf-editor/pdf-editor.md)

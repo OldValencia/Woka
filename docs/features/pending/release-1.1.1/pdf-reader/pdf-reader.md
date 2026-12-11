@@ -25,5 +25,6 @@ extras, searching a folder, and printing. The screens are R111-002's approved sc
 | [R111-110](../tickets/backlog.md#r111-110--viewer-extras-copy-a-page-night-reading-presentation) | Copy a page, night reading, presentation mode | Backlog |
 | [R111-117](../tickets/backlog.md#r111-117--search-every-pdf-in-a-folder) | Search the text of every PDF in a folder, on request | Backlog |
 | [R111-118](../tickets/backlog.md#r111-118--print-a-pdf) | Print a PDF through the system's print path | Backlog |
+| [R111-126](../tickets/backlog.md#r111-126--decide-how-several-files-open) | Decide how several files open: a set, a folder with no path | Backlog: a decision for the author |
 
-Order: 101 → 122 → 119 → 120 → 123 → 124 → 125 → 121, then 102 → 103; 110, 117 and 118 after 103.
+Order: 101 → 122 → 119 → 120 → 123 → 124 → 125 → 121, then 102 → 103; 110, 117 and 118 after 103; 126 when the author decides.
