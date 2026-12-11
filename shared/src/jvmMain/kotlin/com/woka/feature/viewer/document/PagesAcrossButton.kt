@@ -55,9 +55,9 @@ private val MENU_SHAPE = RoundedCornerShape(14.dp)
 @Immutable
 data class PagesAcrossControl(val value: Int, val onChange: (Int) -> Unit)
 
-/** The control for the open file: a PDF's, wired to the viewer's state; nothing for the rest. */
+/** The control for the open file: a PDF's, wired to the viewer's state; nothing for the rest or a locked PDF. */
 fun pagesAcrossFor(state: MediaViewerState, item: MediaItem?): PagesAcrossControl? =
-    if (item is MediaItem.Document) PagesAcrossControl(state.pagesAcross) { state.pagesAcross = it } else null
+    if (item is MediaItem.Document && !state.documentLocked) PagesAcrossControl(state.pagesAcross) { state.pagesAcross = it } else null
 
 /**
  * Pages across, in the pill after the size control (`#pdf-across`): two pages side by side, opening

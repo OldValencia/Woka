@@ -16,7 +16,7 @@ import kotlin.system.exitProcess
 /**
  * A stand-in for `woka_pdf` that speaks protocol 2 (`natives/pdf/README.md`) with a pool of
  * threads, and misbehaves on cue by the file's name: `open-crash`, `open-hang`, `open-panic`,
- * `open-locked` on `OPEN`; `draw-crash`, `draw-hang`, `draw-slow` on `RENDER`, and
+ * `open-locked` on `OPEN` (opened by `PDF_FIXTURE_PASSWORD`); `draw-crash`, `draw-hang`, `draw-slow` on `RENDER`, and
  * `draw-once-slow`, slow (2 s) only the first time any worker draws it. A file's text `pages=N`
  * gives it N pages of 100 × 50 pt (one without it); a missing file answers `IO`. It is strict where
  * the real one is lenient: more requests at once than it has threads, or a `RENDER` of a document
@@ -80,12 +80,15 @@ private class FakePdfWorker(private val threads: Int, private val protocol: Int,
         val path = ByteArray(request.getInt())
         request.get(path)
         val file = File(String(path, Charsets.UTF_8))
+        val secret = ByteArray(request.getInt())
+        request.get(secret)
         System.err.println("OPEN $doc")
         val name = file.name
         if (name.contains("open-crash")) exitProcess(9)
         if (name.contains("open-hang")) Thread.sleep(Long.MAX_VALUE)
         if (name.contains("open-panic")) return answered(tag, PdfWire.PANIC, ByteArray(0))
-        if (name.contains("open-locked")) return answered(tag, PdfWire.PASSWORD, ByteArray(0))
+        val unlocked = String(secret, Charsets.UTF_8) == PDF_FIXTURE_PASSWORD
+        if (name.contains("open-locked") && !unlocked) return answered(tag, PdfWire.PASSWORD, ByteArray(0))
         if (!file.isFile) return answered(tag, PdfWire.IO, ByteArray(0))
         val pages = Regex("pages=(\\d+)").find(file.readText())?.groupValues?.get(1)?.toInt() ?: 1
         open[doc] = file.path

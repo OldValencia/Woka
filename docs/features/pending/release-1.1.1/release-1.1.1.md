@@ -213,6 +213,7 @@ seams have to carry:
 | 2026-12-10 | Several dropped files open nothing and show a notice | Woka opens one file; a known gap |
 | 2026-12-10 | `.pdf` is registered in the MSI's file associations | The author |
 | 2026-12-10 | The optimizer and the editor's full tool set stay in 1.1.1 | The author |
+| 2026-12-11 | A PDF's password is kept in memory until Woka closes, per file; nothing drawn from a protected PDF is written to disk | Proposed in R111-102, for the author to confirm: a file reopens without asking, and its pages do not outlive the password in the cache folder |
 | 2026-12-10 | PDFium reads, PDFBox writes | R111-001: PDFBox renders 3.6× slower on the median page, same fidelity; the author agreed |
 | 2026-12-10 | Re-check the engines for the best possible choice; code from MIT/BSD/Apache projects may be taken and rewritten | The author: the fastest, best, most efficient solution, not the better of two |
 | 2026-12-10 | Two save modes stay: Save (incremental, with the recipe, revertible) and Export (flat, no history). A dialog explains the difference | The author: what Save keeps is the point, and the user needs to know it |

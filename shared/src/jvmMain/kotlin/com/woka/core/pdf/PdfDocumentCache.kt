@@ -1,5 +1,6 @@
 package com.woka.core.pdf
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -8,6 +9,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 /** Documents kept open for the grid and the viewer at once (R111-119), the worker's own bound. */
 const val OPEN_DOCUMENTS = 8
@@ -19,8 +21,11 @@ const val OPEN_DOCUMENTS = 8
  *
  * Keyed on path, size and modification time, so an edited file is a new entry; the old one ages
  * out. At most [capacity] are kept, the least recently used is closed. Only an opened document is
- * kept: a password asked for, or a failure, is answered and asked again next time, since R111-102
- * answers a password and a file can be replaced.
+ * kept: a password asked for, or a failure, is answered and asked again next time, since a file
+ * can be replaced.
+ *
+ * **A password given to [unlock] is kept until Woka closes** (R111-102), in memory only and per
+ * key, so the file opens again without asking and an edited file asks again. [open] passes it.
  *
  * **The open runs in the cache's own scope, not the caller's.** A tile scrolled away cancels its
  * caller, while a second tile may wait on the same open; cancelling the open would fail that one
@@ -36,11 +41,15 @@ class PdfDocumentCache(private val engine: PdfEngine, private val capacity: Int 
     /** In access order: the eldest is the least recently used. */
     private val entries = LinkedHashMap<Key, Deferred<PdfOpen>>(16, 0.75f, true)
 
+    private val passwords = ConcurrentHashMap<Key, String>()
+
+    private fun keyOf(file: File) = Key(file.absolutePath, file.length(), file.lastModified())
+
     suspend fun open(file: File, priority: PdfPriority): PdfOpen {
-        val key = Key(file.absolutePath, file.length(), file.lastModified())
+        val key = keyOf(file)
         val entry = mutex.withLock {
             entries.getOrPut(key) {
-                scope.async { engine.open(PdfSource.OnDisk(file), priority = priority) }
+                scope.async { engine.open(PdfSource.OnDisk(file), passwords[key], priority) }
             }
         }
         val opened = entry.await()
@@ -51,6 +60,24 @@ class PdfDocumentCache(private val engine: PdfEngine, private val capacity: Int 
         evictBeyondCapacity()
         return opened
     }
+
+    /**
+     * Opens [file] with [password]. On `Opened` the password is kept and the document becomes the
+     * file's entry; a wrong password keeps nothing. Run in the cache's scope, as [open] runs.
+     */
+    suspend fun unlock(file: File, password: String): PdfOpen {
+        val key = keyOf(file)
+        val opened = scope.async { engine.open(PdfSource.OnDisk(file), password, PdfPriority.Visible) }.await()
+        if (opened !is PdfOpen.Opened) return opened
+        passwords[key] = password
+        val replaced = mutex.withLock { entries.put(key, CompletableDeferred(opened)) }
+        (replaced?.takeIf { it.isCompleted }?.await() as? PdfOpen.Opened)?.document?.close()
+        evictBeyondCapacity()
+        return opened
+    }
+
+    /** Whether [file], as it is now, was opened by a password: what is drawn from it stays off the disk. */
+    fun unlocked(file: File): Boolean = passwords.containsKey(keyOf(file))
 
     /**
      * Closes the least recently used opened documents past [capacity]. One still opening is never

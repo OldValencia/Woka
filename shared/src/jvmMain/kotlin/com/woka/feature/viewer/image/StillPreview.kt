@@ -69,7 +69,9 @@ internal object StillPreview {
         val decoded = displayable(file, decodeSmall(file, frameIndex))
         val source = AppliedStillEdits.apply(file, frameIndex, decoded)
         val scaled = source.scaledToPreview()
-        runCatching { cached.writeBytes(scaled.encodeWebp()) }
+        // A protected PDF's pages stay in memory: on disk they would outlive its password (R111-102).
+        val decoder = stillDecoderFor(file)
+        if (decoder !is PdfStillDecoder || !decoder.unlocked(file)) runCatching { cached.writeBytes(scaled.encodeWebp()) }
         return scaled.toComposeImageBitmap()
     }
 

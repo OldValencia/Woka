@@ -43,6 +43,10 @@ class MediaViewerState(initialId: String) {
     // step — a row while the stage is up, one frame otherwise. ↑/↓ raise [lineEvent] on a PDF.
     var pagesAcross by mutableStateOf(1)
     var pageStride by mutableStateOf(1)
+    // A PDF waiting for its password (R111-102): the pill has nothing to size until it opens.
+    var documentLocked by mutableStateOf(false)
+    // A text field on the stage has focus: the viewer's window-wide keys stand aside.
+    var typing by mutableStateOf(false)
     val lineEvent = ViewerEvent()
     var lineDirection by mutableStateOf(1)
     // A playing GIF's pictures come from one forward decode (`StreamedFramesEffect`, R110-005)

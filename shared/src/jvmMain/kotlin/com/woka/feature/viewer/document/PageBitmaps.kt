@@ -25,9 +25,18 @@ import java.io.File
  */
 class PageBitmaps(private val documents: PdfDocumentCache) {
 
+    /** What the stage draws for [file]: its pages, the password form, or nothing (R111-102). */
+    suspend fun opening(file: File): DocumentOpening = when (val opened = documents.open(file, PdfPriority.Visible)) {
+        is PdfOpen.Opened -> DocumentOpening.Pages(opened.document.pages)
+        PdfOpen.NeedsPassword -> DocumentOpening.Locked
+        is PdfOpen.Failed -> DocumentOpening.Unreadable
+    }
+
     /** The document's page sizes in points, or null for a file that does not open. */
-    suspend fun pages(file: File): List<PdfPageSize>? =
-        (documents.open(file, PdfPriority.Visible) as? PdfOpen.Opened)?.document?.pages
+    suspend fun pages(file: File): List<PdfPageSize>? = (opening(file) as? DocumentOpening.Pages)?.sizes
+
+    /** Whether [password] opens [file]; the right one is kept until Woka closes. */
+    suspend fun unlock(file: File, password: String): Boolean = documents.unlock(file, password) is PdfOpen.Opened
 
     fun cached(file: File, page: Int, bucket: Float): ImageBitmap? = ImageBitmapCache[key(file, page, bucket)]
 
@@ -81,4 +90,14 @@ class PageBitmaps(private val documents: PdfDocumentCache) {
 
     private fun tileKey(file: File, page: Int, s: Float, tile: Tile): String =
         "${file.absolutePath}#pdf$page@$s/${tile.column},${tile.row}"
+}
+
+/** A document as its stage opens it. */
+sealed interface DocumentOpening {
+    data class Pages(val sizes: List<PdfPageSize>) : DocumentOpening
+
+    /** It needs a password, or the one kept is no longer right. */
+    data object Locked : DocumentOpening
+
+    data object Unreadable : DocumentOpening
 }

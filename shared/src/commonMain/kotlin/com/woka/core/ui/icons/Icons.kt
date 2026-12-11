@@ -20,6 +20,8 @@ object Icons {
         val Folder = Res.drawable.folder
         /** A torn page, drawn in Phosphor's line — a PDF tile that cannot be drawn (R111-119). */
         val FileTorn = Res.drawable.file_torn
+        /** A padlock, the mockup's `lock` — a PDF that needs its password (R111-102). */
+        val Lock = Res.drawable.lock
         /** Two pictures stacked — a grid tile's chip for a set of frames (R111-119). */
         val FramesStack = Res.drawable.frames_stack
         /** Two pages side by side — the reader's Pages across button (R111-120). */

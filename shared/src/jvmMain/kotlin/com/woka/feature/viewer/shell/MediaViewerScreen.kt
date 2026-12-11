@@ -104,7 +104,7 @@ fun MediaViewerScreen(
             MediaViewerPlayer(
                 modifier = playerModifier,
                 state = state,
-                media = media,
+                media = media ?: documentStandIn(activeItem),
                 mediaItems = mediaItems,
                 activeItem = activeItem,
                 mediaVolume = mediaVolume,
@@ -139,7 +139,7 @@ fun MediaViewerScreen(
         isInfoOpen = showInfoDialog,
         // On an HDR film or still, never a track — `hdrControlApplies` holds why (ME-303, ME-304).
         showHdrMode = activeItem !is MediaItem.Audio && hdrControlVisible(videoState?.streamHdrInfo?.toColour() ?: state.stillColor),
-        showSizeControl = activeItem !is MediaItem.Audio,
+        showSizeControl = activeItem !is MediaItem.Audio && !state.documentLocked,
         original = state.offeredOriginal(),
         // From the list the carousel draws, so the two never disagree (R110-003).
         position = remember(state.currentId, mediaItems) { carouselPosition(state.currentId, mediaItems) },

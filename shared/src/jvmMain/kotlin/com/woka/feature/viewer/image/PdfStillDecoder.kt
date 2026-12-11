@@ -59,6 +59,9 @@ internal object PdfStillDecoder : StillDecoder, KoinComponent {
     override fun frame(file: File, frameIndex: Int): ImageBitmap =
         draw(file, frameIndex, PdfRegion.MAX_SIDE, PdfPriority.Visible)
 
+    /** Whether [file] was opened by a password (R111-102): its previews are not written to disk. */
+    fun unlocked(file: File): Boolean = documents.unlocked(file)
+
     /** Page [frameIndex] drawn to fit [maxPx], never larger than its native size. */
     fun preview(file: File, frameIndex: Int, maxPx: Int): ImageBitmap =
         draw(file, frameIndex, maxPx, PdfPriority.Cover)

@@ -4,6 +4,7 @@ import com.woka.core.pdf.PdfDocument
 import com.woka.core.pdf.PdfDocumentCache
 import com.woka.core.pdf.PdfOpen
 import com.woka.core.pdf.PdfPriority
+import com.woka.support.PDF_FIXTURE_PASSWORD
 import com.woka.support.PdfTestEngines
 import com.woka.support.awaitTrue
 import kotlinx.coroutines.runBlocking
@@ -12,8 +13,10 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
  * The documents the grid and the viewer share (R111-119), against `FakePdfWorker`, which logs each
@@ -70,5 +73,24 @@ class PdfDocumentCacheTest {
         val locked = engines.file("open-locked")
         repeat(2) { assertEquals(PdfOpen.NeedsPassword, cache.open(locked, PdfPriority.Cover)) }
         assertEquals(2, engines.logged("OPEN").size)
+    }
+
+    @Test
+    fun `a wrong password keeps nothing`() = runBlocking {
+        val locked = engines.file("open-locked")
+        assertEquals(PdfOpen.NeedsPassword, cache.unlock(locked, "not it"))
+        assertFalse(cache.unlocked(locked))
+        assertEquals(PdfOpen.NeedsPassword, cache.open(locked, PdfPriority.Cover))
+    }
+
+    @Test
+    fun `the right password is kept until the file changes`() = runBlocking {
+        val locked = engines.file("open-locked")
+        val unlocked = assertIs<PdfOpen.Opened>(cache.unlock(locked, PDF_FIXTURE_PASSWORD)).document
+        assertTrue(cache.unlocked(locked))
+        assertSame(unlocked, assertIs<PdfOpen.Opened>(cache.open(locked, PdfPriority.Cover)).document)
+        locked.setLastModified(locked.lastModified() + 10_000)
+        assertFalse(cache.unlocked(locked), "an edited file asks again")
+        assertEquals(PdfOpen.NeedsPassword, cache.open(locked, PdfPriority.Cover))
     }
 }
