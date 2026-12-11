@@ -6,7 +6,7 @@ import javax.imageio.ImageIO
 import kotlin.test.Test
 
 /**
- * R111-001 (`docs/features/pending/release-1.1.1/tickets/R111-001-pdf-engine-spike.md`): PDFBox
+ * R111-001 (`docs/features/implemented/release-1.1.1/foundation/tickets/R111-001-pdf-engine-spike.md`): PDFBox
  * against PDFium on real documents. **It reports, it does not assert.**
  *
  * Driven by environment variables, because the corpus is the author's own files and never enters

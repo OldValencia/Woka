@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **State** | In progress: the reader drawn and approved 2026-12-10; the editor and the dialogs not drawn |
+| **State** | Done for 1.1.1: the reader drawn and approved 2026-12-10. The editor and the dialogs, not drawn, are carried by [1.1.2](../../../../pending/release-1.1.2/release-1.1.2.md) (the author, 2026-12-11) |
 | **Order** | After [R111-001](R111-001-pdf-engine-spike.md); before every UI ticket of 1.1.1 |
 | **Depends on** | R111-001 (what the engine can show — e.g. text selection boxes) |
 | **Feature** | [Woka 1.1.1 — foundation](../foundation.md) |

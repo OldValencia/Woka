@@ -5,7 +5,6 @@ Woka is a desktop media viewer and editor built with Compose Multiplatform. See
 
 ## Open work
 
-- [1.1.1 — the PDF reader](features/pending/release-1.1.1/release-1.1.1.md): opening and reading a PDF; the release ships the reader alone (the author, 2026-12-11)
 - [1.1.2 — the PDF editor and tools](features/pending/release-1.1.2/release-1.1.2.md): what 1.1.1 planned past reading, moved there on 2026-12-11; every later release one version on
 - [Video editor](features/pending/video-editor/video-editor.md)
 - [Video format coverage](features/pending/video-formats/tickets/backlog.md)
@@ -21,7 +20,8 @@ See [pending features](features/pending/) for the full set of plans.
 The phase summaries preserve the original plans and record the changes made as each phase shipped.
 The [1.0.9 release notes](features/implemented/viewer-editor-redesign/release-notes-1.0.9.md)
 cover the viewer and editor redesign; the [1.1.0 release notes](features/implemented/release-1.1.0/release-notes-1.1.0.md)
-cover chapters, GIF export and the folder's file operations.
+cover chapters, GIF export and the folder's file operations; the
+[1.1.1 release notes](features/implemented/release-1.1.1/release-notes-1.1.1.md) cover the PDF reader.
 
 ### Phase 1: Home Screen & Linked Folders (Foundation)
 
@@ -89,6 +89,10 @@ This phase describes the original Home screen, later replaced by the [sidebar](f
   - The folder confirms Delete and queues cancellable copies; the viewer lets go of large media under the editor.
   - Editor audio work moved to [1.1.7, now 1.1.8](features/pending/release-1.1.8/release-1.1.8.md).
   - Thirteen tickets, RD-101…RD-701, plus RD-801/802 built from their backlog blocks.
+- **Release 1.1.1 (done 2026-12-11):** [`features/implemented/release-1.1.1/`](features/implemented/release-1.1.1/release-1.1.1.md).
+  - PDF opens and reads: hayro draws pages in a worker process of its own; a scroll of pages, 1–4 across, deep zoom.
+  - Find, select and copy, links and Contents, protected files, copy a page, night reading, presentation.
+  - The editor, the tools, folder search and printing moved to [1.1.2](features/pending/release-1.1.2/release-1.1.2.md); a PDF's Edit is hidden until then.
 
 ### Phase 4: The Viewer (Preview & Carousel) — **verified**
 Verified end to end in the [viewer verification pass](features/implemented/media-viewer/viewer-verification-pass.md).

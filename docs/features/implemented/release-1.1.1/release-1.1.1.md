@@ -1,11 +1,14 @@
 # Woka 1.1.1 — PDF
 
+**Shipped 2026-12-11.** Every reader ticket is done; R111-002 and R111-003 closed for 1.1.1, their rest
+carried by 1.1.2. [Release notes](release-notes-1.1.1.md).
+
 ## Scope
 
 PDF becomes a format Woka opens and reads. Planned for 1.1.1 by the author on 2026-11-23, with an
 editor, tools and printing added on 2026-12-10. On 2026-12-11 the author released the reader alone
 as 1.1.1: the release had grown too large, and the editor, the tools, folder search and printing
-moved to [1.1.2](../release-1.1.2/release-1.1.2.md), every later release one version on. Until then
+moved to [1.1.2](../../pending/release-1.1.2/release-1.1.2.md), every later release one version on. Until then
 a PDF has no Edit in the grid's menu, the viewer's pill or its right-click (`PDF_EDITING_ENABLED`).
 The release covers:
 
@@ -33,14 +36,14 @@ reader's one open block.
 
 | Part | What it owns | State |
 |---|---|---|
-| [`foundation/`](foundation/foundation.md) | The engine research (R111-001, R111-003), the prototype scenes (R111-002), two fixes (R111-004, R111-005) | R111-001, R111-004, R111-005 done; R111-002 and R111-003 in progress, what is left of them serving 1.1.2 |
+| [`foundation/`](foundation/foundation.md) | The engine research (R111-001, R111-003), the prototype scenes (R111-002), two fixes (R111-004, R111-005) | Done; what is left of R111-002 and R111-003 is carried by 1.1.2 |
 | [`pdf-reader/`](pdf-reader/pdf-reader.md) | The worker that draws pages, the grid and the viewer, protected files, text, links and the outline, viewer extras | 101–103, 110, 119–125 and 127–133 done, checked by the author on Windows 2026-12-11; 117 and 118 moved to 1.1.2; 126 moved to `next_steps.md` |
-| [`pdf-editor/`](../release-1.1.2/pdf-editor/pdf-editor.md) | The page list and save, tools on a page, assembling, redaction, stamps, revisions and signatures | Moved to 1.1.2 (the author, 2026-12-11) |
-| [`pdf-tools/`](../release-1.1.2/pdf-tools/pdf-tools.md) | Pages to images, the optimizer, splitting and extracting, document info and metadata, clean scan, compare, folder search, printing | Moved to 1.1.2 (the author, 2026-12-11) |
+| [`pdf-editor/`](../../pending/release-1.1.2/pdf-editor/pdf-editor.md) | The page list and save, tools on a page, assembling, redaction, stamps, revisions and signatures | Moved to 1.1.2 (the author, 2026-12-11) |
+| [`pdf-tools/`](../../pending/release-1.1.2/pdf-tools/pdf-tools.md) | Pages to images, the optimizer, splitting and extracting, document info and metadata, clean scan, compare, folder search, printing | Moved to 1.1.2 (the author, 2026-12-11) |
 
 Order: `foundation/`, then the reader 101 → 122 → 119 → 120 → 121 → 102 → 103, then the viewer
 extras 110 → 132 → 133. R111-005 comes first: the build is red until it lands. 1.1.2's order and
-dependencies are [its own](../release-1.1.2/release-1.1.2.md#parts).
+dependencies are [its own](../../pending/release-1.1.2/release-1.1.2.md#parts).
 
 ## Architecture
 

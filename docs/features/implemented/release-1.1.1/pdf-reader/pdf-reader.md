@@ -30,8 +30,8 @@ scenes beside them), reproduced one to one (the author, 2026-12-10).
 | [R111-110](tickets/R111-110-copy-a-page.md) | Copy a page as a picture: Ctrl+C with nothing selected, or a page's menu | **Done** 2026-12-11, checked by the author on Windows |
 | [R111-132](tickets/R111-132-night-reading.md) | Night reading: pages darkened, every picture in them as it is | **Done** 2026-12-11, checked by the author on Windows |
 | [R111-133](tickets/R111-133-presentation.md) | Presentation: one page on the whole screen, with controls on a mouse move | **Done** 2026-12-11, checked by the author on Windows |
-| [R111-117](../../release-1.1.2/tickets/backlog.md#r111-117--search-every-pdf-in-a-folder) | Search the text of every PDF in a folder, on request | Moved to 1.1.2's [`pdf-tools/`](../../release-1.1.2/pdf-tools/pdf-tools.md) (the author, 2026-12-11) |
-| [R111-118](../../release-1.1.2/tickets/backlog.md#r111-118--print-a-pdf) | Print a PDF through the system's print path | Moved to 1.1.2's [`pdf-tools/`](../../release-1.1.2/pdf-tools/pdf-tools.md) (the author, 2026-12-11) |
+| [R111-117](../../../pending/release-1.1.2/tickets/backlog.md#r111-117--search-every-pdf-in-a-folder) | Search the text of every PDF in a folder, on request | Moved to 1.1.2's [`pdf-tools/`](../../../pending/release-1.1.2/pdf-tools/pdf-tools.md) (the author, 2026-12-11) |
+| [R111-118](../../../pending/release-1.1.2/tickets/backlog.md#r111-118--print-a-pdf) | Print a PDF through the system's print path | Moved to 1.1.2's [`pdf-tools/`](../../../pending/release-1.1.2/pdf-tools/pdf-tools.md) (the author, 2026-12-11) |
 | [R111-126](../tickets/backlog.md#r111-126--decide-how-several-files-open) | Decide how several files open: a set, a folder with no path | Moved to `next_steps.md` → Backlog (the author, 2026-12-11): Woka opens one file at a time for now |
 
 Order: 101 → 122 → 119 → 120 → 123 → 124 → 125 → 121, then 102 → 127 → 128 → 103 → 129 → 130 → 131, all done; then 110 → 132 → 133, all done; 117 and 118 moved to 1.1.2.

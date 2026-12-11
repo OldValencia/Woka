@@ -20,8 +20,11 @@ version on. The release covers:
 - printing.
 
 The tickets keep their `R111-` numbers. R111-003 researches each tool before it becomes a ticket
-("research, then decide"); what is left of it, and of R111-002's editor and dialog scenes, serves
-this release. Until R111-104 ships, a PDF has no Edit (`PDF_EDITING_ENABLED`).
+("research, then decide"). Both foundation tickets closed for 1.1.1 with work left that this
+release carries: [R111-002](../../implemented/release-1.1.1/foundation/tickets/R111-002-pdf-prototype-scenes.md)'s
+editor and dialog scenes, and
+[R111-003](../../implemented/release-1.1.1/foundation/tickets/R111-003-pdf-engine-recheck.md)'s OS engines,
+application timings, printing path and the editor's tools. Until R111-104 ships, a PDF has no Edit (`PDF_EDITING_ENABLED`).
 
 **Not in it**, as in 1.1.1: OCR or any AI API, filling forms, editing a page's own text,
 cryptographic signing, PDF/A conformance.
@@ -48,7 +51,7 @@ Dependencies of the rest:
 
 ## Architecture
 
-[1.1.1's umbrella](../release-1.1.1/release-1.1.1.md#architecture) holds it for both releases: writing
+[1.1.1's umbrella](../../implemented/release-1.1.1/release-1.1.1.md#architecture) holds it for both releases: writing
 is PDFBox, an edit is kept as an incremental update, assembling is the editor, and images go into a
 PDF as it says.
 

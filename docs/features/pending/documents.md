@@ -12,7 +12,7 @@ on 2026-12-10. **No version yet.** Two families:
 product — editing, undo, encodings on save, syntax — for files Woka only has to show; laying them out
 into PDF keeps one reader for everything.
 
-**Why waiting.** It shows through the PDF reader ([`release-1.1.1/pdf-reader/`](release-1.1.1/pdf-reader/pdf-reader.md):
+**Why waiting.** It shows through the PDF reader ([`release-1.1.1/pdf-reader/`](../implemented/release-1.1.1/pdf-reader/pdf-reader.md):
 R111-119, R111-120), which has to ship first, and the converter is not chosen: that is research,
 below.
 

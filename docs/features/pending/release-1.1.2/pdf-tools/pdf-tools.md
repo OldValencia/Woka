@@ -5,7 +5,7 @@ or made from it without the editor's page list — pages as images, the optimize
 extracting, document info and metadata, cleaning scans, comparing two versions — and, since
 2026-12-11, searching every PDF in a folder and printing, which were the reader's.
 
-**No architecture of its own** yet; [1.1.1's umbrella](../../release-1.1.1/release-1.1.1.md#architecture)
+**No architecture of its own** yet; [1.1.1's umbrella](../../../implemented/release-1.1.1/release-1.1.1.md#architecture)
 holds it. R111-003 researches each tool's engine or library before its block becomes a ticket.
 
 ## Status

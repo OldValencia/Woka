@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **State** | Specified |
+| **State** | Done for 1.1.1: the reader's engine chosen (hayro in a worker, 2026-12-10). The OS engines, application timings, printing and the editor's tools are carried by [1.1.2](../../../../pending/release-1.1.2/release-1.1.2.md) (the author, 2026-12-11) |
 | **Order** | After [R111-001](R111-001-pdf-engine-spike.md); before R111-101 promotes into a ticket |
 | **Depends on** | R111-001 (the probe and its numbers) |
 | **Feature** | [Woka 1.1.1 — foundation](../foundation.md) |

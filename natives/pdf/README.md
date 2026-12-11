@@ -2,7 +2,7 @@
 
 A small Rust program that opens PDFs with [hayro](https://github.com/LaurenzV/hayro) and draws
 regions of their pages on request. Woka starts it on first use and talks to it over its standard
-input and output (R111-101, `docs/features/pending/release-1.1.1/pdf-reader/`). It draws on a pool
+input and output (R111-101, `docs/features/implemented/release-1.1.1/pdf-reader/`). It draws on a pool
 of 2 to 4 threads, so the viewer's page and the grid's covers are drawn at once (R111-122).
 
 **Why a process and not a library inside Woka** (the umbrella's "Reading in a worker process"):
