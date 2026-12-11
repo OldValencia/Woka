@@ -44,20 +44,20 @@ private fun PdfScheduler.opened(entry: PdfSent.Opening, reply: PdfReply) {
         PdfWire.OK -> {
             record.openedIn = generation
             table.add(record)
-            val pages = PdfReplies.pageSizes(reply.body)
-            if (pages == null) {
+            val opened = PdfReplies.opened(reply.body)
+            if (opened == null) {
                 // Open in the worker but unusable: `settle` closes it there.
                 record.isClosed = true
                 job.fail(PdfFailure.EngineFailed)
                 return
             }
-            record.pages = pages
+            record.pages = opened.pages
             if (entry.isSolo) blame.acquit(record.key, isDrawing = false)
             if (job.isCancelled) {
                 // Nobody holds it: the caller gave up after it was sent.
                 record.isClosed = true
             } else {
-                job.answer.complete(PdfOpen.Opened(WorkerPdfDocument(this, record, pages)))
+                job.answer.complete(PdfOpen.Opened(WorkerPdfDocument(this, record, opened.pages, opened.restrictions)))
             }
         }
         PdfWire.PASSWORD -> job.answer.complete(PdfOpen.NeedsPassword)
@@ -79,7 +79,7 @@ private fun PdfScheduler.reopened(entry: PdfSent.Reopening, reply: PdfReply) {
         return
     }
     record.openedIn = generation
-    val pages = PdfReplies.pageSizes(reply.body)
+    val pages = PdfReplies.opened(reply.body)?.pages
     if (pages == null) {
         failWaiting(record, PdfFailure.EngineFailed)
         return

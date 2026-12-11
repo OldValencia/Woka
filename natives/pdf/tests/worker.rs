@@ -215,7 +215,7 @@ fn hello_names_the_protocol_threads_engine_and_operations() {
     let (status, body) = Worker::start().call(0, &[]);
     assert_eq!(status, OK);
     let word = |at: usize| u32::from_le_bytes(body[at..at + 4].try_into().unwrap());
-    assert_eq!(word(0), 2, "protocol");
+    assert_eq!(word(0), 3, "protocol");
     assert!((1..=16).contains(&word(4)), "threads");
     assert_eq!(word(8), 12);
     assert_eq!(&body[12..24], b"hayro 0.10.0");
@@ -260,9 +260,11 @@ fn a_page_opens_with_its_size_and_draws_where_its_content_is() {
         [
             &1u32.to_le_bytes()[..],
             &200f32.to_le_bytes(),
-            &100f32.to_le_bytes()
+            &100f32.to_le_bytes(),
+            &0u32.to_le_bytes()
         ]
-        .concat()
+        .concat(),
+        "one page, 200 × 100 pt, nothing restricted"
     );
 
     let (status, whole) = worker.render(7, 0, 1.0, 0.0, 0.0, 200, 100);

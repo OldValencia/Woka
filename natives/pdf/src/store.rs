@@ -11,6 +11,7 @@
 //! its next render.
 
 use crate::guarded;
+use crate::rights::restrictions;
 use crate::wire::{INVALID, IO, PASSWORD};
 use hayro::hayro_syntax::{LoadPdfError, Pdf};
 use std::collections::{HashMap, HashSet};
@@ -48,8 +49,9 @@ pub struct Store {
 
 impl Store {
     /// Opens `path` as `doc`, replacing what `doc` held; answers each page's size in points,
-    /// rotation applied, as the viewer lays the pages out.
-    pub fn open(&self, doc: u32, path: &str, password: &str) -> Result<Vec<(f32, f32)>, u8> {
+    /// rotation applied, as the viewer lays the pages out, and what its owner restricted
+    /// (`rights.rs`, R111-128).
+    pub fn open(&self, doc: u32, path: &str, password: &str) -> Result<(Vec<(f32, f32)>, u32), u8> {
         self.close(doc);
         let bytes = std::fs::read(path).map_err(|_| IO)?;
         let pdf = guarded(|| match Pdf::new_with_password(bytes, password) {
@@ -64,13 +66,14 @@ impl Store {
                 .map(|page| page.render_dimensions())
                 .collect())
         })?;
+        let restricted = guarded(|| Ok(restrictions(&pdf)))?;
         let held = Held {
             pdf: Arc::new(pdf),
             password: password.to_owned(),
             pages: PagesDrawn::default(),
         };
         self.write().insert(doc, held);
-        Ok(sizes)
+        Ok((sizes, restricted))
     }
 
     /// The document open as `doc`, for one render; a close meanwhile does not free it under it.

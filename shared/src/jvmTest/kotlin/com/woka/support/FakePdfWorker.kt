@@ -14,14 +14,14 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.system.exitProcess
 
 /**
- * A stand-in for `woka_pdf` that speaks protocol 2 (`natives/pdf/README.md`) with a pool of
+ * A stand-in for `woka_pdf` that speaks protocol 3 (`natives/pdf/README.md`) with a pool of
  * threads, and misbehaves on cue by the file's name: `open-crash`, `open-hang`, `open-panic`,
  * `open-locked` on `OPEN` (opened by `PDF_FIXTURE_PASSWORD`); `draw-crash`, `draw-hang`, `draw-slow` on `RENDER`, and
  * `draw-once-slow`, slow (2 s) only the first time any worker draws it. A file's text `pages=N`
- * gives it N pages of 100 × 50 pt (one without it); a missing file answers `IO`. It is strict where
- * the real one is lenient: more requests at once than it has threads, or a `RENDER` of a document
- * it does not hold, answers `BAD_REQUEST`, so a test sees the client break its window. Each request
- * is logged to stderr — the client's `woka_pdf.log` — as `OPEN <doc>`, `RENDER <doc>`, `CLOSE <doc>`.
+ * gives it N pages of 100 × 50 pt (one without it), `restricted` all three restrictions; a missing
+ * file answers `IO`. Stricter than the real one: more requests at once than it has threads, or a
+ * `RENDER` of a document it does not hold, answers `BAD_REQUEST`, so a test sees the client break
+ * its window. Requests are logged to stderr (`woka_pdf.log`): `OPEN <doc>`, `RENDER <doc>`, `CLOSE <doc>`.
  */
 fun main() {
     val threads = System.getProperty("woka.fake.threads")?.toInt() ?: 2
@@ -92,12 +92,13 @@ private class FakePdfWorker(private val threads: Int, private val protocol: Int,
         if (!file.isFile) return answered(tag, PdfWire.IO, ByteArray(0))
         val pages = Regex("pages=(\\d+)").find(file.readText())?.groupValues?.get(1)?.toInt() ?: 1
         open[doc] = file.path
-        val body = little(ByteArray(4 + pages * 8))
+        val body = little(ByteArray(4 + pages * 8 + 4))
         body.putInt(pages)
         repeat(pages) {
             body.putFloat(100f)
             body.putFloat(50f)
         }
+        body.putInt(if (name.contains("restricted")) 0b111 else 0)
         answered(tag, PdfWire.OK, body.array())
     }
 

@@ -38,7 +38,8 @@ const val DOCUMENT_STAGE_TAG = "document-stage"
  * reading position into the viewer's state, and only then draws [DocumentScroll], so a file does
  * not open at page 1 and jump.
  *
- * A file that does not open draws nothing, and a protected one its password form (R111-102).
+ * A file that does not open draws nothing, and a protected one its password form (R111-102). What
+ * the owner restricted is said over the pages until `OK` (R111-128).
  */
 @Composable
 internal fun DocumentStage(
@@ -63,7 +64,10 @@ internal fun DocumentStage(
         DocumentPassword(file, state, dependencies.bitmaps, modifier) { unlocks++ }
         return
     }
-    val sizes = (opening as? DocumentOpening.Pages)?.sizes?.takeIf { it.isNotEmpty() } ?: return
+    val pages = opening as? DocumentOpening.Pages
+    val sizes = pages?.sizes?.takeIf { it.isNotEmpty() } ?: return
+    // `OK` hides the owner's restrictions while this file is shown; opened again, they show again.
+    var noticed by remember(file) { mutableStateOf(false) }
     var opened by remember(file) { mutableStateOf<ReadingPosition?>(null) }
     LaunchedEffect(file, sizes) {
         val stored = dependencies.settings.settings.value.readingPositions[file.absolutePath]
@@ -74,16 +78,20 @@ internal fun DocumentStage(
     }
     val start = opened ?: return
     // One instance per file: what is saved when it leaves is that file's position, not the next's.
-    key(file) {
-        DocumentScroll(
-            file = file,
-            pages = sizes,
-            opening = start,
-            state = state,
-            dependencies = dependencies,
-            onSizeModeChange = onSizeModeChange,
-            modifier = modifier
-        )
+    Box(modifier.fillMaxSize()) {
+        key(file) {
+            DocumentScroll(
+                file = file,
+                pages = sizes,
+                opening = start,
+                state = state,
+                dependencies = dependencies,
+                onSizeModeChange = onSizeModeChange
+            )
+        }
+        if (pages.restrictions.isNotEmpty() && !noticed) {
+            RestrictionNotice(pages.restrictions, { noticed = true }, Modifier.align(Alignment.TopCenter))
+        }
     }
 }
 

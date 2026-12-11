@@ -61,6 +61,12 @@ enum class PdfPriority { Visible, Nearby, Cover, Background }
  */
 class PdfPixels(val width: Int, val height: Int, val rgba: ByteArray)
 
+/**
+ * What the owner of a PDF restricted (R111-128). Woka shows the file fully and does not enforce
+ * these; the viewer says so. In the order of the worker's bits (`natives/pdf/README.md`).
+ */
+enum class PdfRestriction { Printing, CopyingText, Changes }
+
 sealed interface PdfOpen {
     data class Opened(val document: PdfDocument) : PdfOpen
 

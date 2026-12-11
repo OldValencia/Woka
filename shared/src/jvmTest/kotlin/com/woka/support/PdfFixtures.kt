@@ -25,6 +25,9 @@ class PdfFixtures(private val folder: File) {
 
     val plain: File by lazy { write("two-pages.pdf", protect = false) }
     val locked: File by lazy { write("locked.pdf", protect = true) }
+
+    /** Opens without a password; its owner restricted printing, copying text and changes (R111-128). */
+    val restricted: File by lazy { write("restricted.pdf", protect = false, restrict = true) }
     val junk: File by lazy { File(folder, "junk.pdf").apply { writeText("not a PDF at all") } }
     val missing: File get() = File(folder, "missing.pdf")
 
@@ -75,7 +78,7 @@ class PdfFixtures(private val folder: File) {
         return target
     }
 
-    private fun write(name: String, protect: Boolean): File {
+    private fun write(name: String, protect: Boolean, restrict: Boolean = false): File {
         val target = File(folder, name)
         PDDocument().use { document ->
             listOf(PDRectangle(200f, 100f), PDRectangle(100f, 200f)).forEach { size ->
@@ -89,6 +92,15 @@ class PdfFixtures(private val folder: File) {
             }
             if (protect) {
                 val policy = StandardProtectionPolicy("owner", PDF_FIXTURE_PASSWORD, AccessPermission())
+                policy.encryptionKeyLength = 256
+                document.protect(policy)
+            }
+            if (restrict) {
+                val permissions = AccessPermission()
+                permissions.setCanPrint(false)
+                permissions.setCanExtractContent(false)
+                permissions.setCanModify(false)
+                val policy = StandardProtectionPolicy("owner", "", permissions)
                 policy.encryptionKeyLength = 256
                 document.protect(policy)
             }

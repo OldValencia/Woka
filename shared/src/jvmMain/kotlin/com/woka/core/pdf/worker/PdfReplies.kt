@@ -3,6 +3,7 @@ package com.woka.core.pdf.worker
 import com.woka.core.pdf.PdfPageSize
 import com.woka.core.pdf.PdfPixels
 import com.woka.core.pdf.PdfRegion
+import com.woka.core.pdf.PdfRestriction
 import java.io.DataInputStream
 import java.io.EOFException
 import java.nio.ByteBuffer
@@ -30,6 +31,9 @@ internal class PdfReply(val tag: Int, val status: Int, val body: ByteArray, val 
 
 /** What `HELLO` says: the protocol, how many requests it draws at once, the engine, its operations. */
 internal data class PdfHello(val protocol: Int, val threads: Int, val engine: String, val ops: Set<Int>)
+
+/** What an `OPEN` answers: each page's size, and what the owner restricted (R111-128). */
+internal class PdfOpenedBody(val pages: List<PdfPageSize>, val restrictions: Set<PdfRestriction>)
 
 /**
  * Reading the worker's replies, and believing nothing in one before it is checked: a body that
@@ -82,13 +86,19 @@ internal object PdfReplies {
         return PdfHello(protocol, threads, engine, ops)
     }
 
-    /** An `OPEN` reply's body: `u32 pages`, then each page's width and height in points. */
-    fun pageSizes(body: ByteArray): List<PdfPageSize>? {
+    /**
+     * An `OPEN` reply's body: `u32 pages`, each page's width and height in points, then
+     * `u32 restrictions`, bit 0 printing, bit 1 copying text, bit 2 changes.
+     */
+    fun opened(body: ByteArray): PdfOpenedBody? {
         val buffer = ByteBuffer.wrap(body).order(ByteOrder.LITTLE_ENDIAN)
         if (buffer.remaining() < 4) return null
         val count = buffer.getInt()
-        if (count < 0 || count.toLong() * 8 != buffer.remaining().toLong()) return null
-        return List(count) { PdfPageSize(buffer.getFloat(), buffer.getFloat()) }
+        if (count < 0 || count.toLong() * 8 + 4 != buffer.remaining().toLong()) return null
+        val pages = List(count) { PdfPageSize(buffer.getFloat(), buffer.getFloat()) }
+        val bits = buffer.getInt()
+        val restrictions = PdfRestriction.entries.filterIndexed { bit, _ -> bits and (1 shl bit) != 0 }.toSet()
+        return PdfOpenedBody(pages, restrictions)
     }
 
     private fun text(buffer: ByteBuffer): String? {

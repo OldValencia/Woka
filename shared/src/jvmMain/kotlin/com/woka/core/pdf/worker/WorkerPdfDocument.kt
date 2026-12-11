@@ -6,6 +6,7 @@ import com.woka.core.pdf.PdfPageSize
 import com.woka.core.pdf.PdfPriority
 import com.woka.core.pdf.PdfRegion
 import com.woka.core.pdf.PdfRender
+import com.woka.core.pdf.PdfRestriction
 import com.woka.core.pdf.PdfSource
 import kotlinx.coroutines.CompletableDeferred
 import java.util.concurrent.atomic.AtomicBoolean
@@ -19,7 +20,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal class WorkerPdfDocument(
     private val scheduler: PdfScheduler,
     private val record: PdfRecord,
-    override val pages: List<PdfPageSize>
+    override val pages: List<PdfPageSize>,
+    override val restrictions: Set<PdfRestriction>
 ) : PdfDocument {
     private val isClosed = AtomicBoolean(false)
 

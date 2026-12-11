@@ -3,7 +3,7 @@
 
 use std::io::{self, Read, Write};
 
-pub const PROTOCOL: u32 = 2;
+pub const PROTOCOL: u32 = 3;
 
 /// The operations this worker answers, as `HELLO` lists them.
 pub const OPS: [u8; 4] = [0, 1, 2, 3];

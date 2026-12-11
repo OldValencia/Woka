@@ -15,16 +15,6 @@ dropped files (R111-121, a ticket now). R111-123, deep zoom, was cut from R111-1
 
 ## The reader: [`pdf-reader/`](../pdf-reader/pdf-reader.md)
 
-### R111-128 — Say when the owner restricted a PDF
-
-Cut from "Passwords and owner restrictions" on 2026-12-11. A PDF whose owner restricted printing,
-copying text or changes opens fully, with the notice drawn in `#viewer/lease`: "The owner of this
-PDF restricted printing, copying text and changes. Woka shows it fully and does not enforce these
-restrictions." It has an OK button (decision 2026-12-10, `release-1.1.1.md`). The list names only
-what this file restricts. The permission bits are not public in hayro (R111-003), so the worker
-reads `/Encrypt` itself and its answer to an open carries them. The ISO spec restricts copying and
-changes, so it shows the notice.
-
 ### R111-103 — Find, select, copy, links, outline
 
 Search over the text layer with hits highlighted and next/previous; text selection by drag and

@@ -22,6 +22,8 @@ object Icons {
         val FileTorn = Res.drawable.file_torn
         /** A padlock, the mockup's `lock` — a PDF that needs its password (R111-102). */
         val Lock = Res.drawable.lock
+        /** A shield, the mockup's `shield` — a PDF whose owner restricted it (R111-128). */
+        val Shield = Res.drawable.shield
         /** Two pictures stacked — a grid tile's chip for a set of frames (R111-119). */
         val FramesStack = Res.drawable.frames_stack
         /** Two pages side by side — the reader's Pages across button (R111-120). */

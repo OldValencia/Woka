@@ -6,6 +6,7 @@
 #![windows_subsystem = "windows"]
 
 mod render;
+mod rights;
 mod store;
 mod wire;
 
@@ -118,7 +119,9 @@ fn draw(store: &Store, queued: &Jobs, replies: &Sender<Reply>) {
                 doc,
                 path,
                 password,
-            } => store.open(doc, &path, &password).map(sizes),
+            } => store
+                .open(doc, &path, &password)
+                .map(|(pages, restricted)| opened(pages, restricted)),
             Request::Render {
                 doc,
                 page,
@@ -170,13 +173,14 @@ fn hello(threads: usize) -> Vec<u8> {
     body
 }
 
-/// `u32 pages` · per page `f32 width` `f32 height`.
-fn sizes(pages: Vec<(f32, f32)>) -> Vec<u8> {
+/// `u32 pages` · per page `f32 width` `f32 height` · `u32 restrictions` (`rights.rs`).
+fn opened(pages: Vec<(f32, f32)>, restricted: u32) -> Vec<u8> {
     let mut body = (pages.len() as u32).to_le_bytes().to_vec();
     for (width, height) in pages {
         body.extend(width.to_le_bytes());
         body.extend(height.to_le_bytes());
     }
+    body.extend(restricted.to_le_bytes());
     body
 }
 

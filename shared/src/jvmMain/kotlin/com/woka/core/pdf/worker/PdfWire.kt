@@ -5,14 +5,14 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * The worker's requests, byte for byte as `natives/pdf/README.md` states protocol 2: little-endian,
+ * The worker's requests, byte for byte as `natives/pdf/README.md` states protocol 3: little-endian,
  * `u32 length · u8 op · u32 tag · body`. Pure — no process, no file — so `PdfWireTest` checks it
  * alone. The bounds the worker enforces are checked here first: a request the worker would refuse
  * by ending itself (a frame over 64 KiB) never leaves, and a width that does not fit its `u16` is
  * never cut silently to one that does.
  */
 internal object PdfWire {
-    const val PROTOCOL = 2
+    const val PROTOCOL = 3
 
     const val OK = 0
     const val PASSWORD = 1

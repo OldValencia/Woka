@@ -8,6 +8,7 @@ import com.woka.core.pdf.PdfPageSize
 import com.woka.core.pdf.PdfPriority
 import com.woka.core.pdf.PdfRegion
 import com.woka.core.pdf.PdfRender
+import com.woka.core.pdf.PdfRestriction
 import com.woka.core.ui.image.ImageBitmapCache
 import com.woka.core.ui.image.toImageBitmap
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +28,7 @@ class PageBitmaps(private val documents: PdfDocumentCache) {
 
     /** What the stage draws for [file]: its pages, the password form, or nothing (R111-102). */
     suspend fun opening(file: File): DocumentOpening = when (val opened = documents.open(file, PdfPriority.Visible)) {
-        is PdfOpen.Opened -> DocumentOpening.Pages(opened.document.pages)
+        is PdfOpen.Opened -> DocumentOpening.Pages(opened.document.pages, opened.document.restrictions)
         PdfOpen.NeedsPassword -> DocumentOpening.Locked
         is PdfOpen.Failed -> DocumentOpening.Unreadable
     }
@@ -94,7 +95,11 @@ class PageBitmaps(private val documents: PdfDocumentCache) {
 
 /** A document as its stage opens it. */
 sealed interface DocumentOpening {
-    data class Pages(val sizes: List<PdfPageSize>) : DocumentOpening
+    /** [restrictions]: what its owner restricted, said over the pages (R111-128). */
+    data class Pages(
+        val sizes: List<PdfPageSize>,
+        val restrictions: Set<PdfRestriction> = emptySet()
+    ) : DocumentOpening
 
     /** It needs a password, or the one kept is no longer right. */
     data object Locked : DocumentOpening

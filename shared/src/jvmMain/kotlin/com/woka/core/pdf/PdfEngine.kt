@@ -36,6 +36,9 @@ interface PdfDocument : AutoCloseable {
     /** Each page's size in points, rotation applied — what the viewer lays out. */
     val pages: List<PdfPageSize>
 
+    /** What its owner restricted; empty for a file that is not encrypted (R111-128). */
+    val restrictions: Set<PdfRestriction>
+
     /**
      * [region] of one page on white paper. A whole page and a tile of a deep zoom are the same call;
      * a side over [PdfRegion.MAX_SIDE] pixels is a [PdfFailure.BadRequest], so a caller tiles.

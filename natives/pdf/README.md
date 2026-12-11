@@ -16,7 +16,7 @@ of 2 to 4 threads, so the viewer's page and the grid's covers are drawn at once 
 
 ## Protocol
 
-All integers little-endian. **Protocol 2.** A request may be sent before earlier ones are answered;
+All integers little-endian. **Protocol 3.** A request may be sent before earlier ones are answered;
 each is answered once, in any order, its reply carrying its tag. `HELLO` and `CLOSE` are answered by
 the reading thread at once, `OPEN` and `RENDER` by the first free thread of the pool. The client
 sends `RENDER` for a document only after its `OPEN` has answered, and `CLOSE` only when nothing for
@@ -35,7 +35,7 @@ that document is in flight.
 
 | status | meaning | body when 0 |
 |---|---|---|
-| 0 `OK` | done | `HELLO`: `u32 protocol` (2) · `u32 threads` · `u32 n` + UTF-8 engine (`hayro 0.10.0`) · `u32 n` + one byte per operation it answers (`0 1 2 3`). `OPEN`: `u32 pages` · per page `f32 width` `f32 height`, points, rotation applied. `RENDER`: `u8 format` (0: RGBA8, premultiplied, rows top-down), then `width × height × 4` bytes on white paper. `CLOSE`: empty |
+| 0 `OK` | done | `HELLO`: `u32 protocol` (3) · `u32 threads` · `u32 n` + UTF-8 engine (`hayro 0.10.0`) · `u32 n` + one byte per operation it answers (`0 1 2 3`). `OPEN`: `u32 pages` · per page `f32 width` `f32 height`, points, rotation applied · `u32 restrictions`, what the owner restricted: bit 0 printing, bit 1 copying text, bit 2 changes (R111-128). `RENDER`: `u8 format` (0: RGBA8, premultiplied, rows top-down), then `width × height × 4` bytes on white paper. `CLOSE`: empty |
 | 1 `PASSWORD` | the document needs a password, or this one is wrong | — |
 | 2 `INVALID` | not a PDF hayro reads | — |
 | 3 `IO` | the path cannot be read | — |

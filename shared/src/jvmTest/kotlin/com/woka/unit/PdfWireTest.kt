@@ -1,6 +1,5 @@
 package com.woka.unit
 
-import com.woka.core.pdf.PdfPageSize
 import com.woka.core.pdf.PdfRegion
 import com.woka.core.pdf.worker.PdfReplies
 import com.woka.core.pdf.worker.PdfWire
@@ -18,7 +17,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The PDF worker's protocol 2 (R111-122), byte for byte as `natives/pdf/README.md` states it. */
+/**
+ * The PDF worker's protocol (R111-122), byte for byte as `natives/pdf/README.md` states it; the
+ * `OPEN` reply's body is `PdfOpenReplyTest`'s.
+ */
 class PdfWireTest {
 
     private fun little(size: Int): ByteBuffer = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
@@ -113,20 +115,6 @@ class PdfWireTest {
         assertFailsWith<IllegalStateException> { PdfReplies.read(reply(1, PdfWire.OK, ByteArray(0), length = 4)) { false } }
         val huge = reply(1, PdfWire.OK, ByteArray(0), length = Int.MAX_VALUE)
         assertFailsWith<IllegalStateException> { PdfReplies.read(huge) { false } }
-    }
-
-    @Test
-    fun `an open reply lists each page in points and a lying count is refused`() {
-        val body = little(4 + 16)
-        body.putInt(2)
-        body.putFloat(595f)
-        body.putFloat(842f)
-        body.putFloat(842f)
-        body.putFloat(595f)
-        assertEquals(listOf(PdfPageSize(595f, 842f), PdfPageSize(842f, 595f)), PdfReplies.pageSizes(body.array()))
-        body.putInt(0, 1_000_000)
-        assertNull(PdfReplies.pageSizes(body.array()))
-        assertNull(PdfReplies.pageSizes(ByteArray(2)))
     }
 
     @Test
