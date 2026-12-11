@@ -24,7 +24,8 @@ private class LastTap(var page: Int = -1, var glyph: Int = -1, var atMs: Long = 
 /**
  * Selection on page [page]'s sheet (R111-129), at [scale] px per point. A press on its text, then a
  * drag, selects from the glyph pressed to the glyph nearest the pointer; a double-click selects a
- * word; a right click with a selection opens its menu. A press off the text clears the selection
+ * word; a right click with a selection opens its menu, and on another page that page's menu
+ * (R111-110). A press off the text clears the selection
  * and is left unconsumed, so the scroll's pan takes it. The pointer is an I-beam over text.
  *
  * Links (R111-130): the pointer is a hand over one, and its hint shows. A click on it follows it; a
@@ -56,10 +57,15 @@ internal fun Modifier.selectText(page: Int, scale: Float, marks: PageMarks): Mod
                 while (event.type != PointerEventType.Press) event = awaitPointerEvent()
                 val down = event.changes.first()
                 if (event.buttons.isSecondaryPressed) {
+                    // On the selection's page its menu; on any other page the page's (R111-110).
                     if (selection.page == page) {
+                        selection.pageMenu = null
                         selection.menuAt = down.position
-                        down.consume()
+                    } else {
+                        selection.menuAt = null
+                        selection.pageMenu = PageMenuAt(page, down.position)
                     }
+                    down.consume()
                     return@awaitEachGesture
                 }
                 val x = down.position.x / scale

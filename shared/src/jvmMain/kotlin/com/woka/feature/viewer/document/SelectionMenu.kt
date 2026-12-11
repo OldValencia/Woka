@@ -1,6 +1,11 @@
 package com.woka.feature.viewer.document
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,8 +20,9 @@ import com.woka.core.ui.components.DropdownItem
 import com.woka.core.ui.theme.Theme
 import kotlin.math.roundToInt
 
-/** The menu, for tests. */
+/** The menus, for tests. */
 const val PDF_SELECTION_MENU_TAG = "pdf-selection-menu"
+const val PDF_PAGE_MENU_TAG = "pdf-page-menu"
 
 /** How much of the selection the Find item quotes before it cuts with "…". */
 private const val QUOTED = 20
@@ -33,10 +39,18 @@ fun findLabel(text: String): String {
 
 /**
  * The selection's menu (`.context-menu`, `#viewer/pdf-select`, R111-129), at [at] in the sheet it
- * opened on: Copy and Find "…", each with its key.
+ * opened on: Copy and Find "…", each with its key, then Copy page (R111-110), with none: Ctrl+C
+ * there copies the text.
  */
 @Composable
-internal fun SelectionMenu(at: Offset, text: String, onCopy: () -> Unit, onFind: () -> Unit, onDismiss: () -> Unit) {
+internal fun SelectionMenu(
+    at: Offset,
+    text: String,
+    onCopy: () -> Unit,
+    onFind: () -> Unit,
+    onCopyPage: () -> Unit,
+    onDismiss: () -> Unit
+) {
     ContextMenuPopup(offset = IntOffset(at.x.roundToInt(), at.y.roundToInt()), onDismiss = onDismiss, width = MENU_WIDTH) {
         Column(Modifier.testTag(PDF_SELECTION_MENU_TAG)) {
             MenuRow("Copy", "Ctrl+C") {
@@ -47,15 +61,34 @@ internal fun SelectionMenu(at: Offset, text: String, onCopy: () -> Unit, onFind:
                 onDismiss()
                 onFind()
             }
+            // `.context-menu hr`.
+            Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp).height(1.dp).background(Theme.colors.border))
+            MenuRow("Copy page", key = null) {
+                onDismiss()
+                onCopyPage()
+            }
+        }
+    }
+}
+
+/** A page's menu (`#viewer/pdf-page-menu`, R111-110), at [at] in the sheet it opened on: Copy page. */
+@Composable
+internal fun PageMenu(at: Offset, onCopyPage: () -> Unit, onDismiss: () -> Unit) {
+    ContextMenuPopup(offset = IntOffset(at.x.roundToInt(), at.y.roundToInt()), onDismiss = onDismiss) {
+        Column(Modifier.testTag(PDF_PAGE_MENU_TAG)) {
+            MenuRow("Copy page", "Ctrl+C") {
+                onDismiss()
+                onCopyPage()
+            }
         }
     }
 }
 
 @Composable
-private fun MenuRow(label: String, key: String, onClick: () -> Unit) {
+private fun MenuRow(label: String, key: String?, onClick: () -> Unit) {
     DropdownItem(
         text = label,
-        trailing = { BasicText(key, style = TextStyle(Theme.colors.textTertiary, 12.sp), softWrap = false, maxLines = 1) },
+        trailing = key?.let { { BasicText(it, style = TextStyle(Theme.colors.textTertiary, 12.sp), softWrap = false, maxLines = 1) } },
         onClick = onClick
     )
 }
@@ -66,5 +99,13 @@ internal fun SelectionMenuOn(page: Int, marks: PageMarks) {
     val selection = marks.selection
     val at = selection.menuAt?.takeIf { selection.page == page } ?: return
     val text = selection.text(marks.texts) ?: return
-    SelectionMenu(at, text, marks.onCopy, marks.onFind) { selection.menuAt = null }
+    val on = selection.page ?: return
+    SelectionMenu(at, text, marks.onCopy, marks.onFind, { marks.onCopyPage(on) }) { selection.menuAt = null }
+}
+
+/** A page's menu, on page [page]'s sheet while it is open there. */
+@Composable
+internal fun PageMenuOn(page: Int, marks: PageMarks) {
+    val menu = marks.selection.pageMenu?.takeIf { it.page == page } ?: return
+    PageMenu(menu.at, { marks.onCopyPage(page) }) { marks.selection.pageMenu = null }
 }

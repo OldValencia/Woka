@@ -15,8 +15,8 @@ private const val SEED_LENGTH = 128
 /**
  * A PDF's keys, ahead of the viewer's own. Find (R111-103): Ctrl+F (⌘F) opens the bar on a PDF's
  * pages, or focuses its field again; Esc closes it while the field does not have the keys. The
- * selection (R111-129): Ctrl+C copies it, Ctrl+F finds it, Esc clears it. A field with the keys
- * keeps Ctrl+C and Esc for itself.
+ * selection (R111-129): Ctrl+C copies it, Ctrl+F finds it, Esc clears it. With nothing selected,
+ * Ctrl+C copies the page (R111-110). A field with the keys keeps Ctrl+C and Esc for itself.
  */
 internal fun documentKey(state: MediaViewerState, event: KeyEvent): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
@@ -25,6 +25,9 @@ internal fun documentKey(state: MediaViewerState, event: KeyEvent): Boolean {
     when {
         ctrl && event.key == Key.F && state.findable -> state.openFind(selected)
         ctrl && event.key == Key.C && selected != null -> copyTextToClipboard(selected)
+        // Nothing selected: the page in the position label, as a picture (R111-110). Not while a
+        // field has the keys, and not on a locked PDF, whose Ctrl+C still copies the file.
+        ctrl && event.key == Key.C && !state.typing && state.findable -> state.pageCopy.raise()
         event.key == Key.Escape && state.finding && !state.typing -> state.finding = false
         event.key == Key.Escape && selected != null -> state.selectionCleared.raise()
         else -> return false

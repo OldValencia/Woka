@@ -54,7 +54,7 @@ internal fun drawnImageOf(path: String, frameIndex: Int): Transferable {
  * AWT maps the image to DIB on Windows; Explorer consumes the accompanying file list.
  * No [image] — a GIF — offers the file list alone, so a chat pastes the animation.
  */
-private class ImageOnClipboard(private val image: Image?, private val file: File) : Transferable {
+internal class ImageOnClipboard(private val image: Image?, private val file: File) : Transferable {
 
     override fun getTransferDataFlavors(): Array<DataFlavor> =
         if (image == null) arrayOf(DataFlavor.javaFileListFlavor)

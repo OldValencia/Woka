@@ -62,6 +62,8 @@ class MediaViewerState(initialId: String) {
     // A PDF's selected text, as it is copied (R111-129); [selectionCleared] asks the stage to drop it.
     var selectedText by mutableStateOf<String?>(null)
     val selectionCleared = ViewerEvent()
+    // Ctrl+C with nothing selected: the stage copies the page in the position label (R111-110).
+    val pageCopy = ViewerEvent()
     // How a PDF's link to a web page or a mail address is opened (R111-130); a test swaps it.
     var browse: (String) -> Unit = ::openInBrowser
     val lineEvent = ViewerEvent()

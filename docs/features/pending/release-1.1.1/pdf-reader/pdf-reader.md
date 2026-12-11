@@ -27,7 +27,7 @@ extras, searching a folder, and printing. The screens are R111-002's approved sc
 | [R111-129](tickets/R111-129-pdf-select-copy.md) | Select and copy a PDF's text | **Done**, checked by the author on Windows 2026-12-11 |
 | [R111-130](tickets/R111-130-pdf-links.md) | Follow a PDF's links | **Done**, checked by the author on Windows 2026-12-11 |
 | [R111-131](tickets/R111-131-pdf-contents.md) | Contents: a PDF's outline | **Done**, checked by the author on Windows 2026-12-11; Contents offered only for a PDF with an outline (the author). the heading stays above the scrolling rows, and the owner's notice centres right of the panel |
-| [R111-110](tickets/R111-110-copy-a-page.md) | Copy a page as a picture: Ctrl+C with nothing selected, or a page's menu | Specified 2026-12-11 |
+| [R111-110](tickets/R111-110-copy-a-page.md) | Copy a page as a picture: Ctrl+C with nothing selected, or a page's menu | **Done** 2026-12-11, checked by the author on Windows |
 | [R111-132](tickets/R111-132-night-reading.md) | Night reading: pages darkened, every picture in them as it is | Specified 2026-12-11 |
 | [R111-133](tickets/R111-133-presentation.md) | Presentation: one page on the whole screen, with controls on a mouse move | Specified 2026-12-11 |
 | [R111-117](../tickets/backlog.md#r111-117--search-every-pdf-in-a-folder) | Search the text of every PDF in a folder, on request | Backlog |

@@ -122,6 +122,7 @@ private fun DocumentPage(
         SelectionLayer(marks.selection, page, marks.texts, scale)
         FindHits(marks.find.takeIf { marks.finding }, page, scale)
         SelectionMenuOn(page, marks)
+        PageMenuOn(page, marks)
         LinkHint(page, marks.links)
     }
 }

@@ -81,7 +81,7 @@ internal fun DocumentStage(
     val sizes = pages?.sizes?.takeIf { it.isNotEmpty() } ?: return
     // `OK` hides the owner's restrictions while this file is shown; opened again, they show again.
     var noticed by remember(file) { mutableStateOf(false) }
-    val marks = rememberPageMarks(file, state, dependencies.bitmaps)
+    val marks = rememberPageMarks(file, state, dependencies.bitmaps, dependencies.documents)
     val contents = remember(file) { DocumentContents { readOutline(dependencies.documents, file) } }
     // Read as the pages open, not when the panel does: the pill offers Contents only for an outline.
     LaunchedEffect(contents) {

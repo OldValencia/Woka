@@ -40,6 +40,9 @@ class DocumentSelection {
     /** Where the right click opened the menu, in the selected page's sheet; null while it is shut. */
     var menuAt by mutableStateOf<Offset?>(null)
 
+    /** A right click on a page without the selection: its menu, Copy page (R111-110). */
+    var pageMenu by mutableStateOf<PageMenuAt?>(null)
+
     val range: IntRange get() = min(anchor, focus)..max(anchor, focus)
 
     fun start(page: Int, glyph: Int) {
@@ -81,8 +84,12 @@ data class PageMarks(
     val links: DocumentLinks,
     val finding: Boolean = false,
     val onCopy: () -> Unit,
-    val onFind: () -> Unit
+    val onFind: () -> Unit,
+    val onCopyPage: (Int) -> Unit = {}
 )
+
+/** Where a page's menu opened: page [page], at [at] in its sheet. */
+data class PageMenuAt(val page: Int, val at: Offset)
 
 /** Page [page]'s selection over its bitmap, a rectangle per line, under find's hits. */
 @Composable

@@ -92,7 +92,7 @@ them alone puts nothing new on the author's clipboard (§4).
 
 - **`integration/PdfPageCopyTest`** (the real worker, skipped where it is not built):
   - `pageOnClipboard` on `PdfFixtures.words` page 0 offers `imageFlavor` and `javaFileListFlavor`;
-    the image is the page at 150 DPI (its size from the fixture's points × 150 / 72, rounded); the
+    the image is the page at 150 DPI (its size from the fixture's points × 150 / 72, rounded up, as `PdfRegion.whole` rounds); the
     PNG reads back with `ImageIO` at the same size and is named `words – page 1.png`;
   - a page of 2000 × 3000 pt comes back 4096 px on its longer side;
   - a protected file (`PdfFixtures.locked`) gives null and leaves no folder behind.
@@ -111,3 +111,22 @@ them alone puts nothing new on the author's clipboard (§4).
 - The author, on Windows: Ctrl+C on a page pasted into a chat and into Explorer; Copy page from the
   menu with two pages across copies the page clicked.
 - The pdf-reader status row says **done**, with the date.
+
+## Checked
+
+- **Departures from the steps.**
+  - `copyPage` runs on a scope of its own for the app's lifetime, as `copyMedia` does, not on the
+    viewer's: a click on Copy page closes the menu first, and a copy started in the menu's scope
+    would be cancelled with it.
+  - The Ctrl+C rule is `!state.typing && state.findable`, not `selected == null`: `selected` is
+    already null while find's field has the keys, and Ctrl+C there must stay the field's.
+  - `pageCopy` is followed by an effect that skips the count it starts at, so opening a file does
+    not copy its page.
+  - The protected-file test checks only the null: nothing is written before the page draws.
+- **Tests:** `PdfPageCopyTest` 3, `PdfPageMenuUiTest` 3, and `PdfSelectUiTest`'s 6 unchanged, green
+  on Windows through the real worker.
+
+## Checked on Windows (2026-12-11)
+
+- Checked by the author: Ctrl+C on a page pasted into a chat and into Explorer, Copy page from the
+  menu with two pages across, Ctrl+C in find's field.
