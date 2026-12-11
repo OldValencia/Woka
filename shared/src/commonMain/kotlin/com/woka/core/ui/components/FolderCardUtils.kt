@@ -62,6 +62,10 @@ fun folderCardMeta(itemCount: Int): String = when (itemCount) {
 fun withFrameCount(subtitle: String, frameCount: Int, noun: String = "frames"): String =
     subtitle.replaceFirst(" · ", " · $frameCount $noun · ")
 
+/** A protected PDF's "PDF · 310 KB" line, as `#library/documents` writes it: "PDF · locked · 310 KB". */
+fun withLocked(subtitle: String): String =
+    subtitle.replaceFirst(" · ", " · locked · ")
+
 data class FolderStateData(val itemCount: Int, val previews: List<File>)
 
 private data class FolderStateStamp(val directory: Long, val thumbnails: Long)

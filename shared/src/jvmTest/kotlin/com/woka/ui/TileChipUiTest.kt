@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
+import com.woka.core.system.BundledNatives
 import com.woka.core.ui.components.FolderCardData
 import com.woka.core.ui.components.FolderCardPreview
 import com.woka.core.ui.components.TILE_CHIP_TAG
@@ -28,11 +29,13 @@ import com.woka.fixtures.STILL_JPG
 import com.woka.support.PdfFixtures
 import com.woka.support.onUi
 import com.woka.support.startKoinOnce
+import org.junit.Assume.assumeTrue
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertTrue
 
 /** Long enough for a card's probe to answer: a film's is a container open. */
 private const val PROBE_MS = 10_000L
@@ -108,6 +111,18 @@ class TileChipUiTest {
         waitUntil(timeoutMillis = PROBE_MS) { onAllNodesWithTag(TILE_CHIP_TAG).fetchSemanticsNodes().isNotEmpty() }
 
         onNodeWithText("$BURST_FRAME_COUNT").assertIsDisplayed()
+    }
+
+    /** It counts no pages, and says why, as `#library/documents` does (R111-127). */
+    @Test
+    fun `a protected PDF's caption says locked`() = onUi {
+        val program = runCatching { BundledNatives.executable("woka_pdf") }.getOrNull()
+        assumeTrue("woka_pdf is not built for this machine: run natives/pdf/build.sh", program != null)
+        val data = card(PdfFixtures(folder).locked)
+        waitUntil(timeoutMillis = PROBE_MS) { data()?.chip != null }
+        waitForIdle()
+
+        assertTrue(data()?.meta.orEmpty().startsWith("PDF · locked · "), "caption: ${data()?.meta}")
     }
 
     /** A JPEG is never opened for a chip: its card resolves with none, at once. */

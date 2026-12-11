@@ -101,7 +101,8 @@ file is not damaged: R111-102 opens it. The tile should say why there is no page
 - **By eye, against `Tax return 2025.pdf` in `#library/documents`:**
   - the lock takes the page's place, and both chips read lock + `PDF`, as in the mockup;
   - the glyph is drawn as the torn page is (R111-119), so the two read as one family;
-  - the mockup's caption says `PDF · locked · 310 KB`. Woka's says `PDF · 310 KB`: no page count,
-    as the ticket asks. A `locked` word in the caption was not in this ticket and was not added.
+  - the mockup's caption says `PDF · locked · 310 KB`. Woka's first said `PDF · 310 KB`; the author
+    asked for the word the same day, and the caption now reads as the mockup's (`withLocked`,
+    `TileChipUiTest` "a protected PDF's caption says locked", caught by a mutation).
 - **Left to the author, on Windows:** a protected PDF of their own in a folder shows the lock,
   before and after opening it in the viewer.

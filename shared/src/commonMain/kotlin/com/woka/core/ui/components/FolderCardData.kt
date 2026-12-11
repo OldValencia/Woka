@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import com.woka.core.data.MediaKind
 import com.woka.core.data.mayHoldFrames
 import com.woka.core.data.mediaKind
+import com.woka.core.ui.icons.Icons
 import com.woka.core.utils.countFrames
 import java.io.File
 
@@ -72,6 +73,8 @@ fun rememberFolderCardData(path: String): FolderCardData {
         // folder: there is more inside this than one thing. It joins the size rather
         // than replacing it — the caption has room for both now that it is one line
         // on the cover instead of a badge and a subtitle arguing across it.
+        // A protected PDF counts no pages; the caption says why (R111-127).
+        chip?.glyph == Icons.Static.Lock -> withLocked(subtitle)
         frameCount > 1 -> withFrameCount(subtitle, frameCount, if (isDocument) "pages" else "frames")
         else -> subtitle
     }
