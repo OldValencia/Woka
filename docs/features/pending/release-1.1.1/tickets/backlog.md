@@ -15,14 +15,6 @@ dropped files (R111-121, a ticket now). R111-123, deep zoom, was cut from R111-1
 
 ## The reader: [`pdf-reader/`](../pdf-reader/pdf-reader.md)
 
-### R111-129 — Select and copy a PDF's text
-
-Cut from "Find, select, copy, links, outline" on 2026-12-11. A drag over a page selects its text
-(`.pdf-selected`); Ctrl+C copies it, and the menu offers Copy and Find "…" (`#viewer/pdf-select`).
-Built on R111-103's page text: the glyph boxes give the hit test, and the selection is drawn as
-find's hits are. Word spaces and line breaks are put in as find puts them; right-to-left order is
-left as the file draws it.
-
 ### R111-130 — Follow a PDF's links
 
 Cut from the same block on 2026-12-11. A link annotation inside the document scrolls to its target;
