@@ -9,6 +9,7 @@ import com.woka.core.pdf.PdfPriority
 import com.woka.core.pdf.PdfRegion
 import com.woka.core.pdf.PdfRender
 import com.woka.core.pdf.PdfRestriction
+import com.woka.core.pdf.PdfText
 import com.woka.core.ui.image.ImageBitmapCache
 import com.woka.core.ui.image.toImageBitmap
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +39,22 @@ class PageBitmaps(private val documents: PdfDocumentCache) {
 
     /** Whether [password] opens [file]; the right one is kept until Woka closes. */
     suspend fun unlock(file: File, password: String): Boolean = documents.unlock(file, password) is PdfOpen.Opened
+
+    /**
+     * Page [page]'s text as find reads it (R111-103), at `Background`: the page on screen is drawn
+     * first. Null when it cannot be read; an empty page is one without a text layer.
+     */
+    suspend fun searchable(file: File, page: Int): SearchablePage? {
+        val read = suspend {
+            val document = (documents.open(file, PdfPriority.Background) as? PdfOpen.Opened)?.document
+            document?.text(page, PdfPriority.Background)
+        }
+        val first = read()
+        // The cache closed it for a newer one between the open and the read: open it again, once.
+        val answer = if (first is PdfText.Failed && first.reason == PdfFailure.Closed) read() else first
+        val text = (answer as? PdfText.Read)?.text ?: return null
+        return withContext(Dispatchers.Default) { SearchablePage(text.glyphs) }
+    }
 
     fun cached(file: File, page: Int, bucket: Float): ImageBitmap? = ImageBitmapCache[key(file, page, bucket)]
 

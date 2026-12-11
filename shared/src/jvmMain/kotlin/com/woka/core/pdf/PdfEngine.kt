@@ -44,4 +44,7 @@ interface PdfDocument : AutoCloseable {
      * a side over [PdfRegion.MAX_SIDE] pixels is a [PdfFailure.BadRequest], so a caller tiles.
      */
     suspend fun render(region: PdfRegion, priority: PdfPriority = PdfPriority.Visible): PdfRender
+
+    /** Page [page]'s text and glyph boxes, for find and selection (R111-103). */
+    suspend fun text(page: Int, priority: PdfPriority = PdfPriority.Visible): PdfText
 }

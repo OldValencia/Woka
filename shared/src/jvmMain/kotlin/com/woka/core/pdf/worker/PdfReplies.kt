@@ -1,6 +1,8 @@
 package com.woka.core.pdf.worker
 
+import com.woka.core.pdf.PdfGlyph
 import com.woka.core.pdf.PdfPageSize
+import com.woka.core.pdf.PdfPageText
 import com.woka.core.pdf.PdfPixels
 import com.woka.core.pdf.PdfRegion
 import com.woka.core.pdf.PdfRestriction
@@ -99,6 +101,23 @@ internal object PdfReplies {
         val bits = buffer.getInt()
         val restrictions = PdfRestriction.entries.filterIndexed { bit, _ -> bits and (1 shl bit) != 0 }.toSet()
         return PdfOpenedBody(pages, restrictions)
+    }
+
+    /** A `TEXT` reply's body: `u32 n` glyphs, each `u32 n` + UTF-8 text and four `f32` sides. */
+    fun text(body: ByteArray): PdfPageText? {
+        val buffer = ByteBuffer.wrap(body).order(ByteOrder.LITTLE_ENDIAN)
+        if (buffer.remaining() < 4) return null
+        val count = buffer.getInt()
+        // Each glyph takes at least 20 bytes: a count that could not fit is a lie, refused unread.
+        if (count < 0 || count.toLong() * 20 > buffer.remaining()) return null
+        val glyphs = ArrayList<PdfGlyph>(count)
+        repeat(count) {
+            if (buffer.remaining() < 4) return null
+            val glyph = text(buffer) ?: return null
+            if (buffer.remaining() < 16) return null
+            glyphs += PdfGlyph(glyph, buffer.getFloat(), buffer.getFloat(), buffer.getFloat(), buffer.getFloat())
+        }
+        return if (buffer.hasRemaining()) null else PdfPageText(glyphs)
     }
 
     private fun text(buffer: ByteBuffer): String? {

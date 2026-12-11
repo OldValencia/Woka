@@ -47,6 +47,11 @@ class MediaViewerState(initialId: String) {
     var documentLocked by mutableStateOf(false)
     // A text field on the stage has focus: the viewer's window-wide keys stand aside.
     var typing by mutableStateOf(false)
+    // Find in a PDF (R111-103): the bar is open; the shown file is pages it can search; Ctrl+F
+    // raises [findEvent] to focus the field again.
+    var finding by mutableStateOf(false)
+    var findable by mutableStateOf(false)
+    val findEvent = ViewerEvent()
     val lineEvent = ViewerEvent()
     var lineDirection by mutableStateOf(1)
     // A playing GIF's pictures come from one forward decode (`StreamedFramesEffect`, R110-005)

@@ -52,8 +52,8 @@ internal fun MediaViewerShortcutEffect(
         // possible: a viewer torn down under an editor would wipe the editor's handler.
         val previous = globalShortcuts.onPreviewKey
         globalShortcuts.onPreviewKey = { event ->
-            // A field on the stage keeps the keys typed into it: the password (R111-102).
-            !state.typing && handleMediaViewerKeyEvent(
+            // A field on the stage keeps the keys typed into it: the password (R111-102), find.
+            findKey(state, event) || !state.typing && handleMediaViewerKeyEvent(
                 event = event,
                 currentId = state.currentId,
                 mediaItems = curMediaItems,

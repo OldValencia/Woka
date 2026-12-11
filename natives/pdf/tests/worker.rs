@@ -172,6 +172,36 @@ fn pages_pdf(n: usize, content: &str) -> Vec<u8> {
     pdf_of(&objects)
 }
 
+/// One 200 × 100 pt page with "Hi there" in Helvetica, 20 pt, its baseline 40 pt up from 10 pt in.
+fn text_pdf() -> Vec<u8> {
+    pdf_of(&[
+        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R \
+         /Resources << /Font << /F1 5 0 R >> >> >>"
+            .to_string(),
+        stream("", "BT /F1 20 Tf 10 40 Td (Hi there) Tj ET"),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_string(),
+    ])
+}
+
+/// A `TEXT` reply as (text, left, top, right, bottom) per glyph.
+fn glyphs(body: &[u8]) -> Vec<(String, [f32; 4])> {
+    let word = |at: usize| u32::from_le_bytes(body[at..at + 4].try_into().unwrap()) as usize;
+    let mut at = 4;
+    (0..word(0))
+        .map(|_| {
+            let length = word(at);
+            let text = String::from_utf8(body[at + 4..at + 4 + length].to_vec()).unwrap();
+            at += 4 + length;
+            let sides = [0, 1, 2, 3]
+                .map(|i| f32::from_le_bytes(body[at + 4 * i..at + 4 * i + 4].try_into().unwrap()));
+            at += 16;
+            (text, sides)
+        })
+        .collect()
+}
+
 /// One 200 × 100 pt page covered by a 16 × 16 grey image, its left half a gradient and its right
 /// half a checker: what a scan is to the resampling that R111-003 saw seam.
 fn image_page_pdf() -> Vec<u8> {
@@ -215,12 +245,12 @@ fn hello_names_the_protocol_threads_engine_and_operations() {
     let (status, body) = Worker::start().call(0, &[]);
     assert_eq!(status, OK);
     let word = |at: usize| u32::from_le_bytes(body[at..at + 4].try_into().unwrap());
-    assert_eq!(word(0), 3, "protocol");
+    assert_eq!(word(0), 4, "protocol");
     assert!((1..=16).contains(&word(4)), "threads");
     assert_eq!(word(8), 12);
     assert_eq!(&body[12..24], b"hayro 0.10.0");
-    assert_eq!(word(24), 4);
-    assert_eq!(&body[28..], &[0, 1, 2, 3]);
+    assert_eq!(word(24), 5);
+    assert_eq!(&body[28..], &[0, 1, 2, 3, 4]);
 }
 
 #[test]
@@ -288,6 +318,38 @@ fn a_page_opens_with_its_size_and_draws_where_its_content_is() {
     assert_eq!(status, OK);
     assert_eq!(pixel(&double, 400, 20, 150), BLACK);
     assert_eq!(pixel(&double, 400, 300, 50), WHITE);
+}
+
+#[test]
+fn a_page_answers_its_text_with_each_glyphs_box() {
+    let mut worker = Worker::start();
+    let path = fixture("text.pdf", &text_pdf());
+    assert_eq!(worker.open(1, &path).0, OK);
+    let page = |n: u32| [&1u32.to_le_bytes()[..], &n.to_le_bytes()].concat();
+    let (status, body) = worker.call(4, &page(0));
+    assert_eq!(status, OK);
+    let glyphs = glyphs(&body);
+    let text: String = glyphs.iter().map(|(text, _)| text.as_str()).collect();
+    assert_eq!(text, "Hi there");
+    let [left, top, right, bottom] = glyphs[0].1;
+    assert!((left - 10.0).abs() < 0.5, "H starts 10 pt in: {left}");
+    assert!(
+        (top - 44.0).abs() < 0.5,
+        "the em's top, 16 pt above the baseline at 60: {top}"
+    );
+    assert!(
+        (bottom - 64.0).abs() < 0.5,
+        "its descent, 4 pt below: {bottom}"
+    );
+    assert!(
+        right > left && right < glyphs[1].1[0] + 0.5,
+        "H ends where i starts"
+    );
+    assert_eq!(
+        worker.call(4, &page(1)).0,
+        BAD_REQUEST,
+        "a page it does not have"
+    );
 }
 
 #[test]

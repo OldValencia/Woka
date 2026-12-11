@@ -16,7 +16,7 @@ import com.woka.app.shell.LocalCanvasOverride
 import com.woka.core.data.CarouselVisibility
 import com.woka.core.ui.components.OriginalCompare
 import com.woka.core.ui.theme.Theme
-import com.woka.feature.viewer.document.PagesAcrossButton
+import com.woka.feature.viewer.document.DocumentPillButtons
 import com.woka.feature.viewer.document.PagesAcrossControl
 import com.woka.feature.viewer.shell.zoom.SizeControl
 
@@ -104,7 +104,7 @@ fun MediaViewerNormalControls(
             PillGap()
             PillDivider()
             PillGap()
-            PagesAcrossButton(it)
+            DocumentPillButtons(it)
         }
 
         // **Outside the group below, which retracts while editing** (ME-179). How the

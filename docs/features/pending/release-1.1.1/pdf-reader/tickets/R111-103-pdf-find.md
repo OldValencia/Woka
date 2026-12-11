@@ -186,3 +186,73 @@ author nothing.
   - an OCR'd scan of their own, if they have one;
   - a scan without a text layer.
 - The pdf-reader status row says **done**, with the date.
+
+## Checked
+
+2026-12-11, on Linux:
+
+- **The worker.** `cargo test` is green: 9 unit tests and 8 pipe tests. `cargo fmt --check` and
+  `cargo clippy --all-targets` are clean.
+  - The pipe test reads the text of a page of its own: Helvetica "Hi there", one page. It does not
+    use `pages_pdf`, whose pages have no text.
+  - `woka_pdf.exe` was rebuilt with the cross build (`x86_64-pc-windows-gnu`). It imports only
+    Windows system DLLs and uses the GUI subsystem. The Linux binary was rebuilt with `build.sh`.
+- **The client.** `PdfTextReplyTest` 3/3 is green. `PdfWireTest`, `PdfOpenReplyTest`,
+  `PdfDocumentCacheTest`, `PdfEngineTest` and `PdfSchedulerTest` are green too.
+- **The viewer.** `SearchablePageTest` 7/7 and `PdfFindUiTest` 5/5 are green; the UI test runs on
+  the real worker.
+- **Mutations.** Eight were made, and each failed at least one test:
+  - the hits never drawn;
+  - Ctrl+F ignored;
+  - a step that does not scroll;
+  - no space for a gap;
+  - Esc in the field ignored;
+  - the no-text label never shown;
+  - a match across lines as one rectangle;
+  - the case kept.
+- **The ISO spec** (756 pages), through the real worker, from page 1:
+
+  | Query | First hit | All pages | Hits | `pdftotext` |
+  |---|---|---|---|---|
+  | `xref` | 249 ms | 1.27 s | 64 | 64 |
+  | `cross-reference` | 35 ms (warm) | 0.97 s | 220 | 220 |
+
+  A screenshot taken mid-search showed "119 of 135". The bar counts what it has found so far, as
+  Shape says; the end count is 220.
+- **Build.** `:shared:build`: 2148 tests, 39 failed, 19 skipped.
+  - The failures are the environmental baseline, plus `VideoCanvasHoldUiTest` and
+    `FolderSelectionTest`.
+  - `FolderSelectionTest` passes alone: 8/8.
+- **Anti-FQN check:** clean. Every changed file is at most 150 lines.
+- **By eye, against `#viewer/pdf-search`** ([screenshot](../assets/r111-103-find.png), the ISO spec
+  from page 61):
+  - the bar is glass, top-right, with the field, the count, up, down and `Done`;
+  - the matches are yellow and the current one is orange.
+- **Deviations:**
+  - `FakePdfWorker` does not answer `TEXT`. It stood at the 150-line bound. `PdfFindUiTest` uses
+    the real worker instead.
+  - `matchFill` and `matchCurrent` are in `ViewerChrome.kt` (`Theme.viewer`), beside `page` and
+    `pageShadow`, not in `Theme.kt`.
+  - `PdfSent` moved out of `PdfJobs.kt` into `PdfSent.kt`, because `PdfJobs.kt` reached 151 lines.
+    `PdfSchedulerLoss.kt` needed no change.
+  - `PageBitmaps.searchable(file, page)` returns the `SearchablePage`, built off the main thread.
+    `DocumentFind.search(pages, from, read)` takes the read as a function; it takes no file and no
+    `PageBitmaps`. The search's effect is `FindSearchEffect`, in `DocumentFind.kt`.
+  - `FindHits` is a composable inside the sheet, not a modifier. It draws the hits and the
+    no-text label.
+  - The Find button is in `FindButton.kt`, with `DocumentPillButtons`, because
+    `PagesAcrossButton.kt` was near the bound. A click opens the bar, or focuses its field again,
+    as the mockup's does.
+  - Find's keys are in `shell/FindShortcut.kt` (`findKey`). The window-wide hook and the focused
+    player both call it. `MediaViewerState.findable` says that the file shown is pages find can
+    read.
+  - `DocumentNotice`'s `OK` became `QuietButton`, which the bar's `Done` shares.
+  - New: while the bar is open, the owner's notice (R111-128) moves 54 dp down. On a 1024 dp stage
+    the two overlapped; the screenshot showed it.
+  - A hit near the top of its page cannot sit a third of the way down the stage, because the
+    row's offset does not go below zero. The page's top is shown instead.
+- **Left to the author, on Windows:**
+  - pull the rebuilt `woka_pdf.exe`, or run `build.ps1`. A protocol-3 worker reads no PDF at all;
+  - search the ISO spec;
+  - an OCR'd scan of their own, if they have one;
+  - a scan without a text layer.

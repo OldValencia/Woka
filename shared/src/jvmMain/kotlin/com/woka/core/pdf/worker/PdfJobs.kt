@@ -6,9 +6,9 @@ import com.woka.core.pdf.PdfPageSize
 import com.woka.core.pdf.PdfPriority
 import com.woka.core.pdf.PdfRegion
 import com.woka.core.pdf.PdfRender
+import com.woka.core.pdf.PdfText
 import kotlinx.coroutines.CompletableDeferred
 import java.io.File
-import java.util.concurrent.ScheduledFuture
 
 /** A file as it is on disk now: an edit gives it a new key, a clean record and a fresh chance. */
 internal data class PdfFileKey(val path: String, val length: Long, val modified: Long) {
@@ -52,8 +52,8 @@ internal class PdfRecord(val doc: Int, val file: File, val password: String?, va
     var inFlight = 0
     var lastUsedTick = 0L
 
-    /** Renders waiting for this document to be opened again in the running worker. */
-    val waiting = ArrayList<PdfJob.Render>()
+    /** Renders and text reads waiting for this document to be opened again in the running worker. */
+    val waiting = ArrayList<PdfJob.OnPage>()
 }
 
 /** A request from a caller, queued by [priority], then by [order] of arrival. */
@@ -75,31 +75,60 @@ internal sealed class PdfJob(val record: PdfRecord, val priority: PdfPriority, v
         }
     }
 
+    /**
+     * A request about one page of an open document, sent once it is open in the running worker:
+     * a region drawn, or the page's text (R111-103). Each says its frame and reads its own reply.
+     */
+    sealed class OnPage(record: PdfRecord, priority: PdfPriority, order: Long) : PdfJob(record, priority, order) {
+        abstract val carriesPixels: Boolean
+
+        abstract fun frame(tag: Int): ByteArray
+
+        /** Answers the caller from an `OK` [reply]; `false` when the reply is not what was asked. */
+        abstract fun complete(reply: PdfReply): Boolean
+    }
+
     class Render(
         record: PdfRecord,
         priority: PdfPriority,
         order: Long,
         val region: PdfRegion,
         val answer: CompletableDeferred<PdfRender>
-    ) : PdfJob(record, priority, order) {
+    ) : OnPage(record, priority, order) {
+        override val carriesPixels = true
+
+        override fun frame(tag: Int): ByteArray = PdfWire.render(tag, record.doc, region)
+
+        override fun complete(reply: PdfReply): Boolean {
+            val pixels = reply.pixels(region) ?: return false
+            answer.complete(PdfRender.Drawn(pixels))
+            return true
+        }
+
         override fun fail(failure: PdfFailure) {
             answer.complete(PdfRender.Failed(failure))
         }
     }
-}
 
-/**
- * A request in the worker, awaiting its reply. [isSolo] marks one sent alone to find out whether
- * its file is the one that ends the worker; [isTimedOut] is set by its deadline, on the same
- * thread as its reply, so the two cannot both win.
- */
-internal sealed class PdfSent(val tag: Int, val record: PdfRecord?, val isSolo: Boolean) {
-    var deadline: ScheduledFuture<*>? = null
-    var isTimedOut = false
+    class Text(
+        record: PdfRecord,
+        priority: PdfPriority,
+        order: Long,
+        val page: Int,
+        val answer: CompletableDeferred<PdfText>
+    ) : OnPage(record, priority, order) {
+        override val carriesPixels = false
 
-    class Hello(tag: Int) : PdfSent(tag, null, false)
-    class Opening(tag: Int, val job: PdfJob.Open, isSolo: Boolean) : PdfSent(tag, job.record, isSolo)
-    class Reopening(tag: Int, record: PdfRecord, isSolo: Boolean) : PdfSent(tag, record, isSolo)
-    class Drawing(tag: Int, val job: PdfJob.Render, isSolo: Boolean) : PdfSent(tag, job.record, isSolo)
-    class Closing(tag: Int, record: PdfRecord) : PdfSent(tag, record, false)
+        override fun frame(tag: Int): ByteArray = PdfWire.text(tag, record.doc, page)
+
+        override fun complete(reply: PdfReply): Boolean {
+            val text = PdfReplies.text(reply.body) ?: return false
+            answer.complete(PdfText.Read(text))
+            return true
+        }
+
+        override fun fail(failure: PdfFailure) {
+            answer.complete(PdfText.Failed(failure))
+        }
+    }
 }

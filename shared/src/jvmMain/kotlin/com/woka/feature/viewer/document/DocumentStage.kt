@@ -2,6 +2,7 @@ package com.woka.feature.viewer.document
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.woka.core.data.ReadingPosition
 import com.woka.core.data.SettingsRepository
 import com.woka.core.ui.image.MediaInvalidation
@@ -29,6 +31,9 @@ internal class DocumentDependencies : KoinComponent {
     val settings: SettingsRepository by inject()
 }
 
+/** How far the owner's notice moves down while find's bar is open, so a narrow stage shows both. */
+private val FIND_BAR_ROOM = 54.dp
+
 /** The stage's root, tagged for tests. */
 const val DOCUMENT_STAGE_TAG = "document-stage"
 
@@ -39,7 +44,8 @@ const val DOCUMENT_STAGE_TAG = "document-stage"
  * not open at page 1 and jump.
  *
  * A file that does not open draws nothing, and a protected one its password form (R111-102). What
- * the owner restricted is said over the pages until `OK` (R111-128).
+ * the owner restricted is said over the pages until `OK` (R111-128). Find's bar is top-right while
+ * it is open (R111-103).
  */
 @Composable
 internal fun DocumentStage(
@@ -53,11 +59,16 @@ internal fun DocumentStage(
     var unlocks by remember(file) { mutableStateOf(0) }
     var opening by remember(file) { mutableStateOf<DocumentOpening?>(null) }
     LaunchedEffect(file, unlocks) { opening = dependencies.bitmaps.opening(file) }
-    LaunchedEffect(opening) { state.documentLocked = opening == DocumentOpening.Locked }
+    LaunchedEffect(opening) {
+        state.documentLocked = opening == DocumentOpening.Locked
+        state.findable = opening is DocumentOpening.Pages
+    }
     DisposableEffect(file) {
         onDispose {
             state.documentLocked = false
             state.typing = false
+            state.finding = false
+            state.findable = false
         }
     }
     if (opening == DocumentOpening.Locked) {
@@ -68,6 +79,8 @@ internal fun DocumentStage(
     val sizes = pages?.sizes?.takeIf { it.isNotEmpty() } ?: return
     // `OK` hides the owner's restrictions while this file is shown; opened again, they show again.
     var noticed by remember(file) { mutableStateOf(false) }
+    val find = remember(file) { DocumentFind() }
+    FindSearchEffect(find, file, sizes.size, state, dependencies.bitmaps)
     var opened by remember(file) { mutableStateOf<ReadingPosition?>(null) }
     LaunchedEffect(file, sizes) {
         val stored = dependencies.settings.settings.value.readingPositions[file.absolutePath]
@@ -86,12 +99,15 @@ internal fun DocumentStage(
                 opening = start,
                 state = state,
                 dependencies = dependencies,
+                find = find,
                 onSizeModeChange = onSizeModeChange
             )
         }
         if (pages.restrictions.isNotEmpty() && !noticed) {
-            RestrictionNotice(pages.restrictions, { noticed = true }, Modifier.align(Alignment.TopCenter))
+            val below = if (state.finding) FIND_BAR_ROOM else 0.dp
+            RestrictionNotice(pages.restrictions, { noticed = true }, Modifier.align(Alignment.TopCenter).padding(top = below))
         }
+        if (state.finding) FindBar(find, state, Modifier.align(Alignment.TopEnd))
     }
 }
 

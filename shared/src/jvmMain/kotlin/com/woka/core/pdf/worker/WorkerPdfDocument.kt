@@ -8,6 +8,7 @@ import com.woka.core.pdf.PdfRegion
 import com.woka.core.pdf.PdfRender
 import com.woka.core.pdf.PdfRestriction
 import com.woka.core.pdf.PdfSource
+import com.woka.core.pdf.PdfText
 import kotlinx.coroutines.CompletableDeferred
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -33,6 +34,13 @@ internal class WorkerPdfDocument(
         val answer = CompletableDeferred<PdfRender>()
         val job = PdfJob.Render(record, priority, scheduler.nextOrder(), region, answer)
         return scheduler.run(job, answer)
+    }
+
+    override suspend fun text(page: Int, priority: PdfPriority): PdfText {
+        if (isClosed.get()) return PdfText.Failed(PdfFailure.Closed)
+        if (page !in pages.indices) return PdfText.Failed(PdfFailure.BadRequest)
+        val answer = CompletableDeferred<PdfText>()
+        return scheduler.run(PdfJob.Text(record, priority, scheduler.nextOrder(), page, answer), answer)
     }
 
     override fun close() {

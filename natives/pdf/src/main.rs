@@ -8,6 +8,7 @@
 mod render;
 mod rights;
 mod store;
+mod text;
 mod wire;
 
 use render::{Region, Renderer};
@@ -141,6 +142,7 @@ fn draw(store: &Store, queued: &Jobs, replies: &Sender<Reply>) {
                 };
                 renderer.render(store, doc, &region)
             }
+            Request::Text { doc, page } => text::page_text(store, doc, page),
             _ => Err(BAD_REQUEST),
         };
         if replies.send((tag, answer)).is_err() {

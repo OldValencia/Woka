@@ -112,7 +112,7 @@ internal class PdfScheduler(
     private fun withdraw(job: PdfJob) {
         job.isCancelled = true
         queue -= job
-        if (job is PdfJob.Render) job.record.waiting.remove(job)
+        if (job is PdfJob.OnPage) job.record.waiting.remove(job)
     }
 
     /** `false` once the scheduler has shut down: the caller answers for the event itself. */

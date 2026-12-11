@@ -16,10 +16,10 @@ of 2 to 4 threads, so the viewer's page and the grid's covers are drawn at once 
 
 ## Protocol
 
-All integers little-endian. **Protocol 3.** A request may be sent before earlier ones are answered;
+All integers little-endian. **Protocol 4.** A request may be sent before earlier ones are answered;
 each is answered once, in any order, its reply carrying its tag. `HELLO` and `CLOSE` are answered by
-the reading thread at once, `OPEN` and `RENDER` by the first free thread of the pool. The client
-sends `RENDER` for a document only after its `OPEN` has answered, and `CLOSE` only when nothing for
+the reading thread at once, `OPEN`, `RENDER` and `TEXT` by the first free thread of the pool. The client
+sends `RENDER` and `TEXT` for a document only after its `OPEN` has answered, and `CLOSE` only when nothing for
 that document is in flight.
 
 **Request:** `u32 length` (of what follows) · `u8 op` · `u32 tag` · body.
@@ -30,12 +30,13 @@ that document is in flight.
 | 1 | `OPEN` | `u32 doc` · `u32 n` + UTF-8 path · `u32 n` + UTF-8 password (`n = 0`: none) |
 | 2 | `RENDER` | `u32 doc` · `u32 page` · `f32 scale` · `f32 left` · `f32 top` · `u16 width` · `u16 height` |
 | 3 | `CLOSE` | `u32 doc` |
+| 4 | `TEXT` | `u32 doc` · `u32 page` |
 
 **Reply:** `u32 length` · `u32 tag` (the request's) · `u8 status` · body.
 
 | status | meaning | body when 0 |
 |---|---|---|
-| 0 `OK` | done | `HELLO`: `u32 protocol` (3) · `u32 threads` · `u32 n` + UTF-8 engine (`hayro 0.10.0`) · `u32 n` + one byte per operation it answers (`0 1 2 3`). `OPEN`: `u32 pages` · per page `f32 width` `f32 height`, points, rotation applied · `u32 restrictions`, what the owner restricted: bit 0 printing, bit 1 copying text, bit 2 changes (R111-128). `RENDER`: `u8 format` (0: RGBA8, premultiplied, rows top-down), then `width × height × 4` bytes on white paper. `CLOSE`: empty |
+| 0 `OK` | done | `HELLO`: `u32 protocol` (4) · `u32 threads` · `u32 n` + UTF-8 engine (`hayro 0.10.0`) · `u32 n` + one byte per operation it answers (`0 1 2 3 4`). `OPEN`: `u32 pages` · per page `f32 width` `f32 height`, points, rotation applied · `u32 restrictions`, what the owner restricted: bit 0 printing, bit 1 copying text, bit 2 changes (R111-128). `RENDER`: `u8 format` (0: RGBA8, premultiplied, rows top-down), then `width × height × 4` bytes on white paper. `CLOSE`: empty. `TEXT`: `u32 n` glyphs in drawing order, each `u32 n` + UTF-8 text and `f32 left top right bottom`, its em square's bounds in points, y down, rotation applied; invisible text included, a glyph without Unicode left out (R111-103) |
 | 1 `PASSWORD` | the document needs a password, or this one is wrong | — |
 | 2 `INVALID` | not a PDF hayro reads | — |
 | 3 `IO` | the path cannot be read | — |

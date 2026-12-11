@@ -2,7 +2,6 @@ package com.woka.core.pdf.worker
 
 import com.woka.core.pdf.PdfFailure
 import com.woka.core.pdf.PdfOpen
-import com.woka.core.pdf.PdfRender
 
 // Replies, on the scheduler's thread (`PdfScheduler`). A reply removes its request from `sent`
 // first, so a deadline that fires after it finds nothing to end.
@@ -102,13 +101,8 @@ private fun PdfScheduler.drawn(entry: PdfSent.Drawing, reply: PdfReply) {
         return
     }
     if (entry.isSolo) blame.acquit(job.record.key, isDrawing = true)
-    // Anything but the format and size asked for is the two sides out of step, not a picture.
-    val pixels = reply.pixels(job.region)
-    if (pixels == null) {
-        job.fail(PdfFailure.EngineFailed)
-        return
-    }
-    job.answer.complete(PdfRender.Drawn(pixels))
+    // Anything but the format, size or text layout asked for is the two sides out of step.
+    if (!job.complete(reply)) job.fail(PdfFailure.EngineFailed)
 }
 
 /** A worker status that is not `OK`, as the value a caller sees. */

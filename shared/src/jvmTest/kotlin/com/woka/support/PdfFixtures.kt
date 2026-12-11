@@ -34,6 +34,12 @@ class PdfFixtures(private val folder: File) {
     /** [LONG_PAGES] A4 pages, each with its number printed large: a document to scroll (R111-120). */
     val long: File by lazy { writeLong("forty-pages.pdf") }
 
+    /**
+     * Find's pages (R111-103), A4: "revenue" on pages 1 and 3, page 2 only a picture with no text,
+     * and two lines on page 3, "Costs fell" over "and revenue rose".
+     */
+    val words: File by lazy { writeWords("words.pdf") }
+
     /** One A4 page of 12 pt lines from top to bottom, so any part of it has text (R111-124). */
     val dense: File by lazy { writeDense("dense.pdf") }
 
@@ -52,6 +58,36 @@ class PdfFixtures(private val folder: File) {
                     content.newLine()
                 }
                 content.endText()
+            }
+            document.save(target)
+        }
+        return target
+    }
+
+    private fun writeWords(name: String): File {
+        val target = File(folder, name)
+        val font = PDType1Font(Standard14Fonts.FontName.HELVETICA)
+        val lines = listOf(listOf("Revenue grew this quarter"), emptyList(), listOf("Costs fell", "and revenue rose"))
+        PDDocument().use { document ->
+            for (text in lines) {
+                val page = PDPage(PDRectangle.A4)
+                document.addPage(page)
+                PDPageContentStream(document, page).use { content ->
+                    if (text.isEmpty()) {
+                        content.addRect(100f, 300f, 300f, 300f)
+                        content.fill()
+                        return@use
+                    }
+                    content.beginText()
+                    content.setFont(font, 24f)
+                    content.setLeading(30f)
+                    content.newLineAtOffset(60f, 600f)
+                    text.forEach {
+                        content.showText(it)
+                        content.newLine()
+                    }
+                    content.endText()
+                }
             }
             document.save(target)
         }

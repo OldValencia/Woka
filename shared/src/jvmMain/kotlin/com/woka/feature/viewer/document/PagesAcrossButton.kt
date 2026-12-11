@@ -51,13 +51,27 @@ const val PAGES_ACROSS_MENU_TAG = "pages-across-menu"
 private const val TITLE = "Pages across"
 private val MENU_SHAPE = RoundedCornerShape(14.dp)
 
-/** How many pages a row of the open PDF holds, and how to change it (R111-120). */
+/**
+ * How many pages a row of the open PDF holds, and how to change it (R111-120); whether find's bar
+ * is open, and how to open it (R111-103).
+ */
 @Immutable
-data class PagesAcrossControl(val value: Int, val onChange: (Int) -> Unit)
+data class PagesAcrossControl(
+    val value: Int,
+    val finding: Boolean = false,
+    val onFind: () -> Unit = {},
+    val onChange: (Int) -> Unit
+)
 
 /** The control for the open file: a PDF's, wired to the viewer's state; nothing for the rest or a locked PDF. */
-fun pagesAcrossFor(state: MediaViewerState, item: MediaItem?): PagesAcrossControl? =
-    if (item is MediaItem.Document && !state.documentLocked) PagesAcrossControl(state.pagesAcross) { state.pagesAcross = it } else null
+fun pagesAcrossFor(state: MediaViewerState, item: MediaItem?): PagesAcrossControl? {
+    if (item !is MediaItem.Document || state.documentLocked) return null
+    val onFind = {
+        state.finding = state.findable
+        state.findEvent.raise()
+    }
+    return PagesAcrossControl(state.pagesAcross, state.finding, onFind) { state.pagesAcross = it }
+}
 
 /**
  * Pages across, in the pill after the size control (`#pdf-across`): two pages side by side, opening

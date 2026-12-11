@@ -76,6 +76,20 @@ sealed interface PdfOpen {
     data class Failed(val reason: PdfFailure) : PdfOpen
 }
 
+/**
+ * One glyph of a page's text (R111-103): its Unicode and its em square's bounds in the page's points,
+ * y down, rotation applied, as `PdfDocument.pages` lays the page out.
+ */
+data class PdfGlyph(val text: String, val left: Float, val top: Float, val right: Float, val bottom: Float)
+
+/** A page's glyphs in drawing order; none for a page without a text layer, such as a scan. */
+class PdfPageText(val glyphs: List<PdfGlyph>)
+
+sealed interface PdfText {
+    class Read(val text: PdfPageText) : PdfText
+    data class Failed(val reason: PdfFailure) : PdfText
+}
+
 sealed interface PdfRender {
     class Drawn(val pixels: PdfPixels) : PdfRender
     data class Failed(val reason: PdfFailure) : PdfRender

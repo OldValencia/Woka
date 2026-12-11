@@ -49,14 +49,15 @@ internal fun DocumentRow(
     settled: Boolean,
     priority: PdfPriority,
     bitmaps: PageBitmaps,
-    viewport: StageViewport
+    viewport: StageViewport,
+    find: DocumentFind?
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(PAGE_GAP_DP.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.Top
     ) {
-        for (page in rows.pagesIn(row)) DocumentPage(file, rows, page, scale, settled, priority, bitmaps, viewport)
+        for (page in rows.pagesIn(row)) DocumentPage(file, rows, page, scale, settled, priority, bitmaps, viewport, find)
     }
 }
 
@@ -64,7 +65,7 @@ internal fun DocumentRow(
  * One sheet: paper in both themes (`.pdf-page`), blank until its first render, then the last
  * bitmap it had, enlarged or shrunk, until the render at the new scale lands; at rest that render
  * is at the shown scale itself (R111-125). Past what that bitmap draws, the tiles of the part in
- * view over it (R111-123).
+ * view over it (R111-123), and over all of it find's matches while the bar is open (R111-103).
  */
 @Composable
 private fun DocumentPage(
@@ -75,7 +76,8 @@ private fun DocumentPage(
     settled: Boolean,
     priority: PdfPriority,
     bitmaps: PageBitmaps,
-    viewport: StageViewport
+    viewport: StageViewport,
+    find: DocumentFind?
 ) {
     val size = rows.pages[page]
     val density = LocalDensity.current.density
@@ -111,5 +113,6 @@ private fun DocumentPage(
             }
         }
         wants?.takeIf { tiled }?.let { PageTileLayer(file, page, size, scale, it, bitmaps) }
+        FindHits(find, page, scale)
     }
 }

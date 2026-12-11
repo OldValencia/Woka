@@ -3,10 +3,10 @@
 
 use std::io::{self, Read, Write};
 
-pub const PROTOCOL: u32 = 3;
+pub const PROTOCOL: u32 = 4;
 
 /// The operations this worker answers, as `HELLO` lists them.
-pub const OPS: [u8; 4] = [0, 1, 2, 3];
+pub const OPS: [u8; 5] = [0, 1, 2, 3, 4];
 
 /// A request frame larger than this is the two sides out of step, not a real request: the
 /// largest real one is an `OPEN` with a long path and a password.
@@ -38,6 +38,11 @@ pub enum Request {
     },
     Close {
         doc: u32,
+    },
+    /// A page's text and glyph boxes (R111-103).
+    Text {
+        doc: u32,
+        page: u32,
     },
     /// An op this worker does not know, or a body that does not parse: answered `BAD_REQUEST`.
     Unknown,
@@ -105,6 +110,10 @@ fn parse(op: u8, mut body: Body) -> Option<Request> {
             height: body.u16()?,
         },
         3 => Request::Close { doc: body.u32()? },
+        4 => Request::Text {
+            doc: body.u32()?,
+            page: body.u32()?,
+        },
         _ => return None,
     };
     body.done().then_some(request)
@@ -216,6 +225,11 @@ mod tests {
         assert_eq!(
             one(&frame(3, 2, &5u32.to_le_bytes())).unwrap(),
             Some((2, Request::Close { doc: 5 }))
+        );
+        let text = [5u32.to_le_bytes(), 6u32.to_le_bytes()].concat();
+        assert_eq!(
+            one(&frame(4, 3, &text)).unwrap(),
+            Some((3, Request::Text { doc: 5, page: 6 }))
         );
     }
 

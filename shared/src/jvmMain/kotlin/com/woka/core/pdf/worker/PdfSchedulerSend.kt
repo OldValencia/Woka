@@ -61,10 +61,9 @@ private fun PdfScheduler.dispatch(live: PdfConnection, job: PdfJob, solo: Boolea
     }
     when (job) {
         is PdfJob.Open -> sendOpen(live, PdfSent.Opening(++tags, job, solo))
-        is PdfJob.Render -> if (record.openedIn == live.generation) {
+        is PdfJob.OnPage -> if (record.openedIn == live.generation) {
             val tag = ++tags
-            val frame = PdfWire.render(tag, record.doc, job.region)
-            send(live, PdfSent.Drawing(tag, job, solo), frame, deadlines.renderMs, carriesPixels = true)
+            send(live, PdfSent.Drawing(tag, job, solo), job.frame(tag), deadlines.renderMs, job.carriesPixels)
         } else {
             reopen(live, job, solo)
         }
@@ -73,10 +72,10 @@ private fun PdfScheduler.dispatch(live: PdfConnection, job: PdfJob, solo: Boolea
 
 /**
  * Opens [job]'s document again in the running worker — after a restart, a panic or an eviction —
- * and parks the render until it is. A file that is no longer the one opened answers `Changed`
+ * and parks the render or the text read until it is. A file that is no longer the one opened answers `Changed`
  * rather than being drawn with the old document's layout (the review's bug 15).
  */
-private fun PdfScheduler.reopen(live: PdfConnection, job: PdfJob.Render, solo: Boolean) {
+private fun PdfScheduler.reopen(live: PdfConnection, job: PdfJob.OnPage, solo: Boolean) {
     val record = job.record
     record.waiting += job
     if (record.isOpening) return

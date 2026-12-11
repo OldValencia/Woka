@@ -92,17 +92,17 @@ internal fun RestrictionNotice(
             style = TextStyle(Theme.colors.textPrimary, 13.sp, lineHeight = 18.sp),
             modifier = Modifier.weight(1f)
         )
-        NoticeOk(onDismiss)
+        QuietButton("OK", RESTRICTION_OK_TAG, onDismiss)
     }
 }
 
-/** `.quiet`: secondary text on nothing, the hover's wash behind it. */
+/** `.quiet`: secondary text on nothing, the hover's wash behind it; the notice's `OK`, find's `Done`. */
 @Composable
-private fun NoticeOk(onClick: () -> Unit) {
+internal fun QuietButton(text: String, tag: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     BasicText(
-        text = "OK",
+        text = text,
         style = TextStyle(Theme.colors.textSecondary, 13.sp),
         modifier = Modifier
             .clip(BUTTON_SHAPE)
@@ -110,7 +110,7 @@ private fun NoticeOk(onClick: () -> Unit) {
             .hoverable(interaction)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(onClick = onClick)
-            .testTag(RESTRICTION_OK_TAG)
+            .testTag(tag)
             .padding(horizontal = 14.dp, vertical = 5.dp)
     )
 }

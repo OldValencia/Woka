@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
@@ -47,6 +48,8 @@ internal fun Modifier.mediaViewerPlayerModifier(
         }
         .focusRequester(focusRequester)
         .focusable()
+        // Find's keys first, as the window-wide hook takes them (R111-103).
+        .onPreviewKeyEvent { findKey(state, it) }
         .mediaViewerKeyHandler(
             currentId = state.currentId,
             mediaItems = mediaItems,
