@@ -15,3 +15,4 @@ holds it ("The viewer").
 | — | Contents: folding levels, the keyboard in the panel | Not yet a ticket |
 | — | Select text across pages | Not yet a ticket |
 | — | Zoom in a presentation: the viewer's zoom pill, presets and manual | Not yet a ticket |
+| — | Bug: Ctrl + wheel zoom jerks a PDF's page; a photo's does not (the author, 1.1.1's native MSI, 2026-12-11) | Not yet a ticket; reproduce and instrument first |

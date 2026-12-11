@@ -23,7 +23,9 @@ version on. The release covers:
   followed from; Contents with folding levels and the keyboard in its panel; selecting text across
   pages. R111-130, R111-131 and R111-129 left them out. Scenes in `woka.html` first, then tickets;
 - zoom in a presentation (the author, 2026-12-11): the viewer's zoom pill in R111-133's
-  presentation, with its presets (Fit, Fill, Actual) and a manual zoom.
+  presentation, with its presets (Fit, Fill, Actual) and a manual zoom;
+- bug fixes from 1.1.1: Ctrl + wheel zoom jerks a PDF's page; a photo's does not (the author, on the
+  native MSI, 2026-12-11).
 
 The tickets keep their `R111-` numbers. R111-003 researches each tool before it becomes a ticket
 ("research, then decide"). Both foundation tickets closed for 1.1.1 with work left that this
@@ -66,6 +68,7 @@ PDF as it says.
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-11 | Ctrl + wheel zoom jerking the page is fixed here | The author found it on 1.1.1's native MSI |
 | 2026-12-11 | Zoom in a presentation: the viewer's zoom pill, presets and manual | The author |
 | 2026-12-11 | A way back after a jump (a notice and Alt+←), Contents folding and keys, and selection across pages join this release | The author, after 1.1.1 shipped without them |
 | 2026-12-11 | The editor, the tools, folder search and printing move here from 1.1.1; tickets keep their `R111-` numbers; a PDF's Edit is hidden until R111-104 | The author: 1.1.1 had grown too large. 1.1.1's decisions of 2026-12-10 on these blocks stand |

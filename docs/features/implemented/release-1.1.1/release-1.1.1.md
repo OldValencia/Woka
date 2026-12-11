@@ -1,7 +1,8 @@
 # Woka 1.1.1 — PDF
 
 **Shipped 2026-12-11.** Every reader ticket is done; R111-002 and R111-003 closed for 1.1.1, their rest
-carried by 1.1.2. [Release notes](release-notes-1.1.1.md).
+carried by 1.1.2. [Release notes](release-notes-1.1.1.md). The native MSI checked by the author
+2026-12-11: PDF, opening, the native image; Ctrl + wheel zoom jerking, found then, goes to 1.1.2.
 
 ## Scope
 
