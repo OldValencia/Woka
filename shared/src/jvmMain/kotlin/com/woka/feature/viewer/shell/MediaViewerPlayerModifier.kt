@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
@@ -47,6 +48,8 @@ internal fun Modifier.mediaViewerPlayerModifier(
         }
         .focusRequester(focusRequester)
         .focusable()
+        // A PDF's keys first, as the window-wide hook takes them (R111-103, R111-129).
+        .onPreviewKeyEvent { documentKey(state, it) }
         .mediaViewerKeyHandler(
             currentId = state.currentId,
             mediaItems = mediaItems,
@@ -60,13 +63,16 @@ internal fun Modifier.mediaViewerPlayerModifier(
             onCopy = copyAction,
             onInfo = infoAction,
             onZoom = { key -> state.applyZoomKey(key, onSizeModeChange) },
+            // A row of a PDF's pages at a time, from the row's first page (R111-120).
             onStepFrame = { step ->
-                state.frameIndex = (state.frameIndex + step).coerceIn(0, state.frameCount - 1)
+                val from = state.frameIndex - state.frameIndex % state.pageStride
+                state.frameIndex = (from + step * state.pageStride).coerceIn(0, state.frameCount - 1)
             },
             onToggleFullscreen = onToggleFullscreen,
             soundBoost = soundBoost,
             onFrameKey = { dir -> state.stepOneFrame(videoState, clock, dir) },
-            original = { state.offeredOriginal() }
+            original = { state.offeredOriginal() },
+            onScrollLine = { dir -> state.lineDirection = dir; state.lineEvent.raise() }
         )
         .pointerInput(Unit) {
             awaitPointerEventScope {

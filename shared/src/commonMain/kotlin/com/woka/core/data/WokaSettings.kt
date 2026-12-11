@@ -93,6 +93,10 @@ data class WokaSettings(
     // bare position, because the grid's marker needs a duration to divide by and a
     // "finished" that survives — see [WatchRecord].
     val watchRecords: Map<String, WatchRecord> = emptyMap(),
+    // Where each PDF was left, per absolute path (R111-120) — see [ReadingPosition].
+    val readingPositions: Map<String, ReadingPosition> = emptyMap(),
+    /** A PDF's pages darkened, its pictures as they are (R111-132): the reader's, not the file's. */
+    val pdfNightReading: Boolean = false,
     // What the right-hand label beside the seek bar shows: the file's length, or
     // what is left of it. A Boolean rather than a two-value enum because the label
     // itself is a toggle — an enum would turn every read into "if it is Total then

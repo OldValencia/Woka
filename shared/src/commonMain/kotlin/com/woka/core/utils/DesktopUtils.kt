@@ -26,5 +26,11 @@ expect fun copyTextToClipboard(text: String)
  */
 expect fun openInFileManager(path: String)
 
+/**
+ * Opens [uri] in the system's browser, or its mail program for a `mailto:`. Never throws, and does
+ * nothing where the system offers no browser.
+ */
+expect fun openInBrowser(uri: String)
+
 /** What that program is called here, for a menu entry: "Explorer", "Finder", "File Manager". */
 expect val fileManagerName: String

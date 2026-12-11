@@ -25,6 +25,8 @@ fun getFolderCardSubtitle(isDir: Boolean, file: File): String {
         MediaKind.Image -> "Image"
         MediaKind.Video -> "Video"
         MediaKind.Audio -> "Audio"
+        // By its format, as R111-002's `#library/documents` names it.
+        MediaKind.Document -> "PDF"
         null -> "File"
     }
     return "$type · ${formatFileSize(file.length())}"
@@ -56,9 +58,13 @@ fun folderCardMeta(itemCount: Int): String = when (itemCount) {
     else -> "Folder · $itemCount items"
 }
 
-/** Splices a multi-frame still's frame count into its "Image · 2.1 MB" line. */
-fun withFrameCount(subtitle: String, frameCount: Int): String =
-    subtitle.replaceFirst(" · ", " · $frameCount frames · ")
+/** Splices a multi-frame still's frame count into its "Image · 2.1 MB" line; a PDF's are `pages`. */
+fun withFrameCount(subtitle: String, frameCount: Int, noun: String = "frames"): String =
+    subtitle.replaceFirst(" · ", " · $frameCount $noun · ")
+
+/** A protected PDF's "PDF · 310 KB" line, as `#library/documents` writes it: "PDF · locked · 310 KB". */
+fun withLocked(subtitle: String): String =
+    subtitle.replaceFirst(" · ", " · locked · ")
 
 data class FolderStateData(val itemCount: Int, val previews: List<File>)
 

@@ -38,6 +38,13 @@ sealed class MediaItem {
         override val lastModified: Long = file.lastModified()
         override val isHidden: Boolean = file.isHidden
     }
+
+    /** A document of pages, a PDF (R111-119); its pages are drawn as a still's frames. */
+    data class Document(override val file: File) : MediaItem() {
+        override val name: String = file.name
+        override val lastModified: Long = file.lastModified()
+        override val isHidden: Boolean = file.isHidden
+    }
 }
 
 class LocalMediaRepository {

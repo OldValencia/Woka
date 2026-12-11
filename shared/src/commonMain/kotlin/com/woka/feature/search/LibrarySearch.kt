@@ -20,6 +20,14 @@ object SearchState {
     var everywhere by mutableStateOf(true)
 
     val focus = FocusRequester()
+
+    /** Search boxes on screen. The viewer and the editor take the toolbar, and the box with it. */
+    var boxes = 0
+
+    /** Ctrl+F: focuses the box, or does nothing while none is on screen to take the focus. */
+    fun focusBox() {
+        if (boxes > 0) focus.requestFocus()
+    }
 }
 
 /** One match: the file, and where it sits, as the sidebar names a pin's place. */

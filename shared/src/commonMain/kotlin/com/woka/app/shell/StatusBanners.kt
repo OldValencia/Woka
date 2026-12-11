@@ -44,6 +44,7 @@ fun StatusBanners() {
             EditorNoticeBanner()
             EditorUndoBanner()
             UnlinkUndoBanner()
+            DropNoticeBanner()
         }
     }
 }

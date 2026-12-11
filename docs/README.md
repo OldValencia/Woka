@@ -2,6 +2,7 @@
 
 See the [project README](../README.md) for supported formats, setup, and installer builds.
 For opening files and folders from Explorer or the command line, see [Launching Woka](launch.md).
+For answers to common questions, such as why night reading leaves a scanned PDF as it is, see the [FAQ](faq.md).
 
 - [Roadmap](roadmap.md) covers open work and release milestones.
 - [Pending features](features/pending/) hold plans and open tickets.

@@ -96,6 +96,8 @@ internal fun stillDecoderFor(file: File): StillDecoder =
         "paint" -> PaintStillDecoder
         "hdr" -> RadianceStillDecoder
         "ai" -> IllustratorStillDecoder
+        // Pages drawn by the `woka_pdf` worker, a process of its own (R111-119).
+        "pdf" -> PdfStillDecoder
         "jxl" -> JxlStillDecoder
         "jxr", "wdp" -> JxrStillDecoder
         // A vector: skia's `SVGDOM` draws it, its `Codec` cannot (2026-10-17).

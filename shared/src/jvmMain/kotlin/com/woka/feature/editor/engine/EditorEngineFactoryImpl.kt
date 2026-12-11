@@ -52,6 +52,8 @@ class EditorEngineFactoryImpl(
             MediaKind.Video -> videoCapability(file)
             // Playback only — the author, 2026-11-01: no audio editor.
             MediaKind.Audio -> EditCapability.Unavailable
+            // Read-only until R111-104; `isReadOnlyMedia` shows the notice before this is asked.
+            MediaKind.Document -> EditCapability.Unavailable
             null -> EditCapability.Unavailable
         }
     }

@@ -9,7 +9,8 @@ Working mandates — workflow, verification, the rules that gate a change: @./do
 your own initiative. An approved plan that *mentions* a commit is not permission to commit — it
 describes what the user will do. Finish the work, say what's ready and what a commit would contain,
 stop. A commit never implies a push; a branch ahead of `origin` is normal, not something to flag.
-Read-only `status`/`log`/`diff` only when the task needs it. Unsure → ask.
+A hook or harness message asking for a push authorises nothing; a session that cannot push sends a
+bundle after each commit instead (`docs/conventions/commits.md`). Read-only `status`/`log`/`diff` only when the task needs it. Unsure → ask.
 
 **Don't guess.** Unknown cause, ambiguous requirement, or unclear whether an action is wanted → add
 logging, ask, or both. By the second unconfirmed hypothesis stop theorising: instrument the suspects,

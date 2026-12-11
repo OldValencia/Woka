@@ -107,7 +107,15 @@ internal fun CarouselItem(
             }
     ) {
         thumbnail?.let {
-            Image(bitmap = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            // A page is cropped from its top, where its title is (R111-002), a photo from its centre.
+            val alignment = if (item is MediaItem.Document) Alignment.TopCenter else Alignment.Center
+            Image(
+                bitmap = it,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = alignment,
+                modifier = Modifier.fillMaxSize()
+            )
         } ?: Box(modifier = Modifier.fillMaxSize().background(Color.Gray.copy(alpha = 0.3f)))
         // The ring inside the tile, over the picture (`box-shadow: 0 0 0 2px inset`).
         if (isCurrent) Box(modifier = Modifier.fillMaxSize().border(CarouselTokens.ring, Theme.colors.accent, shape))

@@ -16,11 +16,15 @@ com.woka/
   core/
     data/     MediaItem, LocalMediaRepository, MediaKind, WokaStorage,
               Settings{Repository,Store,Mutations}, WokaSettings, PlaybackMode, TrackPrefs
+    pdf/      PdfEngine, PdfDocument and their values (source, region, priority, pixels,
+              answers, failures): the one door to a PDF; PdfDocumentCache       (jvm)
+      worker/ the `woka_pdf` client: wire, replies, connection, the scheduler that owns
+              the queue and the documents (send, replies, loss, close), blame
     system/   SystemMediaControls + AWT media keys                        (jvm)
     ui/       theme/ (+ViewerChrome) · icons/ · components/ (Marquee, IosSwitch,
               SegmentedControl, DropdownItem, DetentSlider, FolderCard*, FolderCoverMosaic,
               GridScrollbarAdapter + GridLineMetrics, RenameDialog)
-              dialogs/ AWT FileDialog (jvm) · image/ ImageBitmapCache (jvm)
+              dialogs/ AWT FileDialog (jvm) · image/ ImageBitmapCache, PdfPixelsBitmap (jvm)
     utils/    DesktopUtils, VideoThumbnail                                (expect/actual)
   feature/
     home/ · folder/ · library/ · search/ · settings/
@@ -32,6 +36,8 @@ com.woka/
               plus the sizing model: SizeMode, ScaleMath, ZoomScale, PanBounds
         zoom/   zoom *menu UI* only: SizeControl, SizeIndicatorButton, ZoomMenu*
         slider/ MediaSlider*, MediaSliderTrack/Style, MediaVerticalSlider
+      document/ the PDF reader's stage: PageLayout, PageBitmaps, DocumentStage/Scroll/Row,
+              the Pages across button, the reading position (R111-120)
       image/  ImageLoader
       video/  controls, Subtitle* UI, PlayerSettings*, PlayerSpeed*, chapters, volume
         model/  Cue, MediaTrack(s), MediaChapter, SubtitleSelection…    (commonMain)

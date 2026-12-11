@@ -6,6 +6,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
+import com.woka.core.data.MediaItem
 import com.woka.core.data.StillColorInfo
 import com.woka.feature.viewer.video.engine.VideoPlayerState
 import com.woka.feature.viewer.video.engine.decode.isAudioOnly
@@ -107,6 +108,12 @@ class AudioMedia(val player: VideoPlayerState, val cover: ImageBitmap?) : Viewer
     override val poster: ImageBitmap = cover ?: NO_COVER
     override val nativeSize: IntSize get() = IntSize(poster.width, poster.height)
 }
+
+/**
+ * A PDF's media before its poster, or with none: a protected file's never decodes (R111-102). The
+ * document stage draws its own states, so it does not wait behind a spinner for page 1's preview.
+ */
+fun documentStandIn(item: MediaItem?): ViewerMedia? = if (item is MediaItem.Document) ViewerMedia.Still(NO_COVER) else null
 
 /** The player, when there is one. For the branches that genuinely have to ask. */
 val ViewerMedia.player: VideoPlayerState?

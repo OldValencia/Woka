@@ -18,6 +18,16 @@ object Icons {
         val Check = Res.drawable.check
         val Close = Res.drawable.close
         val Folder = Res.drawable.folder
+        /** A torn page, drawn in Phosphor's line — a PDF tile that cannot be drawn (R111-119). */
+        val FileTorn = Res.drawable.file_torn
+        /** A padlock, the mockup's `lock` — a PDF that needs its password (R111-102). */
+        val Lock = Res.drawable.lock
+        /** A shield, the mockup's `shield` — a PDF whose owner restricted it (R111-128). */
+        val Shield = Res.drawable.shield
+        /** Two pictures stacked — a grid tile's chip for a set of frames (R111-119). */
+        val FramesStack = Res.drawable.frames_stack
+        /** Two pages side by side — the reader's Pages across button (R111-120). */
+        val PagesAcross = Res.drawable.pages_across
         val Pin = Res.drawable.pin
         val Play = Res.drawable.play
         val PlayFill = Res.drawable.play_fill
@@ -42,6 +52,12 @@ object Icons {
         val Collapse = Res.drawable.collapse_content
         val Expand = Res.drawable.expand_content
         val Search = Res.drawable.magnifyingglass
+        /** Phosphor's `list-bullets` — a PDF's Contents (R111-131), the prototype's `contents` glyph. */
+        val Contents = Res.drawable.list_bullets
+        /** Phosphor's `moon` — a PDF's Night reading (R111-132). */
+        val Moon = Res.drawable.moon
+        /** Phosphor's `presentation` — a PDF's Present (R111-133). */
+        val Presentation = Res.drawable.presentation
         val Filter = Res.drawable.line_3_horizontal_decrease
         val Settings = Res.drawable.settings
         val Sort = Res.drawable.arrow_up_arrow_down

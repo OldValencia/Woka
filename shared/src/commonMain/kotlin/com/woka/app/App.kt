@@ -82,7 +82,7 @@ fun App(
                 onMaximizeWindow = onMaximizeWindow,
                 isMaximized = isMaximized,
                 onOpenSettings = { isSettingsOpen = true },
-                onOpenSearch = { SearchState.focus.requestFocus() }
+                onOpenSearch = { SearchState.focusBox() }
             ) {
                 ScreenHost(
                     currentScreen = currentScreen,

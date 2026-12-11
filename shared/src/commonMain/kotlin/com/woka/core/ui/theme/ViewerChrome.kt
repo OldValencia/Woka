@@ -38,6 +38,17 @@ object ViewerChrome {
     /** Tooltips — denser, because they are small and must stay readable over anything. */
     val tooltipScrim: Color = Color.Black.copy(alpha = 0.7f)
 
+    /** A PDF page is paper in both themes (`--page`, `--page-shadow`, R111-120). */
+    val page: Color = Color.White
+    val pageShadow: Color = Color.Black.copy(alpha = 0.28f)
+
+    /** Find's matches on a page (`--match-fill`, `--match-current`, R111-103), on paper in both themes. */
+    val matchFill: Color = Color(0x59FFD60A)
+    val matchCurrent: Color = Color(0x9EFF9500)
+
+    /** A selection on a PDF's page (`--page-selection`, R111-129): the same in both themes. */
+    val pageSelection: Color = Color(0x4D4C6FE0)
+
     /**
      * The **foreground** half of the on-media pair, and light in both themes for
      * the same reason the scrims above are dark in both.

@@ -16,6 +16,7 @@ private object RealViewerThumbnails : ViewerThumbnails {
     override suspend fun preview(item: MediaItem, frameIndex: Int) =
         MediaThumbnails.loadPreview(item, frameIndex)
     override suspend fun sourceSize(item: MediaItem) = MediaThumbnails.sourceSize(item)
+    override suspend fun sourceSize(item: MediaItem, frameIndex: Int) = MediaThumbnails.sourceSize(item, frameIndex)
     override suspend fun stillColor(item: MediaItem) = MediaThumbnails.stillColor(item)
     override suspend fun original(item: MediaItem, frameIndex: Int) = loadOriginalStill(item, frameIndex)
     override fun cachedFull(item: MediaItem, frameIndex: Int) =

@@ -9,6 +9,7 @@ import com.woka.core.data.MediaItem
 import com.woka.core.system.AwakeLevel
 import com.woka.core.system.KeepAwakeWhile
 import com.woka.feature.editor.EditorTarget
+import com.woka.feature.viewer.document.pagesAcrossFor
 import com.woka.feature.viewer.shell.frames.rememberFrameExportEntry
 import com.woka.feature.viewer.shell.frames.rememberFrameStrip
 import com.woka.feature.viewer.video.engine.probe.toColour
@@ -103,7 +104,7 @@ fun MediaViewerScreen(
             MediaViewerPlayer(
                 modifier = playerModifier,
                 state = state,
-                media = media,
+                media = media ?: documentStandIn(activeItem),
                 mediaItems = mediaItems,
                 activeItem = activeItem,
                 mediaVolume = mediaVolume,
@@ -138,11 +139,12 @@ fun MediaViewerScreen(
         isInfoOpen = showInfoDialog,
         // On an HDR film or still, never a track — `hdrControlApplies` holds why (ME-303, ME-304).
         showHdrMode = activeItem !is MediaItem.Audio && hdrControlVisible(videoState?.streamHdrInfo?.toColour() ?: state.stillColor),
-        showSizeControl = activeItem !is MediaItem.Audio,
+        showSizeControl = activeItem !is MediaItem.Audio && !state.documentLocked,
         original = state.offeredOriginal(),
         // From the list the carousel draws, so the two never disagree (R110-003).
         position = remember(state.currentId, mediaItems) { carouselPosition(state.currentId, mediaItems) },
         opening = startSizeMode(settings, activeItem),
+        pagesAcross = pagesAcrossFor(state, activeItem, settings.pdfNightReading, settingsRepo::setPdfNightReading),
         playerContent = playerContent
     )
 }

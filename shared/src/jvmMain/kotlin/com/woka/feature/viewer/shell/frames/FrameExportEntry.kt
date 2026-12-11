@@ -17,7 +17,8 @@ import java.io.File
  * Nothing for a file with one picture in it: the entry exists to get a *set* of
  * pictures out, and on an ordinary photograph it would be a "convert to PNG"
  * wearing the wrong name. [strip] has already counted them, so this costs no
- * second look at the file.
+ * second look at the file. Nothing for a PDF either: its pages leave as the tools export them, not
+ * as a still's frames (R111-119).
  *
  * The picker is opened from the click rather than from a coroutine because it
  * is a blocking native dialog — the export itself is what goes to the
@@ -31,7 +32,7 @@ internal fun rememberFrameExportEntry(
 ): List<ViewerMenuEntry> {
     val scope = rememberCoroutineScope()
     return remember(activeItem, strip, scope) {
-        if (activeItem == null || strip.isSingle) return@remember emptyList()
+        if (activeItem == null || activeItem is MediaItem.Document || strip.isSingle) return@remember emptyList()
         listOf(
             ViewerMenuEntry("Export Frames...") {
                 val source = activeItem.file

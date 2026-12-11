@@ -60,7 +60,15 @@ fun StillCoverImage(
      */
     placeholder: (@Composable () -> Unit)? = null,
     /** `Fit` for a whole picture, as Quick Look shows one (SIDE-005); a cover crops. */
-    contentScale: ContentScale = ContentScale.Crop
+    contentScale: ContentScale = ContentScale.Crop,
+    /** Where a crop keeps the picture: a PDF's page keeps its top, where the title is (R111-119). */
+    alignment: Alignment = Alignment.Center,
+    /**
+     * What to draw once the decode has answered with no picture, and only then: unlike
+     * [placeholder], never while it runs, so a page glyph does not flash on every PDF tile
+     * before its page arrives (R111-119).
+     */
+    unreadable: (@Composable () -> Unit)? = null
 ) {
     var bitmap by remember(file.absolutePath) { mutableStateOf<ImageBitmap?>(null) }
     // Null while the answer is unknown. **Coil draws in the meantime rather than the
@@ -69,6 +77,7 @@ fun StillCoverImage(
     // returns would make an unedited folder pay for an edited one. The cost is that an
     // edited tile can show its original for those frames.
     var edited by remember(file.absolutePath) { mutableStateOf<Boolean?>(null) }
+    var isUnreadable by remember(file.absolutePath) { mutableStateOf(false) }
 
     // A save moves neither the path nor the `File`, so without this the tile keeps
     // whatever it drew first (ME-135). It also re-asks *which road* the tile takes:
@@ -81,6 +90,7 @@ fun StillCoverImage(
         edited = wokaRoad
         if (wokaRoad) {
             bitmap = loadStillCover(file)
+            isUnreadable = bitmap == null
         }
     }
 
@@ -89,13 +99,14 @@ fun StillCoverImage(
         if (drawn == null) {
             // The decode is running, or it answered null and there is no picture to
             // be had. Either way this tile has nothing of the file to show.
-            CoverPlaceholder(placeholder)
+            CoverPlaceholder(if (isUnreadable && unreadable != null) unreadable else placeholder)
             return
         }
         Image(
             bitmap = drawn,
             contentDescription = null,
             modifier = modifier.fillMaxSize(),
+            alignment = alignment,
             contentScale = contentScale,
             colorFilter = colorFilter
         )

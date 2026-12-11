@@ -69,7 +69,9 @@ internal object StillPreview {
         val decoded = displayable(file, decodeSmall(file, frameIndex))
         val source = AppliedStillEdits.apply(file, frameIndex, decoded)
         val scaled = source.scaledToPreview()
-        runCatching { cached.writeBytes(scaled.encodeWebp()) }
+        // A protected PDF's pages stay in memory: on disk they would outlive its password (R111-102).
+        val decoder = stillDecoderFor(file)
+        if (decoder !is PdfStillDecoder || !decoder.unlocked(file)) runCatching { cached.writeBytes(scaled.encodeWebp()) }
         return scaled.toComposeImageBitmap()
     }
 
@@ -84,6 +86,8 @@ internal object StillPreview {
         when (val decoder = stillDecoderFor(file)) {
             is FfmpegStillDecoder -> decoder.frame(file, frameIndex, PREVIEW_MAX_PX)
             is RawStillDecoder -> decoder.halfSize(file)
+            // A page drawn at preview size, never a 4096 px page shrunk (R111-119).
+            is PdfStillDecoder -> decoder.preview(file, frameIndex, PREVIEW_MAX_PX)
             else -> decoder.frame(file, frameIndex)
         }
 }

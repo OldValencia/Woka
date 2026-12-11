@@ -12,6 +12,7 @@ import com.woka.core.data.ScalePreset
 import com.woka.core.data.StillColorInfo
 import com.woka.core.ui.components.OriginalCompare
 import com.woka.core.ui.components.frames.FrameTransport
+import com.woka.core.utils.openInBrowser
 
 @Stable
 class MediaViewerState(initialId: String) {
@@ -39,6 +40,36 @@ class MediaViewerState(initialId: String) {
     var frameSpeed by mutableStateOf(1f)
     var showFrameNumbers by mutableStateOf(false)
     var frameTransport by mutableStateOf<FrameTransport?>(null)
+    // A PDF's reader (R111-120): pages to a row, picked in the pill, and how far PageUp/PageDown
+    // step — a row while the stage is up, one frame otherwise. ↑/↓ raise [lineEvent] on a PDF.
+    var pagesAcross by mutableStateOf(1)
+    var pageStride by mutableStateOf(1)
+    // A PDF waiting for its password (R111-102): the pill has nothing to size until it opens.
+    var documentLocked by mutableStateOf(false)
+    // A text field on the stage has focus: the viewer's window-wide keys stand aside.
+    var typing by mutableStateOf(false)
+    // Find in a PDF (R111-103): the bar is open; the shown file is pages it can search; Ctrl+F
+    // raises [findEvent] to focus the field again.
+    var finding by mutableStateOf(false)
+    var findable by mutableStateOf(false)
+    val findEvent = ViewerEvent()
+    // A PDF's Contents panel is open (R111-131); the page strip stands aside for it. Offered only
+    // once the shown PDF's outline is read and found to hold entries.
+    var contents by mutableStateOf(false)
+    var hasContents by mutableStateOf(false)
+    // What find's bar should search for when it opens: a selection's text (R111-129).
+    var findSeed by mutableStateOf<String?>(null)
+    // A PDF's selected text, as it is copied (R111-129); [selectionCleared] asks the stage to drop it.
+    var selectedText by mutableStateOf<String?>(null)
+    val selectionCleared = ViewerEvent()
+    // Ctrl+C with nothing selected: the stage copies the page in the position label (R111-110).
+    val pageCopy = ViewerEvent()
+    // A PDF shown one page at a time on the whole screen (R111-133); ended when the file changes.
+    var presenting by mutableStateOf(false)
+    // How a PDF's link to a web page or a mail address is opened (R111-130); a test swaps it.
+    var browse: (String) -> Unit = ::openInBrowser
+    val lineEvent = ViewerEvent()
+    var lineDirection by mutableStateOf(1)
     // A playing GIF's pictures come from one forward decode (`StreamedFramesEffect`, R110-005)
     // rather than from the per-frame still load, which stands aside while this is true.
     var framesStreaming by mutableStateOf(false)

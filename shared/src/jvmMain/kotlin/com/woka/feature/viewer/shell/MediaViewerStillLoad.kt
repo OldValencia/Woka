@@ -48,10 +48,12 @@ internal fun StillLoadEffect(
     // nothing asked for the new entry: flipping the switch changed the picture only after
     // the file was reopened.
     val reloadKey = rememberReloadKey(activeItem?.file?.absolutePath)
+    // A PDF's pages are the stage's (R111-120): here it is only page 1's preview, the poster.
+    val isDocument = activeItem is MediaItem.Document
     LaunchedEffect(
         activeItem,
         showConflictDialog,
-        state.frameIndex,
+        if (isDocument) 0 else state.frameIndex,
         reloadKey,
         settings.hdrViewMode,
         state.original.active,
@@ -59,7 +61,7 @@ internal fun StillLoadEffect(
     ) {
         // Let go under the editor (R110-002): decoded again when it is back, as a reload.
         if (showConflictDialog || activeItem == null || state.stillReleased) return@LaunchedEffect
-        val frame = state.frameIndex
+        val frame = if (isDocument) 0 else state.frameIndex
         // `Original` (RD-502): the frame as shot replaces the edited one, with no preview step
         // — the edit stays up until the original lands. A film answers null and is compared
         // in its frame (`LocalViewerOriginal`). Leaving it is a reload of the shown key below.
@@ -76,7 +78,7 @@ internal fun StillLoadEffect(
         // A track with no cover must not show the previous file's picture as its own.
         if (activeItem is MediaItem.Audio) state.imageBitmap = null
         val early = MediaStartup.takeStill(activeItem, frame) // a direct open's, unsuspended: frame one
-        state.sourceSize = early?.size ?: thumbnails.sourceSize(activeItem)
+        state.sourceSize = early?.size ?: thumbnails.sourceSize(activeItem, frame)
         state.stillColor = early?.color ?: thumbnails.stillColor(activeItem)
         shown.sized = activeItem.file.absolutePath
         if (state.framesStreaming) return@LaunchedEffect
@@ -89,6 +91,7 @@ internal fun StillLoadEffect(
             return@LaunchedEffect
         }
         if (!reloading) (early?.preview ?: thumbnails.preview(activeItem, frame))?.let { state.imageBitmap = it }
+        if (isDocument) return@LaunchedEffect
         // Null means this picture could not be decoded — keep whatever is on
         // screen rather than blanking it, which is what a frame index left over
         // from the previous file would otherwise do for one composition.

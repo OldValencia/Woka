@@ -36,6 +36,12 @@ interface ViewerThumbnails {
     suspend fun sourceSize(item: MediaItem): IntSize
 
     /**
+     * Frame [frameIndex]'s own size: a PDF's pages differ (R111-119). Defaults to the file's, which
+     * is every frame's for every other format.
+     */
+    suspend fun sourceSize(item: MediaItem, frameIndex: Int): IntSize = sourceSize(item)
+
+    /**
      * The still's transfer function and gamut, so the frame can be drawn
      * through the right colour path. SDR for a video, whose frames carry their
      * own per-frame description on the player.

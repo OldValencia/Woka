@@ -188,6 +188,15 @@
   --white-90:rgba(255,255,255,.9);
   --close-red:#e81123;
   --match-fill:rgba(255,214,10,.35);
+  /* A PDF page is paper in both themes (R111-002); night reading is R111-132. */
+  --page:#ffffff;
+  --page-ink:#1c1c1e;
+  --page-ink-soft:#6e6e76;
+  --page-rule:rgba(0,0,0,.12);
+  --page-chart:#4c6fe0;
+  --page-shadow:rgba(0,0,0,.28);
+  --match-current:rgba(255,149,0,.62);
+  --page-selection:rgba(76,111,224,.3);
   --switch-on:#34c759;
   --confirm-red:#ff3b30;
 }

@@ -10,6 +10,7 @@ import java.awt.datatransfer.Transferable
 import java.awt.datatransfer.UnsupportedFlavorException
 import java.io.File
 import java.io.FilenameFilter
+import java.net.URI
 import javax.swing.JFileChooser
 import kotlin.concurrent.thread
 
@@ -106,6 +107,14 @@ actual fun openInFileManager(path: String) {
     if (!folder.isDirectory) return
     thread(isDaemon = true, name = "woka-open-folder") {
         runCatching { Desktop.getDesktop().open(folder) }.onFailure { it.printStackTrace() }
+    }
+}
+
+/** Off the UI thread, as [openInFileManager]: the browser can take a beat to answer. */
+actual fun openInBrowser(uri: String) {
+    if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) return
+    thread(isDaemon = true, name = "woka-open-link") {
+        runCatching { Desktop.getDesktop().browse(URI(uri)) }.onFailure { it.printStackTrace() }
     }
 }
 

@@ -36,12 +36,13 @@ fun Modifier.mediaViewerKeyHandler(
     soundBoost: Boolean = false,
     onFrameKey: (Int) -> Boolean = { false },
     /** Read per key, so a file that gains or loses its edit is answered as it is now (RD-502). */
-    original: () -> OriginalCompare? = { null }
+    original: () -> OriginalCompare? = { null },
+    onScrollLine: (Int) -> Unit = {}
 ): Modifier = this.onKeyEvent { event ->
     handleMediaViewerKeyEvent(
         event, currentId, mediaItems, videoState, mediaVolume,
         onClose, onSkip, onNavigate, onVolumeChange, onPlayPause, onCopy, onInfo, onZoom,
-        onStepFrame, onToggleFullscreen, soundBoost, onFrameKey, original()
+        onStepFrame, onToggleFullscreen, soundBoost, onFrameKey, original(), onScrollLine
     )
 }
 
@@ -72,7 +73,9 @@ fun handleMediaViewerKeyEvent(
     /** `,` / `.` (RD-501): answers whether a frame was stepped, so a playing film lets the key go. */
     onFrameKey: (Int) -> Boolean = { false },
     /** `Original`, when the file offers it: `\` holds it, Esc ends it before closing (RD-502). */
-    original: OriginalCompare? = null
+    original: OriginalCompare? = null,
+    /** ↑/↓ where they do not step the volume: a PDF scrolls a line (R111-120). */
+    onScrollLine: (Int) -> Unit = {}
 ): Boolean {
     val ceiling = volumeCeiling(soundBoost)
     if (original?.holdOnKey(event) == true) return true
@@ -88,15 +91,12 @@ fun handleMediaViewerKeyEvent(
             handleArrowKey(event, currentId, mediaItems, videoState, 1, onSkip, onNavigate)
         Key.PageUp, Key.PageDown -> handleFrameKey(event, onStepFrame)
         Key.Comma, Key.Period -> handleOneFrameKey(event, onFrameKey)
-        Key.DirectionUp -> {
-            if (event.type == KeyEventType.KeyDown && videoState?.hasAudio != false) {
-                onVolumeChange((mediaVolume + 0.1f).coerceIn(0f, ceiling))
-            }
-            true
-        }
-        Key.DirectionDown -> {
-            if (event.type == KeyEventType.KeyDown && videoState?.hasAudio != false) {
-                onVolumeChange((mediaVolume - 0.1f).coerceIn(0f, ceiling))
+        Key.DirectionUp, Key.DirectionDown -> {
+            if (event.type == KeyEventType.KeyDown && stepsVolume(currentId, mediaItems, videoState)) {
+                val step = if (event.key == Key.DirectionUp) 0.1f else -0.1f
+                onVolumeChange((mediaVolume + step).coerceIn(0f, ceiling))
+            } else if (event.type == KeyEventType.KeyDown) {
+                onScrollLine(if (event.key == Key.DirectionUp) -1 else 1)
             }
             true
         }
@@ -137,4 +137,13 @@ fun handleMediaViewerKeyEvent(
         }
         else -> handleZoomKeyEvent(event, onZoom)
     }
+}
+
+/**
+ * ↑/↓ step the volume only on a film or a track (R111-004). The kind comes from the item, not
+ * from [videoState]: that is `null` on a still and on a film whose player is not ready yet.
+ */
+private fun stepsVolume(currentId: String, mediaItems: List<MediaItem>, videoState: VideoPlayerState?): Boolean {
+    val item = mediaItems.find { it.file.absolutePath == currentId }
+    return (item is MediaItem.Video || item is MediaItem.Audio) && videoState?.hasAudio != false
 }

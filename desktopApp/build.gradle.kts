@@ -258,7 +258,9 @@ compose.desktop {
                 Triple("audio/3gpp", "3ga", "3GPP Audio"),
                 Triple("audio/x-voc", "voc", "Creative Voice Audio"),
                 Triple("audio/x-twinvq", "vqf", "TwinVQ Audio"),
-                Triple("audio/x-oma", "oma", "Sony ATRAC Audio")
+                Triple("audio/x-oma", "oma", "Sony ATRAC Audio"),
+                // Documents (R111-119): read-only, page by page.
+                Triple("application/pdf", "pdf", "PDF Document")
             )
             for ((mime, ext, desc) in mediaAssociations) {
                 fileAssociation(

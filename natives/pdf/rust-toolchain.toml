@@ -1,0 +1,3 @@
+# The compiler R111-003 measured hayro with; hayro 0.10 needs 1.92 or later.
+[toolchain]
+channel = "1.97.0"

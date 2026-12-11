@@ -23,6 +23,7 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.woka.core.data.FrameKind
@@ -79,7 +80,11 @@ internal fun FrameThumbnail(
             .then(if (isSelected) Modifier.border(2.dp, colors.selected, TILE_SHAPE) else Modifier)
             .pointerHoverIcon(PointerIcon.Hand)
             .pointerInput(frame.index) { detectTapGestures { onClick() } }
-            .semantics { contentDescription = label },
+            // Selected for a screen reader too: a PDF's row marks up to four (R111-120).
+            .semantics {
+                contentDescription = label
+                selected = isSelected
+            },
         contentAlignment = Alignment.Center
     ) {
         val loaded = bitmap

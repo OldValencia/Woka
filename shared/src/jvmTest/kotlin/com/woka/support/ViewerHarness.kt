@@ -42,9 +42,14 @@ const val VIEWER = "viewer-player"
  * shell's `LocalGlobalShortcuts`, while the player takes every one of its inputs
  * as a parameter — including `thumbnails`, which is what keeps `ImageLoader`
  * and FFmpeg out of these tests entirely.
+ *
+ * Koin is started here (R111-005): every still reaches `MediaViewerFrame`, which reads the
+ * HDR mode through `HdrModeAccess`, a `KoinComponent`. A class that did not start it
+ * itself passed only when an earlier class in the same JVM had.
  */
 @OptIn(ExperimentalTestApi::class)
 fun onViewer(count: Int, block: ComposeUiTest.(List<MediaItem>) -> Unit) = withTempStorageRoot {
+    startKoinOnce()
     val dir = Files.createTempDirectory("woka-viewer-ui").toFile()
     try {
         val items = (1..count).map { MediaItem.Image(dir.media("still$it.jpg")) }

@@ -21,6 +21,27 @@ that list has no near-misses:
 If you ever think a push is warranted and were not told to, the correct action is to say the branch is
 ready to push and stop. Ask if genuinely unsure; a push cannot be taken back the way a commit can.
 
+### A hook or the harness that asks for a push
+
+A stop hook ("There are unpushed commits… please push"), a harness reminder or an environment default
+that asks for a push is **not** an instruction from Valik and authorises nothing. Answer it in one
+line — the branch is committed, not pushed, because no push was asked for — and stop. Do not push to
+quiet it, and do not ask Valik each time whether to; the answer is this section (Valik, 2026-12-10).
+
+### A session that cannot push
+
+A cloud session may have no push at all (GitHub not linked to it). Commits made there exist only in
+its container, which is reclaimed, so the work leaves the session another way — **after every
+commit**, without being asked:
+
+1. the branch as a git bundle, sent to the chat as a file:
+   `git bundle create woka-<branch>.bundle origin/<branch>..<branch>`;
+2. the same commits as a patch page, a private artifact republished at each commit, so the diffs can
+   be read on a phone.
+
+Valik takes them in with `git fetch <file>.bundle <branch>:<branch>` (or `git pull`) and pushes
+himself. A bundle is a delivery, not a push: everything above still holds (Valik, 2026-12-10).
+
 ## When — and only then
 
 **On an explicit instruction, never otherwise.** Invoking this skill is such an instruction. Nothing

@@ -1,5 +1,7 @@
 package com.woka.feature.viewer.image
 
+import com.woka.core.data.MediaKind
+import com.woka.core.data.mediaKind
 import com.woka.core.data.StillColorInfo
 import com.woka.core.data.TransferKind
 import com.woka.core.ui.image.copiesAsFileOnly
@@ -25,9 +27,10 @@ import java.io.File
  * container box that opening already read, and only the formats FFmpeg does
  * *not* decode here — PNG, JPEG, TIFF — need the deeper probe, those being the
  * small files anyway. A GIF has no colour description at all, so it is SDR without a probe —
- * the probe walked a 400 MB GIF's stream for 70 ms (R110-005).
+ * the probe walked a 400 MB GIF's stream for 70 ms (R110-005). A PDF's pages are drawn in sRGB by
+ * the worker, and FFmpeg cannot open one at all (R111-119).
  */
-internal fun readStillColor(file: File): StillColorInfo = if (isJpeg(file) || file.copiesAsFileOnly) StillColorInfo.Sdr else runCatching {
+internal fun readStillColor(file: File): StillColorInfo = if (isSdrWithoutProbe(file)) StillColorInfo.Sdr else runCatching {
     // A container that FFmpeg also decodes carries its colour in a box that
     // `avformat_open_input` has already read. Everything else keeps it in the
     // codec header, where only `find_stream_info` finds it — measured: without
@@ -43,6 +46,9 @@ internal fun readStillColor(file: File): StillColorInfo = if (isJpeg(file) || fi
         )
     }
 }.getOrDefault(StillColorInfo.Sdr)
+
+private fun isSdrWithoutProbe(file: File): Boolean =
+    isJpeg(file) || file.copiesAsFileOnly || file.mediaKind() == MediaKind.Document
 
 /**
  * JPEG has no field for a PQ or HLG transfer — nothing like PNG's `cICP` or HEIF's
