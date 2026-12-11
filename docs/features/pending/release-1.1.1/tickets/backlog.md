@@ -15,13 +15,6 @@ dropped files (R111-121, a ticket now). R111-123, deep zoom, was cut from R111-1
 
 ## The reader: [`pdf-reader/`](../pdf-reader/pdf-reader.md)
 
-### R111-131 — Contents: a PDF's outline
-
-Cut from "Find, select, copy, links, outline" on 2026-12-11. The pill's Contents button opens the outline panel
-(`.pdf-contents-panel`, `#viewer/pdf-contents`); an entry jumps to its page, and the entry for the
-page in view is marked. The worker reads the outline through `hayro-syntax` (R111-003: 823 entries
-in the ISO spec); titles arrive as raw PDF strings, decoded by Woka.
-
 ### R111-110 — Viewer extras: copy a page, night reading, presentation
 
 Added by the author 2026-12-10.
