@@ -72,9 +72,16 @@ class PagesAcrossUiTest {
     @Test
     fun `Contents is beside Pages across, and a click on it is passed on`() = onUi {
         var toggled = 0
-        setContent { Pill(PagesAcrossControl(1, onContents = { toggled++ }) {}) }
+        setContent { Pill(PagesAcrossControl(1, hasContents = true, onContents = { toggled++ }) {}) }
         onNodeWithTag(PDF_CONTENTS_TAG).assertIsDisplayed()
         onNodeWithTag(PDF_CONTENTS_TAG).performClick()
         assertEquals(1, toggled)
+    }
+
+    @Test
+    fun `a PDF without an outline offers no Contents`() = onUi {
+        setContent { Pill(PagesAcrossControl(1) {}) }
+        onNodeWithTag(PAGES_ACROSS_TAG).assertIsDisplayed()
+        onAllNodesWithTag(PDF_CONTENTS_TAG).assertCountEquals(0)
     }
 }

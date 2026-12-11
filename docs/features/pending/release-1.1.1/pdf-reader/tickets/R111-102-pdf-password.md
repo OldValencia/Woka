@@ -36,8 +36,8 @@ Each is complete on its own. Until R111-127 lands, a protected PDF's tile shows 
 The field has focus when the form appears, and Enter opens the document as Open does. While the field
 has focus, the viewer's own keys do not act, so typing a password moves nothing.
 
-**A wrong password** draws the field's border in `danger` and shows "That password is not right. Try
-again." under it (12 sp, `danger`). The typed text stays, so it can be corrected. The next change to
+**A wrong password** draws the field's border in `danger` and shows "Incorrect password. Try again."
+under it (12 sp, `danger`). The typed text stays, so it can be corrected. The next change to
 the field clears the error.
 
 **While the form is up** the pill shows no size control and no Pages across: there is nothing to

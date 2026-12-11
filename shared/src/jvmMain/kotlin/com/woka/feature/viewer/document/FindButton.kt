@@ -34,8 +34,11 @@ const val PDF_CONTENTS_TAG = "pdf-contents"
 fun DocumentPillButtons(control: PagesAcrossControl) {
     PagesAcrossButton(control)
     PillGap()
-    PillIconButton("Contents", Icons.Static.Contents, control.contents, PDF_CONTENTS_TAG, control.onContents)
-    PillGap()
+    // A PDF without an outline offers no Contents (the author, 2026-12-11).
+    if (control.hasContents) {
+        PillIconButton("Contents", Icons.Static.Contents, control.contents, PDF_CONTENTS_TAG, control.onContents)
+        PillGap()
+    }
     PillIconButton("Find (Ctrl+F)", Icons.Static.Search, control.finding, PDF_FIND_TAG, control.onFind)
 }
 

@@ -9,6 +9,7 @@ import com.woka.core.data.isPlayable
 import com.woka.feature.viewer.audio.AudioCover
 import com.woka.core.ui.image.ImageBitmapCache
 import com.woka.feature.viewer.image.ImageLoader
+import com.woka.feature.viewer.image.PdfLockedException
 import com.woka.feature.viewer.image.StillPreview
 import com.woka.feature.viewer.image.readStillColor
 import com.woka.feature.viewer.image.stillDecoderFor
@@ -136,6 +137,9 @@ internal inline fun <T> decoded(fallback: T, report: Boolean, body: () -> T): T 
         body()
     } catch (e: CancellationException) {
         throw e
+    } catch (e: PdfLockedException) {
+        // A protected PDF has no picture until its password is given: that is no failure to print.
+        fallback
     } catch (e: Exception) {
         if (report) e.printStackTrace()
         fallback

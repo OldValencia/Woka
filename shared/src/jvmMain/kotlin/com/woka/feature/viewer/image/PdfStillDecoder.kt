@@ -24,6 +24,9 @@ import kotlin.math.min
 /** Pixels per point of a page at its native size: 144 DPI, as `IllustratorStillDecoder` draws. */
 private const val NATIVE_SCALE = 2f
 
+/** A page asked of a protected PDF before its password (R111-102): an ordinary answer, not news. */
+internal class PdfLockedException(file: File) : IllegalStateException("${file.name} needs a password")
+
 /**
  * A PDF's pages as a still's frames (R111-119), drawn by the `woka_pdf` worker through
  * `PdfDocumentCache`: the thumbnail cache, the preview cache, the viewer's still load and the frame
@@ -91,7 +94,7 @@ internal object PdfStillDecoder : StillDecoder, KoinComponent {
     private suspend fun document(file: File, priority: PdfPriority = PdfPriority.Cover): PdfDocument =
         when (val opened = documents.open(file, priority)) {
             is PdfOpen.Opened -> opened.document
-            PdfOpen.NeedsPassword -> error("${file.name} needs a password")
+            PdfOpen.NeedsPassword -> throw PdfLockedException(file)
             is PdfOpen.Failed -> error("${file.name}: ${opened.reason}")
         }
 

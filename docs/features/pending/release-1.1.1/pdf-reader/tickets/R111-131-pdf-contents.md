@@ -55,10 +55,11 @@ PDFDocEncoding, which is Latin-1 except 0x18–0x1F and 0x80–0x9F.
   text in `accent`. When the panel opens, it scrolls so the current entry is in view.
 - **A click** on a row scrolls to its destination, as a link does (R111-130). The page comes to the
   top, with the destination's height at the top if it gives one. The panel stays open.
-- **No outline:** the panel says "This PDF has no contents." (`.pdf-panel-empty`). An outline that
-  cannot be read says the same.
-- **Reading.** The outline is asked for the first time the panel opens, at `Visible` priority, and
-  kept while the file is shown.
+- **No outline:** the pill offers no Contents button (the author, 2026-12-11). An outline that
+  cannot be read counts as none. The panel's "This PDF has no contents." (`.pdf-panel-empty`)
+  stays for a panel opened some other way.
+- **Reading.** The outline is asked for once the pages open, at `Visible` priority, and kept while
+  the file is shown (the author, 2026-12-11: before, the first time the panel opened).
 - **The titles:**
   - decoded in the worker as a text string;
   - control characters become spaces;

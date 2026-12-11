@@ -70,6 +70,7 @@ internal fun DocumentStage(
             state.finding = false
             state.findable = false
             state.contents = false
+            state.hasContents = false
         }
     }
     if (opening == DocumentOpening.Locked) {
@@ -82,6 +83,11 @@ internal fun DocumentStage(
     var noticed by remember(file) { mutableStateOf(false) }
     val marks = rememberPageMarks(file, state, dependencies.bitmaps)
     val contents = remember(file) { DocumentContents { readOutline(dependencies.documents, file) } }
+    // Read as the pages open, not when the panel does: the pill offers Contents only for an outline.
+    LaunchedEffect(contents) {
+        contents.load()
+        state.hasContents = !contents.entries.isNullOrEmpty()
+    }
     FindSearchEffect(marks.find, marks.texts, sizes.size, state)
     SelectionEffects(marks, state)
     var opened by remember(file) { mutableStateOf<ReadingPosition?>(null) }
@@ -112,7 +118,6 @@ internal fun DocumentStage(
         }
         if (state.finding) FindBar(marks.find, state, Modifier.align(Alignment.TopEnd))
         if (state.contents) {
-            LaunchedEffect(contents) { contents.load() }
             val current = contents.entries?.let { currentEntry(it, state.frameIndex) }
             ContentsPanel(contents.entries, current, { marks.links.jumpTo(it) }) { state.contents = false }
         }

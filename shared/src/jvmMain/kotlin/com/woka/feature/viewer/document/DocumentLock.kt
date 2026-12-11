@@ -42,7 +42,7 @@ const val PDF_OPEN_TAG = "pdf-open"
 const val PDF_LOCK_ERROR_TAG = "pdf-lock-error"
 
 /** The mockup's error under the field (`#viewer/pdf-wrong`). */
-const val WRONG_PASSWORD = "That password is not right. Try again."
+const val WRONG_PASSWORD = "Incorrect password. Try again."
 
 private val CARD_SHAPE = RoundedCornerShape(14.dp)
 

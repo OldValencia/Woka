@@ -78,8 +78,9 @@ class PdfContentsUiTest {
 
     @Test
     fun `Contents lists the outline in place of the strip, and its close brings the strip back`() = onViewer(0) {
-        contentsOf(PdfLinkFixtures(folder).outlined)
+        val state = contentsOf(PdfLinkFixtures(folder).outlined)
         waitForRow(3)
+        assert(state.hasContents) { "an outline offers Contents" }
         onNodeWithText("Summary").assertIsDisplayed()
         onNodeWithText("Details").assertIsDisplayed()
         onNodeWithText("Costs").assertIsDisplayed()
@@ -119,7 +120,8 @@ class PdfContentsUiTest {
 
     @Test
     fun `a PDF without an outline says it has no contents`() = onViewer(0) {
-        contentsOf(PdfFixtures(folder).words)
+        val state = contentsOf(PdfFixtures(folder).words)
         waitUntil(timeoutMillis = WORDS_READ_MS) { onAllNodesWithText("This PDF has no contents.").fetchSemanticsNodes().isNotEmpty() }
+        assert(!state.hasContents) { "no outline, no Contents in the pill" }
     }
 }

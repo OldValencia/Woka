@@ -45,7 +45,7 @@ fun MainShell(
     )
     DisposableEffect(Unit) {
         WindowKeys.handler = { event ->
-            shellKey(event, openSearch) ||
+            shellKey(event, globalShortcuts.onPreviewKey, openSearch) ||
                 (globalShortcuts.ownsWindow && globalShortcuts.onPreviewKey?.invoke(event) == true)
         }
         onDispose { WindowKeys.handler = null }
@@ -94,9 +94,13 @@ fun MainShell(
     }
 }
 
-/** Ctrl+F opens search, the one key the shell answers itself (SIDE-003). */
-private fun shellKey(event: KeyEvent, openSearch: () -> Unit): Boolean {
+/**
+ * Ctrl+F opens search, the one key the shell answers itself (SIDE-003), unless the [screen] finds in
+ * what it shows: a PDF's pages (R111-103). The window hears the key before any node, so the screen's
+ * handler is asked here, or it never would be.
+ */
+private fun shellKey(event: KeyEvent, screen: ((KeyEvent) -> Boolean)?, openSearch: () -> Unit): Boolean {
     if (event.type != KeyEventType.KeyDown || !event.isCtrlPressed || event.key != Key.F) return false
-    openSearch()
+    if (screen?.invoke(event) != true) openSearch()
     return true
 }

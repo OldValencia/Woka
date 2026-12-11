@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -50,11 +51,11 @@ const val PAGES_ACROSS_TAG = "pages-across"
 const val PAGES_ACROSS_MENU_TAG = "pages-across-menu"
 
 private const val TITLE = "Pages across"
-private val MENU_SHAPE = RoundedCornerShape(14.dp)
+private val MENU_SHAPE = RoundedCornerShape(12.dp)
 
 /**
  * How many pages a row of the open PDF holds, and how to change it (R111-120); whether find's bar
- * is open, and how to open it (R111-103); whether Contents is open, and how to toggle it (R111-131).
+ * is open, and how to open it (R111-103); whether Contents is offered and open, and its toggle (R111-131).
  */
 @Immutable
 data class PagesAcrossControl(
@@ -62,6 +63,7 @@ data class PagesAcrossControl(
     val finding: Boolean = false,
     val onFind: () -> Unit = {},
     val contents: Boolean = false,
+    val hasContents: Boolean = false,
     val onContents: () -> Unit = {},
     val onChange: (Int) -> Unit
 )
@@ -74,6 +76,7 @@ fun pagesAcrossFor(state: MediaViewerState, item: MediaItem?): PagesAcrossContro
         finding = state.finding,
         onFind = { state.openFind() },
         contents = state.contents,
+        hasContents = state.hasContents,
         onContents = { state.contents = !state.contents }
     ) { state.pagesAcross = it }
 }
@@ -125,17 +128,18 @@ fun PagesAcrossButton(control: PagesAcrossControl) {
 private fun PagesAcrossMenu(selected: Int, onSelect: (Int) -> Unit) {
     Column(
         modifier = Modifier
+            .width(244.dp)
             .shadow(12.dp, MENU_SHAPE, spotColor = Color.Black.copy(alpha = 0.15f))
             .clip(MENU_SHAPE)
             .background(Theme.colors.surface)
             .border(1.dp, Theme.colors.border, MENU_SHAPE)
-            .padding(12.dp)
+            .padding(14.dp)
             .testTag(PAGES_ACROSS_MENU_TAG),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         BasicText(
             text = TITLE,
-            style = TextStyle(color = Theme.colors.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            style = TextStyle(color = Theme.colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         )
         SegmentedControl(
             options = (1..MAX_ACROSS).map { it.toString() },

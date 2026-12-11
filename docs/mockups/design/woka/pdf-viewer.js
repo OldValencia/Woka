@@ -19,12 +19,14 @@ function pagesHtml(){
 function lockHtml(item){
   return `<form class="pdf-lock" data-pdf-form><span class="pdf-lock-icon">${icon('lock')}</span><h2>“${escapeHtml(item.name)}” is protected</h2><p>Enter its password to open it.</p>
     <input type="password" class="pdf-password ${pdf.wrong?'wrong':''}" value="${pdf.wrong?'tax-2024':''}" placeholder="Password" aria-label="Password" aria-invalid="${pdf.wrong}" aria-describedby="pdf-lock-error">
-    <p id="pdf-lock-error" class="pdf-lock-error" ${pdf.wrong?'':'hidden'}>That password is not right. Try again.</p>
+    <p id="pdf-lock-error" class="pdf-lock-error" ${pdf.wrong?'':'hidden'}>Incorrect password. Try again.</p>
     <div class="dialog-actions"><button class="primary" type="submit">Open</button></div></form>`;
 }
 function renderPdf(){
   const shown=pdfShown(),item=currentMedia(),view=$('#pdf-view'),locked=shown&&pdf.locked;
   document.querySelectorAll('.pdf-part').forEach(node=>node.hidden=!shown||locked);
+  // A PDF without an outline offers no Contents (the author, 2026-12-11).
+  if(shown&&!(PDF_DOCS[pdf.doc]?.outline||[]).length)$('#pdf-contents').hidden=true;
   // Nothing to size until the password is given.
   if(locked)document.querySelectorAll('.size-part').forEach(node=>node.hidden=true);
   $('#picture').hidden=$('#picture').hidden||!!item.pdf;
