@@ -46,6 +46,9 @@ object ViewerChrome {
     val matchFill: Color = Color(0x59FFD60A)
     val matchCurrent: Color = Color(0x9EFF9500)
 
+    /** A selection on a PDF's page (`--page-selection`, R111-129): the same in both themes. */
+    val pageSelection: Color = Color(0x4D4C6FE0)
+
     /**
      * The **foreground** half of the on-media pair, and light in both themes for
      * the same reason the scrims above are dark in both.

@@ -10,17 +10,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.woka.core.data.ReadingPosition
 import com.woka.core.data.SettingsRepository
-import com.woka.core.ui.image.MediaInvalidation
 import com.woka.feature.viewer.shell.MediaViewerState
 import com.woka.feature.viewer.shell.SizeMode
-import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
@@ -45,7 +42,7 @@ const val DOCUMENT_STAGE_TAG = "document-stage"
  *
  * A file that does not open draws nothing, and a protected one its password form (R111-102). What
  * the owner restricted is said over the pages until `OK` (R111-128). Find's bar is top-right while
- * it is open (R111-103).
+ * it is open (R111-103). A drag over a page's text selects it (R111-129).
  */
 @Composable
 internal fun DocumentStage(
@@ -79,8 +76,9 @@ internal fun DocumentStage(
     val sizes = pages?.sizes?.takeIf { it.isNotEmpty() } ?: return
     // `OK` hides the owner's restrictions while this file is shown; opened again, they show again.
     var noticed by remember(file) { mutableStateOf(false) }
-    val find = remember(file) { DocumentFind() }
-    FindSearchEffect(find, file, sizes.size, state, dependencies.bitmaps)
+    val marks = rememberPageMarks(file, state, dependencies.bitmaps)
+    FindSearchEffect(marks.find, marks.texts, sizes.size, state)
+    SelectionEffects(marks, state)
     var opened by remember(file) { mutableStateOf<ReadingPosition?>(null) }
     LaunchedEffect(file, sizes) {
         val stored = dependencies.settings.settings.value.readingPositions[file.absolutePath]
@@ -99,7 +97,7 @@ internal fun DocumentStage(
                 opening = start,
                 state = state,
                 dependencies = dependencies,
-                find = find,
+                marks = marks,
                 onSizeModeChange = onSizeModeChange
             )
         }
@@ -107,41 +105,6 @@ internal fun DocumentStage(
             val below = if (state.finding) FIND_BAR_ROOM else 0.dp
             RestrictionNotice(pages.restrictions, { noticed = true }, Modifier.align(Alignment.TopCenter).padding(top = below))
         }
-        if (state.finding) FindBar(find, state, Modifier.align(Alignment.TopEnd))
-    }
-}
-
-/**
- * The password form, centred on the stage. The right password is kept by the document cache; the
- * file is invalidated, so the poster and the strip decode again with it, and [onOpened] reopens the
- * stage. A wrong one keeps the form, saying so.
- */
-@Composable
-private fun DocumentPassword(
-    file: File,
-    state: MediaViewerState,
-    bitmaps: PageBitmaps,
-    modifier: Modifier,
-    onOpened: () -> Unit
-) {
-    var wrong by remember(file) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        DocumentLock(
-            name = file.name,
-            wrong = wrong,
-            onOpen = { typed ->
-                scope.launch {
-                    if (bitmaps.unlock(file, typed)) {
-                        MediaInvalidation.invalidate(file.absolutePath)
-                        onOpened()
-                    } else {
-                        wrong = true
-                    }
-                }
-            },
-            onEdit = { wrong = false },
-            onTyping = { state.typing = it }
-        )
+        if (state.finding) FindBar(marks.find, state, Modifier.align(Alignment.TopEnd))
     }
 }

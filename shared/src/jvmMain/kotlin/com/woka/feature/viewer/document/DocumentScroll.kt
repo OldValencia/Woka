@@ -59,7 +59,7 @@ internal fun DocumentScroll(
     opening: ReadingPosition,
     state: MediaViewerState,
     dependencies: DocumentDependencies,
-    find: DocumentFind,
+    marks: PageMarks,
     onSizeModeChange: (SizeMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -99,7 +99,7 @@ internal fun DocumentScroll(
         val listWidth = max(constraints.maxWidth.toFloat(), rowsWidth) / density
 
         DocumentScrollEffects(file, view, state, dependencies, density)
-        FindRevealEffect(find, view, constraints.maxWidth, (INSET_START.value * density).roundToInt(), insetsWidth, density)
+        FindRevealEffect(marks.find, view, constraints.maxWidth, (INSET_START.value * density).roundToInt(), insetsWidth, density)
         LazyColumn(
             state = list,
             contentPadding = PaddingValues(start = INSET_START, top = INSET_TOP, end = INSET_END, bottom = INSET_BOTTOM),
@@ -118,8 +118,8 @@ internal fun DocumentScroll(
                 .fillMaxHeight()
         ) {
             items(rows.rowCount) { row ->
-                val hits = find.takeIf { state.finding }
-                DocumentRow(file, rows, row, scale, settled, view.priorityOf(row), dependencies.bitmaps, viewport, hits)
+                val shown = marks.copy(finding = state.finding)
+                DocumentRow(file, rows, row, scale, settled, view.priorityOf(row), dependencies.bitmaps, viewport, shown)
             }
         }
         VerticalScrollbar(

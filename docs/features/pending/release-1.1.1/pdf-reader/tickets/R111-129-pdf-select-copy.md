@@ -148,3 +148,56 @@ lines.
   - a double-click on a word;
   - a drag in the margin that still pans.
 - The pdf-reader status row says **done**, with the date.
+
+## Checked
+
+2026-12-11, on Linux:
+
+- **Tests.**
+  - `PageSelectionTest` 6/6 is green.
+  - `PdfSelectUiTest` is 5/5 green, on the real worker. The Ctrl+C test is skipped here, because
+    the machine is headless and has no clipboard; it runs where a display exists.
+  - `PdfFindUiTest` 5/5 and `SearchablePageTest` 7/7 still pass with find reading through
+    `PageTexts`.
+- **Mutations.** Eleven were made, and each failed at least one test:
+  - the drag's end never moving;
+  - a press in the margin keeping the selection;
+  - a double-click selecting one glyph;
+  - a right click ignored;
+  - Esc keeping the selection;
+  - the menu's Find dropping the selection's text;
+  - the selection never drawn;
+  - a space glyph not copied as a space;
+  - a ligature copied as itself;
+  - opening find keeping the selection;
+  - no slack around a glyph.
+
+  The space-glyph mutation first passed: in the tests every space was also wider than the gap rule.
+  A case with a narrow space glyph was added, and the mutation now fails.
+- **Build.** `:shared:build`: 2160 tests, 38 failed, 20 skipped.
+  - The failures are the environmental baseline, plus `FolderKeysTest` and `FolderViewModelTest`.
+  - Both pass alone: 7/7 and 6/6.
+- **Anti-FQN check:** clean. Every changed file is at most 150 lines.
+- **By eye, against `#viewer/pdf-select`** ([screenshot](../assets/r111-129-select.png)):
+  - the selection is blue over the line;
+  - the menu opens at the pointer, with Copy and Find “…” and their keys.
+- **Found by running it:**
+  - Compose's `awaitFirstDown` waits for the primary button, so a right click never reached the
+    gesture. The gesture now waits for any `Press`.
+  - A press between two glyphs took the first glyph whose slack held it. It now takes the nearest
+    glyph.
+- **Deviations:**
+  - Find “…” quotes 20 characters, not 24. With 24, the menu cut off its `Ctrl+F` at 280 dp.
+  - The menu is 280 dp wide; `ContextMenuPopup`'s default is 180 dp. The mockup's `.context-menu`
+    is at least 216 px and grows with its text.
+  - The gesture is in `SelectText.kt` and the effects are in `SelectionEffects.kt`, beside
+    `DocumentSelection.kt`, to keep each file under 150 lines.
+  - The pill's Find calls `openFind` from `PagesAcrossButton.kt`, where `pagesAcrossFor` builds
+    the pill's control. `FindButton.kt` is unchanged.
+  - `SearchablePage`'s `chars` and `owners` became `internal` too, for `wordAt`.
+  - The UI test's reading helpers are in `jvmTest/support/PdfSelecting.kt`.
+- **Left to the author, on Windows:**
+  - copy a paragraph of the ISO spec into a text editor;
+  - double-click a word;
+  - drag in the margin, which should still pan;
+  - Ctrl+C, which the headless run here did not check.

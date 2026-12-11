@@ -17,7 +17,7 @@ dropped files (R111-121, a ticket now). R111-123, deep zoom, was cut from R111-1
 
 ### R111-130 — Follow a PDF's links
 
-Cut from the same block on 2026-12-11. A link annotation inside the document scrolls to its target;
+Cut from "Find, select, copy, links, outline" on 2026-12-11. A link annotation inside the document scrolls to its target;
 one to a URI opens in the browser after the hover shows where it goes. The worker reads `/Annots`
 through `hayro-syntax`'s objects (R111-003: 3966 links in the ISO spec, 51 of them URIs), and a
 request answers a page's links with their rectangles.

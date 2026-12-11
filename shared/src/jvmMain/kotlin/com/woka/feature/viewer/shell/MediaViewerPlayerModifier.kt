@@ -48,8 +48,8 @@ internal fun Modifier.mediaViewerPlayerModifier(
         }
         .focusRequester(focusRequester)
         .focusable()
-        // Find's keys first, as the window-wide hook takes them (R111-103).
-        .onPreviewKeyEvent { findKey(state, it) }
+        // A PDF's keys first, as the window-wide hook takes them (R111-103, R111-129).
+        .onPreviewKeyEvent { documentKey(state, it) }
         .mediaViewerKeyHandler(
             currentId = state.currentId,
             mediaItems = mediaItems,

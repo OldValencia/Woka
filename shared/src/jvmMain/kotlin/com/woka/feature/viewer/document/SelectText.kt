@@ -1,0 +1,93 @@
+package com.woka.feature.viewer.document
+
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
+
+/** The last press on text, to tell a double-click from two clicks. */
+private class LastTap(var page: Int = -1, var glyph: Int = -1, var atMs: Long = 0L)
+
+/**
+ * Selection on page [page]'s sheet (R111-129), at [scale] px per point. A press on its text, then a
+ * drag, selects from the glyph pressed to the glyph nearest the pointer; a double-click selects a
+ * word; a right click with a selection opens its menu. A press off the text clears the selection
+ * and is left unconsumed, so the scroll's pan takes it. The pointer is an I-beam over text.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+internal fun Modifier.selectText(page: Int, scale: Float, marks: PageMarks): Modifier {
+    var overText by remember { mutableStateOf(false) }
+    val last = remember { LastTap() }
+    val selection = marks.selection
+    return this
+        .onPointerEvent(PointerEventType.Move) { event ->
+            val at = event.changes.first().position
+            overText = marks.texts.cached(page)?.glyphAt(at.x / scale, at.y / scale) != null
+        }
+        .pointerHoverIcon(if (overText) PointerIcon.Text else PointerIcon.Default)
+        .pointerInput(page, scale, marks) {
+            awaitEachGesture {
+                // Any button: `awaitFirstDown` waits for the primary one, and a right click opens the menu.
+                var event = awaitPointerEvent()
+                while (event.type != PointerEventType.Press) event = awaitPointerEvent()
+                val down = event.changes.first()
+                if (event.buttons.isSecondaryPressed) {
+                    if (selection.page == page) {
+                        selection.menuAt = down.position
+                        down.consume()
+                    }
+                    return@awaitEachGesture
+                }
+                val text = marks.texts.cached(page)
+                val glyph = text?.glyphAt(down.position.x / scale, down.position.y / scale)
+                if (text == null || glyph == null) {
+                    selection.clear()
+                    return@awaitEachGesture
+                }
+                down.consume()
+                val now = down.uptimeMillis
+                if (last.page == page && last.glyph == glyph && now - last.atMs < viewConfiguration.doubleTapTimeoutMillis) {
+                    selection.select(page, text.wordAt(glyph))
+                    last.page = -1
+                    return@awaitEachGesture
+                }
+                last.page = page
+                last.glyph = glyph
+                last.atMs = now
+                selection.clear()
+                dragSelection(down.position, viewConfiguration.touchSlop) { at ->
+                    if (selection.page != page) selection.start(page, glyph)
+                    text.nearestGlyph(at.x / scale, at.y / scale)?.let { selection.moveTo(it) }
+                }
+            }
+        }
+}
+
+/** Follows the pressed pointer until it lifts, calling [onMove] once it has moved past [slop]. */
+private suspend fun AwaitPointerEventScope.dragSelection(from: Offset, slop: Float, onMove: (Offset) -> Unit) {
+    var dragging = false
+    while (true) {
+        val event: PointerEvent = awaitPointerEvent()
+        val change = event.changes.first()
+        if (!change.pressed) return
+        if (!dragging && (change.position - from).getDistance() > slop) dragging = true
+        if (dragging) {
+            onMove(change.position)
+            change.consume()
+        }
+    }
+}

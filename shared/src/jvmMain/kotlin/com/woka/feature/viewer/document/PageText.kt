@@ -10,7 +10,7 @@ import kotlin.math.min
 data class PageRect(val left: Float, val top: Float, val right: Float, val bottom: Float)
 
 /** A gap wider than this share of a glyph's height, between glyphs on one line, is a word space. */
-private const val SPACE_GAP = 0.25f
+internal const val SPACE_GAP = 0.25f
 
 /** How much two glyphs' heights must overlap, as a share of the shorter, to be on one line. */
 private const val SAME_LINE = 0.5f
@@ -20,9 +20,9 @@ fun normalisedQuery(text: String): String = normalised(text).replace(Regex("\\s+
 
 private fun normalised(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFKC).lowercase(Locale.ROOT)
 
-private fun PdfGlyph.height(): Float = bottom - top
+internal fun PdfGlyph.height(): Float = bottom - top
 
-private fun sameLine(a: PdfGlyph, b: PdfGlyph): Boolean {
+internal fun sameLine(a: PdfGlyph, b: PdfGlyph): Boolean {
     val overlap = min(a.bottom, b.bottom) - max(a.top, b.top)
     return overlap > SAME_LINE * min(a.height(), b.height())
 }
@@ -32,12 +32,12 @@ private fun sameLine(a: PdfGlyph, b: PdfGlyph): Boolean {
  * space where two glyphs on one line stand apart (the PDF need not draw one) and between lines.
  * Every character remembers the glyph it came from, so a match maps back to boxes on the page.
  */
-class SearchablePage(private val glyphs: List<PdfGlyph>) {
+class SearchablePage(internal val glyphs: List<PdfGlyph>) {
     val hasText: Boolean = glyphs.any { it.text.isNotBlank() }
-    private val chars = StringBuilder()
+    internal val chars = StringBuilder()
 
     /** The glyph each character of [chars] came from; -1 for a space put in between glyphs. */
-    private val owners = ArrayList<Int>()
+    internal val owners = ArrayList<Int>()
 
     init {
         var previous: PdfGlyph? = null
@@ -78,7 +78,7 @@ class SearchablePage(private val glyphs: List<PdfGlyph>) {
     }
 
     /** The union of [indices]' boxes, a new rectangle wherever the next glyph starts another line. */
-    private fun rectsOf(indices: List<Int>): List<PageRect> {
+    internal fun rectsOf(indices: List<Int>): List<PageRect> {
         val rects = ArrayList<PageRect>()
         var line: PdfGlyph? = null
         for (index in indices) {

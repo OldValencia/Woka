@@ -42,6 +42,7 @@ import com.woka.core.ui.icons.Icons
 import com.woka.core.ui.theme.Theme
 import com.woka.feature.viewer.shell.MediaViewerState
 import com.woka.feature.viewer.shell.ViewerTooltip
+import com.woka.feature.viewer.shell.openFind
 import org.jetbrains.compose.resources.painterResource
 
 /** The pill's button and its popover, tagged for tests. */
@@ -66,11 +67,7 @@ data class PagesAcrossControl(
 /** The control for the open file: a PDF's, wired to the viewer's state; nothing for the rest or a locked PDF. */
 fun pagesAcrossFor(state: MediaViewerState, item: MediaItem?): PagesAcrossControl? {
     if (item !is MediaItem.Document || state.documentLocked) return null
-    val onFind = {
-        state.finding = state.findable
-        state.findEvent.raise()
-    }
-    return PagesAcrossControl(state.pagesAcross, state.finding, onFind) { state.pagesAcross = it }
+    return PagesAcrossControl(state.pagesAcross, state.finding, { state.openFind() }) { state.pagesAcross = it }
 }
 
 /**

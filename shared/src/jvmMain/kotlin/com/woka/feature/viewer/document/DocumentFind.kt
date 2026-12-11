@@ -11,7 +11,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import java.io.File
 
 /** One match: its page, and a rectangle per line it spans, in the page's points. */
 data class FindHit(val page: Int, val rects: List<PageRect>)
@@ -21,9 +20,6 @@ private const val TYPING_MS = 150L
 
 /** How many pages are read at once: about what the worker's pool draws in parallel. */
 private const val READ_AHEAD = 8
-
-/** How many pages' text a search keeps for the next query; past it the oldest is read again. */
-private const val KEPT_PAGES = 200
 
 /**
  * Find in one open PDF (R111-103): the query, the matches found so far, the current one, and the
@@ -46,9 +42,6 @@ class DocumentFind {
         private set
     private var pagesRead = 0
     private var pageCount = 0
-    private val kept = object : LinkedHashMap<Int, SearchablePage>(64, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, SearchablePage>) = size > KEPT_PAGES
-    }
 
     val current: FindHit? get() = hits.getOrNull(at)
 
@@ -75,10 +68,10 @@ class DocumentFind {
     }
 
     /**
-     * Reads [pages] pages through [read] and finds the query in each. The current match is the
+     * Reads [pages] pages through [texts] and finds the query in each. The current match is the
      * first at or after page [from], or the first of all once nothing follows it.
      */
-    suspend fun search(pages: Int, from: Int, read: suspend (Int) -> SearchablePage?) {
+    suspend fun search(pages: Int, from: Int, texts: PageTexts) {
         val needle = normalisedQuery(query)
         hits = emptyList()
         at = 0
@@ -89,7 +82,7 @@ class DocumentFind {
         coroutineScope {
             for (start in 0 until pages step READ_AHEAD) {
                 val window = start until minOf(start + READ_AHEAD, pages)
-                val texts = window.map { page -> async { kept[page] ?: read(page)?.also { kept[page] = it } } }.awaitAll()
+                val texts = window.map { page -> async { texts.get(page) } }.awaitAll()
                 window.zip(texts).forEach { (page, text) ->
                     pagesRead++
                     if (text == null) return@forEach
@@ -119,18 +112,18 @@ class DocumentFind {
 }
 
 /**
- * Searches [file]'s [pages] pages while the bar is open, [TYPING_MS] after the last key, from the
+ * Searches the [pages] pages of [texts] while the bar is open, [TYPING_MS] after the last key, from the
  * page in view; closing the bar clears the search. An empty query still reads the pages, so the
  * ones without text say so.
  */
 @Composable
-internal fun FindSearchEffect(find: DocumentFind, file: File, pages: Int, state: MediaViewerState, bitmaps: PageBitmaps) {
+internal fun FindSearchEffect(find: DocumentFind, texts: PageTexts, pages: Int, state: MediaViewerState) {
     LaunchedEffect(find, state.finding, find.query) {
         if (!state.finding) {
             find.close()
             return@LaunchedEffect
         }
         delay(TYPING_MS)
-        find.search(pages, state.frameIndex) { bitmaps.searchable(file, it) }
+        find.search(pages, state.frameIndex, texts)
     }
 }

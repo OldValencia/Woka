@@ -52,6 +52,11 @@ class MediaViewerState(initialId: String) {
     var finding by mutableStateOf(false)
     var findable by mutableStateOf(false)
     val findEvent = ViewerEvent()
+    // What find's bar should search for when it opens: a selection's text (R111-129).
+    var findSeed by mutableStateOf<String?>(null)
+    // A PDF's selected text, as it is copied (R111-129); [selectionCleared] asks the stage to drop it.
+    var selectedText by mutableStateOf<String?>(null)
+    val selectionCleared = ViewerEvent()
     val lineEvent = ViewerEvent()
     var lineDirection by mutableStateOf(1)
     // A playing GIF's pictures come from one forward decode (`StreamedFramesEffect`, R110-005)

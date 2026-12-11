@@ -1,0 +1,44 @@
+package com.woka.feature.viewer.shell
+
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import com.woka.core.utils.copyTextToClipboard
+
+/** How long a query a selection makes, at most. */
+private const val SEED_LENGTH = 128
+
+/**
+ * A PDF's keys, ahead of the viewer's own. Find (R111-103): Ctrl+F (⌘F) opens the bar on a PDF's
+ * pages, or focuses its field again; Esc closes it while the field does not have the keys. The
+ * selection (R111-129): Ctrl+C copies it, Ctrl+F finds it, Esc clears it. A field with the keys
+ * keeps Ctrl+C and Esc for itself.
+ */
+internal fun documentKey(state: MediaViewerState, event: KeyEvent): Boolean {
+    if (event.type != KeyEventType.KeyDown) return false
+    val ctrl = event.isCtrlPressed || event.isMetaPressed
+    val selected = state.selectedText.takeUnless { state.typing }
+    when {
+        ctrl && event.key == Key.F && state.findable -> state.openFind(selected)
+        ctrl && event.key == Key.C && selected != null -> copyTextToClipboard(selected)
+        event.key == Key.Escape && state.finding && !state.typing -> state.finding = false
+        event.key == Key.Escape && selected != null -> state.selectionCleared.raise()
+        else -> return false
+    }
+    return true
+}
+
+/**
+ * Opens find's bar, or focuses its field again; with [seed], the bar searches for it, its white
+ * space collapsed and at most [SEED_LENGTH] characters long.
+ */
+internal fun MediaViewerState.openFind(seed: String? = null) {
+    if (!findable) return
+    findSeed = seed?.replace(Regex("\\s+"), " ")?.trim()?.take(SEED_LENGTH)
+    finding = true
+    findEvent.raise()
+}

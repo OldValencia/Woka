@@ -53,7 +53,7 @@ internal fun MediaViewerShortcutEffect(
         val previous = globalShortcuts.onPreviewKey
         globalShortcuts.onPreviewKey = { event ->
             // A field on the stage keeps the keys typed into it: the password (R111-102), find.
-            findKey(state, event) || !state.typing && handleMediaViewerKeyEvent(
+            documentKey(state, event) || !state.typing && handleMediaViewerKeyEvent(
                 event = event,
                 currentId = state.currentId,
                 mediaItems = curMediaItems,

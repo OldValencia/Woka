@@ -50,14 +50,14 @@ internal fun DocumentRow(
     priority: PdfPriority,
     bitmaps: PageBitmaps,
     viewport: StageViewport,
-    find: DocumentFind?
+    marks: PageMarks
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(PAGE_GAP_DP.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.Top
     ) {
-        for (page in rows.pagesIn(row)) DocumentPage(file, rows, page, scale, settled, priority, bitmaps, viewport, find)
+        for (page in rows.pagesIn(row)) DocumentPage(file, rows, page, scale, settled, priority, bitmaps, viewport, marks)
     }
 }
 
@@ -65,7 +65,8 @@ internal fun DocumentRow(
  * One sheet: paper in both themes (`.pdf-page`), blank until its first render, then the last
  * bitmap it had, enlarged or shrunk, until the render at the new scale lands; at rest that render
  * is at the shown scale itself (R111-125). Past what that bitmap draws, the tiles of the part in
- * view over it (R111-123), and over all of it find's matches while the bar is open (R111-103).
+ * view over it (R111-123), and over all of it the selection (R111-129) and find's matches while the
+ * bar is open (R111-103).
  */
 @Composable
 private fun DocumentPage(
@@ -77,12 +78,14 @@ private fun DocumentPage(
     priority: PdfPriority,
     bitmaps: PageBitmaps,
     viewport: StageViewport,
-    find: DocumentFind?
+    marks: PageMarks
 ) {
     val size = rows.pages[page]
     val density = LocalDensity.current.density
     val bucket = wholeScaleFor(scale, size, settled)
     var shown by remember(file, page) { mutableStateOf(bitmaps.cached(file, page, bucket)?.let { PageBitmap(it, bucket) }) }
+    // Its text, for selection, once it is shown (R111-129); find reads the same.
+    LaunchedEffect(file, page) { marks.texts.get(page) }
     LaunchedEffect(file, page, bucket, priority) {
         bitmaps.render(file, page, bucket, priority)?.let { shown = PageBitmap(it, bucket) }
     }
@@ -101,6 +104,7 @@ private fun DocumentPage(
             .clip(SHEET_SHAPE)
             .background(Theme.viewer.page)
             .then(if (tiled) Modifier.tileWants(viewport, place, size, scale, s) { wants = it } else Modifier)
+            .selectText(page, scale, marks)
             .testTag("$PAGE_SHEET_TAG${page + 1}")
     ) {
         shown?.let { drawn ->
@@ -113,6 +117,8 @@ private fun DocumentPage(
             }
         }
         wants?.takeIf { tiled }?.let { PageTileLayer(file, page, size, scale, it, bitmaps) }
-        FindHits(find, page, scale)
+        SelectionLayer(marks.selection, page, marks.texts, scale)
+        FindHits(marks.find.takeIf { marks.finding }, page, scale)
+        SelectionMenuOn(page, marks)
     }
 }
