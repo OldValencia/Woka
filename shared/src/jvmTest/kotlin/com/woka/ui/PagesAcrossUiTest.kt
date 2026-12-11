@@ -10,18 +10,24 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.IntSize
 import com.woka.core.data.CarouselVisibility
+import com.woka.core.data.MediaItem
 import com.woka.core.data.ScalePreset
 import com.woka.feature.viewer.document.PAGES_ACROSS_MENU_TAG
 import com.woka.feature.viewer.document.PAGES_ACROSS_TAG
 import com.woka.feature.viewer.document.PDF_CONTENTS_TAG
+import com.woka.feature.viewer.document.PDF_PRESENT_BUTTON_TAG
 import com.woka.feature.viewer.document.PagesAcrossControl
+import com.woka.feature.viewer.document.pagesAcrossFor
 import com.woka.feature.viewer.shell.MediaViewerNormalControls
+import com.woka.feature.viewer.shell.MediaViewerState
 import com.woka.feature.viewer.shell.SizeMode
 import com.woka.support.onUi
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
-/** The pill's Pages across (R111-120) and Contents (R111-131), mounted as `CanvasPillUiTest` mounts the pill. */
+/** The pill's Pages across (R111-120), Contents (R111-131) and Present (R111-133), mounted as `CanvasPillUiTest` mounts the pill. */
 @OptIn(ExperimentalTestApi::class)
 class PagesAcrossUiTest {
 
@@ -83,5 +89,13 @@ class PagesAcrossUiTest {
         setContent { Pill(PagesAcrossControl(1) {}) }
         onNodeWithTag(PAGES_ACROSS_TAG).assertIsDisplayed()
         onAllNodesWithTag(PDF_CONTENTS_TAG).assertCountEquals(0)
+    }
+
+    @Test
+    fun `Present starts a presentation of the PDF`() = onUi {
+        val state = MediaViewerState("a.pdf")
+        setContent { Pill(pagesAcrossFor(state, MediaItem.Document(File("a.pdf")))) }
+        onNodeWithTag(PDF_PRESENT_BUTTON_TAG).performClick()
+        assertTrue(state.presenting)
     }
 }

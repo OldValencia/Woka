@@ -68,6 +68,7 @@ internal fun DocumentStage(
             state.documentLocked = false
             state.typing = false
             state.finding = false
+            state.presenting = false
             state.findable = false
             state.contents = false
             state.hasContents = false
@@ -99,6 +100,7 @@ internal fun DocumentStage(
         opened = position
     }
     val start = opened ?: return
+    PresentationOf(file, sizes, state, dependencies, marks)
     // One instance per file: what is saved when it leaves is that file's position, not the next's.
     Box(modifier.fillMaxSize()) {
         key(file) {

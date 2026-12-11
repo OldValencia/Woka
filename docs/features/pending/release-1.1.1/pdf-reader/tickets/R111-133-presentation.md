@@ -9,7 +9,7 @@
 **Goal.** Show a PDF one page at a time on the whole screen, as `#viewer/pdf-present` draws it:
 the pill's Present button or F5 starts it, and Esc or its Exit button leaves on the page shown.
 
-**Why now.** Showing a PDF to a room is what a viewer is asked for after reading it, and the 1.1.3
+**Why now.** Showing a PDF to a room is what a viewer is asked for after reading it, and the 1.1.4
 slideshow reuses this mode (`release-1.1.1.md`).
 
 ## Shape
@@ -86,3 +86,25 @@ The author's answers, 2026-12-11 (`release-1.1.1.md`, Decisions):
 - The author, on Windows: a presentation of the ISO spec started with F5 and the button; turning by
   keys, click and the controls; Exit and Esc land on the page shown; the display does not sleep.
 - The pdf-reader status row says **done**, with the date.
+
+## Checked
+
+- **Departures from the steps.**
+  - `presentationMove(key, shift, page, count)` takes the key and Shift rather than the event, so
+    its test needs no `KeyEvent`. The window ignores the key-up of a key it takes.
+  - `HiddenCursor.kt` is unchanged: its `hideCursorWhen` is already `internal`, and the
+    presentation uses it.
+  - The idle clock is `rememberPresentationChrome` in `PresentationKeys.kt`, over `ChromeVisibility`:
+    fullscreen's `rememberChromeVisibility` reads a film and popovers the presentation does not
+    have. It sits beside the keys because `PresentationBar.kt` went past 150 lines with it.
+  - `DocumentStage` calls `PresentationOf` (in `PresentationWindow.kt`), which reads night reading
+    and lands the viewer on the page shown, so the stage grew by one line.
+  - The pill's button is tagged `pdf-present-button` (`PDF_PRESENT_BUTTON_TAG`); `pdf-present` is
+    the presentation's stage. Its test is in `PagesAcrossUiTest`.
+  - F5 is not taken while a field has the keys.
+- **Tests:** `PresentationKeysTest` 4, `PdfPresentationUiTest` 4 (through the real worker),
+  `PagesAcrossUiTest` 6, green on Windows.
+
+## Checked on Windows (2026-12-11)
+
+- Checked by the author.

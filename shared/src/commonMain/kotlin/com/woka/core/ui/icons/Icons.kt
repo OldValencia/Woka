@@ -56,6 +56,8 @@ object Icons {
         val Contents = Res.drawable.list_bullets
         /** Phosphor's `moon` — a PDF's Night reading (R111-132). */
         val Moon = Res.drawable.moon
+        /** Phosphor's `presentation` — a PDF's Present (R111-133). */
+        val Presentation = Res.drawable.presentation
         val Filter = Res.drawable.line_3_horizontal_decrease
         val Settings = Res.drawable.settings
         val Sort = Res.drawable.arrow_up_arrow_down

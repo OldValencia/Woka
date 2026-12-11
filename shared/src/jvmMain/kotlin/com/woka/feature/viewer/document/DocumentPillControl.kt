@@ -8,7 +8,8 @@ import com.woka.feature.viewer.shell.openFind
 /**
  * What a PDF's buttons in the pill show and do: how many pages a row holds, and how to change it
  * (R111-120); whether find's bar is open, and how to open it (R111-103); whether Contents is offered
- * and open, and its toggle (R111-131); whether night reading is on, and its toggle (R111-132).
+ * and open, and its toggle (R111-131); whether night reading is on, and its toggle (R111-132); how
+ * to start a presentation (R111-133).
  */
 @Immutable
 data class PagesAcrossControl(
@@ -20,6 +21,7 @@ data class PagesAcrossControl(
     val onContents: () -> Unit = {},
     val night: Boolean = false,
     val onNight: () -> Unit = {},
+    val onPresent: () -> Unit = {},
     val onChange: (Int) -> Unit
 )
 
@@ -42,6 +44,7 @@ fun pagesAcrossFor(
         hasContents = state.hasContents,
         onContents = { state.contents = !state.contents },
         night = night,
-        onNight = { setNight(!night) }
+        onNight = { setNight(!night) },
+        onPresent = { state.presenting = true }
     ) { state.pagesAcross = it }
 }
