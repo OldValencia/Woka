@@ -17,7 +17,11 @@ version on. The release covers:
 - revisions and signature verification;
 - comparing two versions;
 - searching every PDF in a folder;
-- printing.
+- printing;
+- three additions to 1.1.1's reader (the author, 2026-12-11): a way back after a jump — a notice
+  styled as the find bar offers to return, and Alt+← returns to where a link or a Contents entry was
+  followed from; Contents with folding levels and the keyboard in its panel; selecting text across
+  pages. R111-130, R111-131 and R111-129 left them out. Scenes in `woka.html` first, then tickets.
 
 The tickets keep their `R111-` numbers. R111-003 researches each tool before it becomes a ticket
 ("research, then decide"). Both foundation tickets closed for 1.1.1 with work left that this
@@ -37,6 +41,7 @@ One [backlog](tickets/backlog.md) serves both parts, a section each.
 |---|---|---|
 | [`pdf-editor/`](pdf-editor/pdf-editor.md) | The page list and save, tools on a page, assembling, redaction, stamps, revisions and signatures | Backlog |
 | [`pdf-tools/`](pdf-tools/pdf-tools.md) | Pages to images, the optimizer, splitting and extracting, document info and metadata, clean scan, compare, folder search, printing | Backlog |
+| [`pdf-reader/`](pdf-reader/pdf-reader.md) | The reader's additions: back after a jump, Contents folding and keys, selection across pages | R111-134 specified |
 
 Order: the editor 104 → 105 → 106, then the tools 107 → 108. 106 and 107 need only 104's save path
 and 1.1.1's rendering (R111-119); 108 is independent of 105–107.
@@ -59,4 +64,5 @@ PDF as it says.
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-11 | A way back after a jump (a notice and Alt+←), Contents folding and keys, and selection across pages join this release | The author, after 1.1.1 shipped without them |
 | 2026-12-11 | The editor, the tools, folder search and printing move here from 1.1.1; tickets keep their `R111-` numbers; a PDF's Edit is hidden until R111-104 | The author: 1.1.1 had grown too large. 1.1.1's decisions of 2026-12-10 on these blocks stand |
