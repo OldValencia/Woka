@@ -1,0 +1,2 @@
+# licenses.py writes it with LF; checked out as CRLF, it would show as changed after every run.
+natives/pdf/licenses/THIRD-PARTY.txt text eol=lf
