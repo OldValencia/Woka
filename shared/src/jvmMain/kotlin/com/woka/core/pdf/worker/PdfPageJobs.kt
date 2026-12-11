@@ -2,6 +2,7 @@ package com.woka.core.pdf.worker
 
 import com.woka.core.pdf.PdfFailure
 import com.woka.core.pdf.PdfLinks
+import com.woka.core.pdf.PdfOutline
 import com.woka.core.pdf.PdfPriority
 import com.woka.core.pdf.PdfText
 import kotlinx.coroutines.CompletableDeferred
@@ -49,5 +50,30 @@ internal class PdfLinksJob(
 
     override fun fail(failure: PdfFailure) {
         answer.complete(PdfLinks.Failed(failure))
+    }
+}
+
+/**
+ * The document's outline (R111-131), read by the worker's `OUTLINE`. Not about one page, but sent
+ * as a page's request is: once the document is open in the running worker.
+ */
+internal class PdfOutlineJob(
+    record: PdfRecord,
+    priority: PdfPriority,
+    order: Long,
+    val answer: CompletableDeferred<PdfOutline>
+) : PdfJob.OnPage(record, priority, order) {
+    override val carriesPixels = false
+
+    override fun frame(tag: Int): ByteArray = PdfWire.outline(tag, record.doc)
+
+    override fun complete(reply: PdfReply): Boolean {
+        val entries = PdfReplies.outline(reply.body) ?: return false
+        answer.complete(PdfOutline.Read(entries))
+        return true
+    }
+
+    override fun fail(failure: PdfFailure) {
+        answer.complete(PdfOutline.Failed(failure))
     }
 }

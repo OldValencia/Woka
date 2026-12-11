@@ -13,6 +13,7 @@ import com.woka.core.data.CarouselVisibility
 import com.woka.core.data.ScalePreset
 import com.woka.feature.viewer.document.PAGES_ACROSS_MENU_TAG
 import com.woka.feature.viewer.document.PAGES_ACROSS_TAG
+import com.woka.feature.viewer.document.PDF_CONTENTS_TAG
 import com.woka.feature.viewer.document.PagesAcrossControl
 import com.woka.feature.viewer.shell.MediaViewerNormalControls
 import com.woka.feature.viewer.shell.SizeMode
@@ -20,7 +21,7 @@ import com.woka.support.onUi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The pill's Pages across (R111-120), mounted as `CanvasPillUiTest` mounts the pill. */
+/** The pill's Pages across (R111-120) and Contents (R111-131), mounted as `CanvasPillUiTest` mounts the pill. */
 @OptIn(ExperimentalTestApi::class)
 class PagesAcrossUiTest {
 
@@ -66,5 +67,14 @@ class PagesAcrossUiTest {
         onNodeWithText("3").performClick()
         assertEquals(3, picked)
         onAllNodesWithTag(PAGES_ACROSS_MENU_TAG).assertCountEquals(0)
+    }
+
+    @Test
+    fun `Contents is beside Pages across, and a click on it is passed on`() = onUi {
+        var toggled = 0
+        setContent { Pill(PagesAcrossControl(1, onContents = { toggled++ }) {}) }
+        onNodeWithTag(PDF_CONTENTS_TAG).assertIsDisplayed()
+        onNodeWithTag(PDF_CONTENTS_TAG).performClick()
+        assertEquals(1, toggled)
     }
 }

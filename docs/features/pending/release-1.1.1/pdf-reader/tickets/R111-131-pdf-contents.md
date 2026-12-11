@@ -188,3 +188,67 @@ nothing, and the panel has nothing to list without the op (§4).
 - The author, on Windows: the ISO spec's Contents, a jump deep into section 7, the current entry
   following the scroll.
 - The pdf-reader status row says **done**, with the date.
+
+## Checked
+
+2026-12-11, on Linux:
+
+- **Tests.**
+  - `cargo test`: the wire round-trips op 6, and `HELLO` says protocol 6 and ops 0–6. The
+    `text_string` test decodes all three encodings. The worker test gets the outline back depth
+    first: an explicit destination, a named one in UTF-16 ("Détails") and a `/GoTo` action, each
+    with its level, title, page and top. A child shared by two parents is listed once. A document
+    without `/Outlines` answers no entries; an unknown document is refused. `cargo clippy` and
+    `cargo fmt --check` are clean.
+  - `PdfOutlineReplyTest` 3/3 and `DocumentContentsTest` 3/3 are green.
+  - `PdfContentsUiTest` is 4/4 green, on the real worker, and `PagesAcrossUiTest` 4/4, with the
+    Contents button beside Pages across.
+- **Mutations.** Sixteen were made, and each failed at least one test.
+  - In the worker:
+    - the guard against an entry reached twice removed;
+    - the UTF-16 byte-order mark not recognised;
+    - PDFDocEncoding's upper table read from the wrong index;
+    - a child given its parent's level;
+    - destinations not read.
+  - In the client and the viewer:
+    - a click on a row not jumping;
+    - the current entry's page compared with `<` instead of `<=`;
+    - the strip not hidden;
+    - a title not cleaned;
+    - an entry without a page given page −1;
+    - the outline read again on every opening;
+    - the current row not marked;
+    - no text for an empty outline;
+    - the Contents button wired to Find;
+    - the left inset not widened;
+    - Contents not closed when the file changes.
+
+  Three passed at first:
+  - The guard against an entry reached twice: hayro itself refuses a reference back up the chain
+    it is resolving, so a `/Next` loop never reached it. The fixture now shares a child between two
+    parents, and the mutation fails.
+  - The left inset and the reset on a file change: the UI test now checks that the pages move right
+    past the panel, and that another file opens with Contents closed.
+- **The ISO spec** through the worker's pipes: 823 entries in 0.068 s over levels 0–4 (31, 163,
+  293, 280 and 56), every one with a page and a top. Titles such as "Bézier" and "Printer’s" read
+  as `pdftotext` has them. In the viewer the panel opens on page 57 with "7.5.8.2
+  Cross-Reference Stream Dictionary" current and scrolled into view
+  (`assets/r111-131-contents.png`).
+- **The panel against `#viewer/pdf-contents`:** as the mockup has it, the heading scrolls with the
+  rows, and at a 1024-wide window the owner-restrictions notice, centred at the top, overlaps the
+  panel's right edge.
+- **Departures from the steps.**
+  - There is no `ContentsButton.kt`. Find's button became a private `PillIconButton` in
+    `FindButton.kt`, and Contents uses it.
+  - `cleanTitle` is in `core/pdf/PdfOutline.kt`, and the reply cleans the titles.
+  - The outline is read by `readOutline` in `DocumentContents.kt` through the document cache,
+    not by `PageBitmaps.outline`: `PageBitmaps.kt` is at 140 lines. It opens the document again
+    once if the cache closed it in between.
+  - The rows are in `ContentsRows.kt` (new), to keep `ContentsPanel.kt` under 150 lines.
+  - No `bare` fixture: `PdfFixtures.words` has no outline.
+  - The panel opens with three rows above the current one.
+- **`woka_pdf.exe`** is cross-built for protocol 6. It imports only Windows system DLLs, as before,
+  and runs as a GUI subsystem program.
+- **Build.** `:shared:build`: 2183 tests, 36 failed, 20 skipped. The failures are the
+  environmental baseline only.
+- **Anti-FQN check:** clean. Every changed file is at most 150 lines.

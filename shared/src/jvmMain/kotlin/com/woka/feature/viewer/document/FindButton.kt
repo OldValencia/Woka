@@ -18,36 +18,41 @@ import com.woka.core.ui.icons.Icons
 import com.woka.core.ui.theme.Theme
 import com.woka.feature.viewer.shell.PillGap
 import com.woka.feature.viewer.shell.ViewerTooltip
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-/** The pill's Find button, for tests. */
+/** The pill's Find and Contents buttons, for tests. */
 const val PDF_FIND_TAG = "pdf-find"
+const val PDF_CONTENTS_TAG = "pdf-contents"
 
-private const val TITLE = "Find (Ctrl+F)"
-
-/** A PDF's buttons in the pill: Pages across, then Find (`#pdf-across`, `#pdf-find`). */
+/**
+ * A PDF's buttons in the pill: Pages across, Contents, then Find (`#pdf-across`, `#pdf-contents`,
+ * `#pdf-find`). Find opens its bar or focuses its field again (R111-103); Contents opens and closes
+ * the outline panel (R111-131). Each is tinted while what it opens is open.
+ */
 @Composable
 fun DocumentPillButtons(control: PagesAcrossControl) {
     PagesAcrossButton(control)
     PillGap()
-    FindButton(control.finding, control.onFind)
+    PillIconButton("Contents", Icons.Static.Contents, control.contents, PDF_CONTENTS_TAG, control.onContents)
+    PillGap()
+    PillIconButton("Find (Ctrl+F)", Icons.Static.Search, control.finding, PDF_FIND_TAG, control.onFind)
 }
 
-/** Opens find's bar, or focuses its field again; pressed while the bar is open (R111-103). */
 @Composable
-private fun FindButton(finding: Boolean, onFind: () -> Unit) {
-    ViewerTooltip(TITLE) {
+private fun PillIconButton(title: String, icon: DrawableResource, pressed: Boolean, tag: String, onClick: () -> Unit) {
+    ViewerTooltip(title) {
         Box(
             modifier = Modifier.size(24.dp).clip(CircleShape).pointerHoverIcon(PointerIcon.Hand)
-                .clickable(onClick = onFind)
-                .testTag(PDF_FIND_TAG),
+                .clickable(onClick = onClick)
+                .testTag(tag),
             contentAlignment = Alignment.Center
         ) {
             Image(
-                painter = painterResource(Icons.Static.Search),
-                contentDescription = TITLE,
+                painter = painterResource(icon),
+                contentDescription = title,
                 modifier = Modifier.size(16.dp),
-                colorFilter = ColorFilter.tint(if (finding) Theme.colors.accentFolders else Theme.colors.textPrimary)
+                colorFilter = ColorFilter.tint(if (pressed) Theme.colors.accentFolders else Theme.colors.textPrimary)
             )
         }
     }

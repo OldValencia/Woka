@@ -54,20 +54,28 @@ private val MENU_SHAPE = RoundedCornerShape(14.dp)
 
 /**
  * How many pages a row of the open PDF holds, and how to change it (R111-120); whether find's bar
- * is open, and how to open it (R111-103).
+ * is open, and how to open it (R111-103); whether Contents is open, and how to toggle it (R111-131).
  */
 @Immutable
 data class PagesAcrossControl(
     val value: Int,
     val finding: Boolean = false,
     val onFind: () -> Unit = {},
+    val contents: Boolean = false,
+    val onContents: () -> Unit = {},
     val onChange: (Int) -> Unit
 )
 
 /** The control for the open file: a PDF's, wired to the viewer's state; nothing for the rest or a locked PDF. */
 fun pagesAcrossFor(state: MediaViewerState, item: MediaItem?): PagesAcrossControl? {
     if (item !is MediaItem.Document || state.documentLocked) return null
-    return PagesAcrossControl(state.pagesAcross, state.finding, { state.openFind() }) { state.pagesAcross = it }
+    return PagesAcrossControl(
+        value = state.pagesAcross,
+        finding = state.finding,
+        onFind = { state.openFind() },
+        contents = state.contents,
+        onContents = { state.contents = !state.contents }
+    ) { state.pagesAcross = it }
 }
 
 /**

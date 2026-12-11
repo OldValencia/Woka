@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.woka.core.data.ReadingPosition
 import com.woka.core.data.SettingsRepository
+import com.woka.core.pdf.PdfDocumentCache
 import com.woka.feature.viewer.shell.MediaViewerState
 import com.woka.feature.viewer.shell.SizeMode
 import org.koin.core.component.KoinComponent
@@ -25,6 +26,7 @@ import java.io.File
 /** Resolved here rather than threaded down, as `HdrModeControl` resolves its own. */
 internal class DocumentDependencies : KoinComponent {
     val bitmaps: PageBitmaps by inject()
+    val documents: PdfDocumentCache by inject()
     val settings: SettingsRepository by inject()
 }
 
@@ -42,7 +44,8 @@ const val DOCUMENT_STAGE_TAG = "document-stage"
  *
  * A file that does not open draws nothing, and a protected one its password form (R111-102). What
  * the owner restricted is said over the pages until `OK` (R111-128). Find's bar is top-right while
- * it is open (R111-103). A drag over a page's text selects it (R111-129).
+ * it is open (R111-103). A drag over a page's text selects it (R111-129). Contents lists the outline on
+ * the left while it is open (R111-131).
  */
 @Composable
 internal fun DocumentStage(
@@ -66,6 +69,7 @@ internal fun DocumentStage(
             state.typing = false
             state.finding = false
             state.findable = false
+            state.contents = false
         }
     }
     if (opening == DocumentOpening.Locked) {
@@ -77,6 +81,7 @@ internal fun DocumentStage(
     // `OK` hides the owner's restrictions while this file is shown; opened again, they show again.
     var noticed by remember(file) { mutableStateOf(false) }
     val marks = rememberPageMarks(file, state, dependencies.bitmaps)
+    val contents = remember(file) { DocumentContents { readOutline(dependencies.documents, file) } }
     FindSearchEffect(marks.find, marks.texts, sizes.size, state)
     SelectionEffects(marks, state)
     var opened by remember(file) { mutableStateOf<ReadingPosition?>(null) }
@@ -106,5 +111,10 @@ internal fun DocumentStage(
             RestrictionNotice(pages.restrictions, { noticed = true }, Modifier.align(Alignment.TopCenter).padding(top = below))
         }
         if (state.finding) FindBar(marks.find, state, Modifier.align(Alignment.TopEnd))
+        if (state.contents) {
+            LaunchedEffect(contents) { contents.load() }
+            val current = contents.entries?.let { currentEntry(it, state.frameIndex) }
+            ContentsPanel(contents.entries, current, { marks.links.jumpTo(it) }) { state.contents = false }
+        }
     }
 }

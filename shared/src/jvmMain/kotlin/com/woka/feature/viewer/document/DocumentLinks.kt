@@ -62,9 +62,14 @@ class DocumentLinks(private val read: suspend (Int) -> List<PdfLink>?, private v
     fun follow(link: PdfLink) {
         hover = null
         when (val target = link.target) {
-            is PdfLinkTarget.Place -> jump = LinkJump(target)
+            is PdfLinkTarget.Place -> jumpTo(target)
             is PdfLinkTarget.Uri -> browse(target.uri)
         }
+    }
+
+    /** Scrolls to [place]: a link's, or a Contents entry's (R111-131). */
+    fun jumpTo(place: PdfLinkTarget.Place) {
+        jump = LinkJump(place)
     }
 }
 

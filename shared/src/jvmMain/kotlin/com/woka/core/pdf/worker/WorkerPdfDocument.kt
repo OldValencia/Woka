@@ -3,6 +3,7 @@ package com.woka.core.pdf.worker
 import com.woka.core.pdf.PdfDocument
 import com.woka.core.pdf.PdfFailure
 import com.woka.core.pdf.PdfLinks
+import com.woka.core.pdf.PdfOutline
 import com.woka.core.pdf.PdfPageSize
 import com.woka.core.pdf.PdfPriority
 import com.woka.core.pdf.PdfRegion
@@ -49,6 +50,12 @@ internal class WorkerPdfDocument(
         if (page !in pages.indices) return PdfLinks.Failed(PdfFailure.BadRequest)
         val answer = CompletableDeferred<PdfLinks>()
         return scheduler.run(PdfLinksJob(record, priority, scheduler.nextOrder(), page, answer), answer)
+    }
+
+    override suspend fun outline(priority: PdfPriority): PdfOutline {
+        if (isClosed.get()) return PdfOutline.Failed(PdfFailure.Closed)
+        val answer = CompletableDeferred<PdfOutline>()
+        return scheduler.run(PdfOutlineJob(record, priority, scheduler.nextOrder(), answer), answer)
     }
 
     override fun close() {

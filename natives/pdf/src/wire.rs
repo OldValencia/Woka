@@ -3,10 +3,10 @@
 
 use std::io::{self, Read, Write};
 
-pub const PROTOCOL: u32 = 5;
+pub const PROTOCOL: u32 = 6;
 
 /// The operations this worker answers, as `HELLO` lists them.
-pub const OPS: [u8; 6] = [0, 1, 2, 3, 4, 5];
+pub const OPS: [u8; 7] = [0, 1, 2, 3, 4, 5, 6];
 
 /// A request frame larger than this is the two sides out of step, not a real request: the
 /// largest real one is an `OPEN` with a long path and a password.
@@ -48,6 +48,10 @@ pub enum Request {
     Links {
         doc: u32,
         page: u32,
+    },
+    /// The document's outline (R111-131).
+    Outline {
+        doc: u32,
     },
     /// An op this worker does not know, or a body that does not parse: answered `BAD_REQUEST`.
     Unknown,
@@ -123,6 +127,7 @@ fn parse(op: u8, mut body: Body) -> Option<Request> {
             doc: body.u32()?,
             page: body.u32()?,
         },
+        6 => Request::Outline { doc: body.u32()? },
         _ => return None,
     };
     body.done().then_some(request)
@@ -243,6 +248,10 @@ mod tests {
         assert_eq!(
             one(&frame(5, 4, &text)).unwrap(),
             Some((4, Request::Links { doc: 5, page: 6 }))
+        );
+        assert_eq!(
+            one(&frame(6, 5, &5u32.to_le_bytes())).unwrap(),
+            Some((5, Request::Outline { doc: 5 }))
         );
     }
 

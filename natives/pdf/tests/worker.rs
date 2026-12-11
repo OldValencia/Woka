@@ -263,6 +263,53 @@ fn links(body: &[u8]) -> Vec<Link> {
     links
 }
 
+/// Two 200 × 100 pt pages and an outline: "Summary" → page 1, "Détails" (UTF-16BE) → a named
+/// destination on page 2, and "Costs" → a `/GoTo` on page 2, the first child of both. "Détails"'
+/// `/Next` loops back to "Summary", which hayro itself refuses to resolve up its own chain; "Costs",
+/// reached twice, is the worker's to stop.
+fn outline_pdf() -> Vec<u8> {
+    pdf_of(&[
+        "<< /Type /Catalog /Pages 2 0 R /Outlines 7 0 R \
+         /Names << /Dests << /Names [(two) [5 0 R /XYZ 0 60 0]] >> >> >>"
+            .to_string(),
+        "<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>".to_string(),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R >>".to_string(),
+        stream("", ""),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 6 0 R >>".to_string(),
+        stream("", ""),
+        "<< /Type /Outlines /First 8 0 R /Last 9 0 R >>".to_string(),
+        "<< /Title (Summary) /Dest [3 0 R /Fit] /Parent 7 0 R /First 10 0 R /Next 9 0 R >>"
+            .to_string(),
+        "<< /Title <FEFF004400E9007400610069006C0073> /Dest (two) /Parent 7 0 R /First 10 0 R \
+         /Next 8 0 R >>"
+            .to_string(),
+        "<< /Title (Costs) /A << /S /GoTo /D [5 0 R /FitH 30] >> /Parent 9 0 R >>".to_string(),
+    ])
+}
+
+/// An `OUTLINE` reply as (level, title, page, top) per entry.
+fn entries(body: &[u8]) -> Vec<(u8, String, u32, Option<f32>)> {
+    let word = |at: usize| u32::from_le_bytes(body[at..at + 4].try_into().unwrap());
+    let mut at = 4;
+    let entries = (0..word(0))
+        .map(|_| {
+            let level = body[at];
+            let length = word(at + 1) as usize;
+            let title = String::from_utf8(body[at + 5..at + 5 + length].to_vec()).unwrap();
+            at += 5 + length + 8;
+            let top = f32::from_le_bytes(body[at - 4..at].try_into().unwrap());
+            (
+                level,
+                title,
+                word(at - 8),
+                Some(top).filter(|t| !t.is_nan()),
+            )
+        })
+        .collect();
+    assert_eq!(at, body.len(), "the reply ends with its last entry");
+    entries
+}
+
 /// One 200 × 100 pt page covered by a 16 × 16 grey image, its left half a gradient and its right
 /// half a checker: what a scan is to the resampling that R111-003 saw seam.
 fn image_page_pdf() -> Vec<u8> {
@@ -306,12 +353,12 @@ fn hello_names_the_protocol_threads_engine_and_operations() {
     let (status, body) = Worker::start().call(0, &[]);
     assert_eq!(status, OK);
     let word = |at: usize| u32::from_le_bytes(body[at..at + 4].try_into().unwrap());
-    assert_eq!(word(0), 5, "protocol");
+    assert_eq!(word(0), 6, "protocol");
     assert!((1..=16).contains(&word(4)), "threads");
     assert_eq!(word(8), 12);
     assert_eq!(&body[12..24], b"hayro 0.10.0");
-    assert_eq!(word(24), 6);
-    assert_eq!(&body[28..], &[0, 1, 2, 3, 4, 5]);
+    assert_eq!(word(24), 7);
+    assert_eq!(&body[28..], &[0, 1, 2, 3, 4, 5, 6]);
 }
 
 #[test]
@@ -438,6 +485,37 @@ fn a_page_answers_its_links_with_where_each_goes() {
         worker.call(5, &page(2)).0,
         BAD_REQUEST,
         "a page it does not have"
+    );
+}
+
+#[test]
+fn a_document_answers_its_outline_depth_first() {
+    let mut worker = Worker::start();
+    assert_eq!(
+        worker.open(1, &fixture("outline.pdf", &outline_pdf())).0,
+        OK
+    );
+    let (status, body) = worker.call(6, &1u32.to_le_bytes());
+    assert_eq!(status, OK);
+    assert_eq!(
+        entries(&body),
+        vec![
+            (0, "Summary".to_string(), 0, None),
+            (1, "Costs".to_string(), 1, Some(70.0)),
+            (0, "Détails".to_string(), 1, Some(40.0)),
+        ],
+        "children before the next sibling; Costs once; the loop back to Summary ends the walk"
+    );
+    assert_eq!(
+        worker.open(2, &fixture("bare.pdf", &pages_pdf(1, ""))).0,
+        OK
+    );
+    let (status, body) = worker.call(6, &2u32.to_le_bytes());
+    assert_eq!((status, entries(&body)), (OK, vec![]), "no /Outlines");
+    assert_eq!(
+        worker.call(6, &9u32.to_le_bytes()).0,
+        BAD_REQUEST,
+        "a document it does not hold"
     );
 }
 

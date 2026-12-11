@@ -16,10 +16,10 @@ of 2 to 4 threads, so the viewer's page and the grid's covers are drawn at once 
 
 ## Protocol
 
-All integers little-endian. **Protocol 5.** A request may be sent before earlier ones are answered;
+All integers little-endian. **Protocol 6.** A request may be sent before earlier ones are answered;
 each is answered once, in any order, its reply carrying its tag. `HELLO` and `CLOSE` are answered by
-the reading thread at once, `OPEN`, `RENDER`, `TEXT` and `LINKS` by the first free thread of the pool. The client
-sends `RENDER`, `TEXT` and `LINKS` for a document only after its `OPEN` has answered, and `CLOSE` only when nothing for
+the reading thread at once, `OPEN`, `RENDER`, `TEXT`, `LINKS` and `OUTLINE` by the first free thread of the pool. The client
+sends `RENDER`, `TEXT`, `LINKS` and `OUTLINE` for a document only after its `OPEN` has answered, and `CLOSE` only when nothing for
 that document is in flight.
 
 **Request:** `u32 length` (of what follows) · `u8 op` · `u32 tag` · body.
@@ -32,12 +32,13 @@ that document is in flight.
 | 3 | `CLOSE` | `u32 doc` |
 | 4 | `TEXT` | `u32 doc` · `u32 page` |
 | 5 | `LINKS` | `u32 doc` · `u32 page` |
+| 6 | `OUTLINE` | `u32 doc` |
 
 **Reply:** `u32 length` · `u32 tag` (the request's) · `u8 status` · body.
 
 | status | meaning | body when 0 |
 |---|---|---|
-| 0 `OK` | done | `HELLO`: `u32 protocol` (5) · `u32 threads` · `u32 n` + UTF-8 engine (`hayro 0.10.0`) · `u32 n` + one byte per operation it answers (`0 1 2 3 4 5`). `OPEN`: `u32 pages` · per page `f32 width` `f32 height`, points, rotation applied · `u32 restrictions`, what the owner restricted: bit 0 printing, bit 1 copying text, bit 2 changes (R111-128). `RENDER`: `u8 format` (0: RGBA8, premultiplied, rows top-down), then `width × height × 4` bytes on white paper. `CLOSE`: empty. `TEXT`: `u32 n` glyphs in drawing order, each `u32 n` + UTF-8 text and `f32 left top right bottom`, its em square's bounds in points, y down, rotation applied; invisible text included, a glyph without Unicode left out (R111-103). `LINKS`: `u32 n` link annotations, each `f32 left top right bottom` in points, y down, rotation applied, then `u8 kind`: 0, a place in the document, `u32 page` · `f32 top` (the height to bring to the top, in that page's points, y down; NaN when the destination gives none); 1, a URI, `u32 n` + UTF-8 (the PDF string's bytes, read lossily). Explicit, named (`/Names` tree or the catalog's `/Dests`) and `/GoTo` destinations are resolved; `/Launch`, `/GoToR`, JavaScript and a page not found are left out (R111-130) |
+| 0 `OK` | done | `HELLO`: `u32 protocol` (6) · `u32 threads` · `u32 n` + UTF-8 engine (`hayro 0.10.0`) · `u32 n` + one byte per operation it answers (`0 1 2 3 4 5 6`). `OPEN`: `u32 pages` · per page `f32 width` `f32 height`, points, rotation applied · `u32 restrictions`, what the owner restricted: bit 0 printing, bit 1 copying text, bit 2 changes (R111-128). `RENDER`: `u8 format` (0: RGBA8, premultiplied, rows top-down), then `width × height × 4` bytes on white paper. `CLOSE`: empty. `TEXT`: `u32 n` glyphs in drawing order, each `u32 n` + UTF-8 text and `f32 left top right bottom`, its em square's bounds in points, y down, rotation applied; invisible text included, a glyph without Unicode left out (R111-103). `LINKS`: `u32 n` link annotations, each `f32 left top right bottom` in points, y down, rotation applied, then `u8 kind`: 0, a place in the document, `u32 page` · `f32 top` (the height to bring to the top, in that page's points, y down; NaN when the destination gives none); 1, a URI, `u32 n` + UTF-8 (the PDF string's bytes, read lossily). Explicit, named (`/Names` tree or the catalog's `/Dests`) and `/GoTo` destinations are resolved; `/Launch`, `/GoToR`, JavaScript and a page not found are left out (R111-130). `OUTLINE`: `u32 n` entries depth first, each `u8 level` · `u32 n` + UTF-8 title (the PDF text string decoded: UTF-16BE, UTF-8 or PDFDocEncoding) · `u32 page` (`0xFFFFFFFF` for none) · `f32 top` as `LINKS` gives it; a chain back to an entry already seen ends the walk, which also stops at 10,000 entries and below level 32 (R111-131) |
 | 1 `PASSWORD` | the document needs a password, or this one is wrong | — |
 | 2 `INVALID` | not a PDF hayro reads | — |
 | 3 `IO` | the path cannot be read | — |

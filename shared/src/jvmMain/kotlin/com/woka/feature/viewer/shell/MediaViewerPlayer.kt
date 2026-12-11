@@ -44,7 +44,7 @@ fun MediaViewerPlayer(
         } else 40.dp
         // The strip owns the left edge while it is up, so the Prev arrow — which
         // is anchored there too — steps aside rather than sitting under it.
-        val showStrip = !strip.isSingle && state.isUiVisible
+        val showStrip = !strip.isSingle && state.isUiVisible && !state.contents
         val navStartInset = if (showStrip) FRAME_STRIP_WIDTH else 0.dp
 
         // An animation's frames are not new pictures arriving, so the crossfade is keyed

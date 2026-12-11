@@ -9,7 +9,11 @@ import org.apache.pdfbox.pdmodel.font.Standard14Fonts
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionURI
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDBorderStyleDictionary
+import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination
+import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitDestination
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageXYZDestination
+import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline
+import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
 import java.io.File
 
 /** Where [PdfLinkFixtures.links]' link to page 3 takes the reader: this height, in PDF points, up. */
@@ -30,6 +34,42 @@ const val FILE_URI = "file:///C:/Windows/System32/calc.exe"
 class PdfLinkFixtures(private val folder: File) {
 
     val links: File by lazy { writeLinks("links.pdf") }
+
+    /**
+     * Three A4 pages with an outline (R111-131): "Summary" → page 1, "Details" → page 3, and under it
+     * "Costs" → page 3 at 500 pt up.
+     */
+    val outlined: File by lazy { writeOutlined("outlined.pdf") }
+
+    private fun writeOutlined(name: String): File {
+        val target = File(folder, name)
+        PDDocument().use { document ->
+            val pages = List(3) { PDPage(PDRectangle.A4).also(document::addPage) }
+            val outline = PDDocumentOutline()
+            val details = entry("Details", at(pages[2], 800))
+            outline.addLast(entry("Summary", PDPageFitDestination().apply { page = pages[0] }))
+            outline.addLast(details)
+            details.addLast(entry("Costs", at(pages[2], 500)))
+            document.documentCatalog.documentOutline = outline
+            document.save(target)
+        }
+        return target
+    }
+
+    /** [page] with [top], in PDF points up, at the top. */
+    private fun at(page: PDPage, top: Int): PDPageXYZDestination {
+        val place = PDPageXYZDestination()
+        place.page = page
+        place.top = top
+        return place
+    }
+
+    private fun entry(title: String, place: PDPageDestination): PDOutlineItem {
+        val item = PDOutlineItem()
+        item.title = title
+        item.destination = place
+        return item
+    }
 
     private fun writeLinks(name: String): File {
         val target = File(folder, name)

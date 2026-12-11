@@ -44,6 +44,9 @@ private val INSET_END = 72.dp
 private val INSET_BOTTOM = 132.dp
 private val INSET_START = 96.dp
 
+/** The left inset while Contents is open: its panel, 12 + 264 dp, and a 20 dp gap (R111-131). */
+private val INSET_START_CONTENTS = 296.dp
+
 /** How long the scale holds still before tiles are drawn at it one to one (R111-124). */
 private const val SETTLE_MS = 150L
 
@@ -67,7 +70,8 @@ internal fun DocumentScroll(
     BoxWithConstraints(modifier.fillMaxSize().onPlaced { viewport.coordinates = it }.testTag(DOCUMENT_STAGE_TAG)) {
         val density = LocalDensity.current.density
         val rows = remember(pages, state.pagesAcross) { PageRows(pages, state.pagesAcross) }
-        val insetsWidth = ((INSET_START + INSET_END).value * density).roundToInt()
+        val insetStart = if (state.contents) INSET_START_CONTENTS else INSET_START
+        val insetsWidth = ((insetStart + INSET_END).value * density).roundToInt()
         val insetsHeight = ((INSET_TOP + INSET_BOTTOM).value * density).roundToInt()
         val stage = IntSize(
             (constraints.maxWidth - insetsWidth).coerceAtLeast(1),
@@ -99,11 +103,11 @@ internal fun DocumentScroll(
         val listWidth = max(constraints.maxWidth.toFloat(), rowsWidth) / density
 
         DocumentScrollEffects(file, view, state, dependencies, density)
-        FindRevealEffect(marks.find, view, constraints.maxWidth, (INSET_START.value * density).roundToInt(), insetsWidth, density)
+        FindRevealEffect(marks.find, view, constraints.maxWidth, (insetStart.value * density).roundToInt(), insetsWidth, density)
         LinkJumpEffect(marks.links, view)
         LazyColumn(
             state = list,
-            contentPadding = PaddingValues(start = INSET_START, top = INSET_TOP, end = INSET_END, bottom = INSET_BOTTOM),
+            contentPadding = PaddingValues(start = insetStart, top = INSET_TOP, end = INSET_END, bottom = INSET_BOTTOM),
             verticalArrangement = Arrangement.spacedBy(PAGE_GAP_DP.dp),
             modifier = Modifier
                 .documentZoom(view, state, onSizeModeChange)

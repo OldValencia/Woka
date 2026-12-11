@@ -50,4 +50,7 @@ interface PdfDocument : AutoCloseable {
 
     /** Page [page]'s links and where each goes (R111-130). */
     suspend fun links(page: Int, priority: PdfPriority = PdfPriority.Visible): PdfLinks
+
+    /** The document's outline, for Contents (R111-131). */
+    suspend fun outline(priority: PdfPriority = PdfPriority.Visible): PdfOutline
 }

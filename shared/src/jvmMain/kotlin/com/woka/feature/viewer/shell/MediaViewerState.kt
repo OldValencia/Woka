@@ -53,6 +53,8 @@ class MediaViewerState(initialId: String) {
     var finding by mutableStateOf(false)
     var findable by mutableStateOf(false)
     val findEvent = ViewerEvent()
+    // A PDF's Contents panel is open (R111-131); the page strip stands aside for it.
+    var contents by mutableStateOf(false)
     // What find's bar should search for when it opens: a selection's text (R111-129).
     var findSeed by mutableStateOf<String?>(null)
     // A PDF's selected text, as it is copied (R111-129); [selectionCleared] asks the stage to drop it.
