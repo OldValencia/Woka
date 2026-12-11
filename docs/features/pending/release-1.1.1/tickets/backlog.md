@@ -15,14 +15,6 @@ dropped files (R111-121, a ticket now). R111-123, deep zoom, was cut from R111-1
 
 ## The reader: [`pdf-reader/`](../pdf-reader/pdf-reader.md)
 
-### R111-127 — A protected PDF's tile shows a lock
-
-Cut from "Passwords and owner restrictions" on 2026-12-11, when R111-102 became the password in the
-viewer. A PDF that needs a password shows a lock in its tile's place, where a damaged one shows the
-torn page, drawn as the torn page is. Its grid chip reads lock + `PDF`, and so does its carousel
-chip (`#library/documents`, `Tax return 2025.pdf`). The tile keeps the lock after the file is opened
-in the viewer: page 1 of a protected file is not drawn in the grid.
-
 ### R111-128 — Say when the owner restricted a PDF
 
 Cut from "Passwords and owner restrictions" on 2026-12-11. A PDF whose owner restricted printing,
