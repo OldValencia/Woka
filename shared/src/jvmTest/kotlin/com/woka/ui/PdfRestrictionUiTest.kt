@@ -12,6 +12,7 @@ import com.woka.core.data.ImageFrame
 import com.woka.core.data.MediaItem
 import com.woka.core.pdf.PdfRestriction
 import com.woka.core.system.BundledNatives
+import com.woka.feature.viewer.document.PDF_CONTENTS_PANEL_TAG
 import com.woka.feature.viewer.document.PAGE_SHEET_TAG
 import com.woka.feature.viewer.document.RESTRICTION_NOTICE_TAG
 import com.woka.feature.viewer.document.RESTRICTION_OK_TAG
@@ -29,6 +30,7 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Long enough for the worker to open the document and draw what is on screen. */
 private const val DRAW_MS = 10_000L
@@ -51,8 +53,8 @@ class PdfRestrictionUiTest {
         folder.deleteRecursively()
     }
 
-    /** [file] in the viewer, once its first page is drawn. */
-    private fun ComposeUiTest.read(file: File) {
+    /** [file] in the viewer, once its first page is drawn; the viewer's state. */
+    private fun ComposeUiTest.read(file: File): MediaViewerState {
         val program = runCatching { BundledNatives.executable("woka_pdf") }.getOrNull()
         assumeTrue("woka_pdf is not built for this machine: run natives/pdf/build.sh", program != null)
         val item = MediaItem.Document(file)
@@ -60,6 +62,7 @@ class PdfRestrictionUiTest {
         val strip = FrameStripModel(frames = listOf(ImageFrame(0, FrameKind.Sequence)))
         setContent { ViewerUnderTest(state, listOf(item), ViewerMedia.Still(poster()), strip = strip) }
         waitUntil(timeoutMillis = DRAW_MS) { shows("${PAGE_SHEET_TAG}1") }
+        return state
     }
 
     private fun ComposeUiTest.shows(tag: String) = onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
@@ -82,6 +85,18 @@ class PdfRestrictionUiTest {
 
         onNodeWithTag(RESTRICTION_NOTICE_TAG).assertDoesNotExist()
         onNodeWithTag("${PAGE_SHEET_TAG}1").assertIsDisplayed()
+    }
+
+    @Test
+    fun `with Contents open the notice sits right of the panel, not over it`() = onViewer(0) {
+        val state = read(fixtures.restricted)
+        waitUntil(timeoutMillis = DRAW_MS) { shows(RESTRICTION_NOTICE_TAG) }
+        state.contents = true
+        waitForIdle()
+
+        val panel = onNodeWithTag(PDF_CONTENTS_PANEL_TAG).fetchSemanticsNode().boundsInRoot
+        val notice = onNodeWithTag(RESTRICTION_NOTICE_TAG).fetchSemanticsNode().boundsInRoot
+        assertTrue(notice.left >= panel.right, "notice from ${notice.left}, panel to ${panel.right}")
     }
 
     @Test

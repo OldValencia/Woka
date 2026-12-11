@@ -60,9 +60,9 @@ function renderContents(){
   const outline=PDF_DOCS[pdf.doc].outline||[],panel=$('#pdf-contents-panel');
   if(panel.hidden)return;
   const current=[...outline].reverse().find(([,,page])=>page<=pdf.page);
-  panel.innerHTML=`<div class="pdf-panel-heading"><b>Contents</b><button class="icon-button" data-pdf="contents" aria-label="Close Contents">×</button></div>`+
+  panel.innerHTML=`<div class="pdf-panel-heading"><b>Contents</b><button class="icon-button" data-pdf="contents" aria-label="Close Contents">×</button></div><div class="pdf-toc-list">`+
     (outline.length?outline.map(entry=>{const [level,title,page]=entry;return `<button class="pdf-toc-row level-${level} ${entry===current?'current':''}" data-pdf-page="${page}" aria-current="${entry===current}"><span>${title}</span><span class="pdf-toc-page">${page}</span></button>`;}).join('')
-    :'<p class="pdf-panel-empty">This PDF has no contents.</p>');
+    :'<p class="pdf-panel-empty">This PDF has no contents.</p>')+'</div>';
 }
 function renderFind(){
   const bar=$('#pdf-find-bar');if(bar.hidden)return;

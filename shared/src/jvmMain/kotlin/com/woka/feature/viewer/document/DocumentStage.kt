@@ -114,7 +114,9 @@ internal fun DocumentStage(
         }
         if (pages.restrictions.isNotEmpty() && !noticed) {
             val below = if (state.finding) FIND_BAR_ROOM else 0.dp
-            RestrictionNotice(pages.restrictions, { noticed = true }, Modifier.align(Alignment.TopCenter).padding(top = below))
+            // Centred over the pages, right of Contents while it is open (the author, 2026-12-11).
+            val beside = if (state.contents) CONTENTS_PANEL_END else 0.dp
+            RestrictionNotice(pages.restrictions, { noticed = true }, Modifier.align(Alignment.TopCenter).padding(start = beside, top = below))
         }
         if (state.finding) FindBar(marks.find, state, Modifier.align(Alignment.TopEnd))
         if (state.contents) {
