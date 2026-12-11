@@ -9,7 +9,6 @@ import com.woka.core.data.FrameKind
 import com.woka.core.data.ImageFrame
 import com.woka.core.data.MediaItem
 import com.woka.feature.editor.EditorNoticeStatus
-import com.woka.feature.editor.READONLY_MEDIA_EDIT_NOTICE
 import com.woka.feature.viewer.shell.MediaViewerState
 import com.woka.feature.viewer.shell.ViewerMedia
 import com.woka.feature.viewer.shell.frames.FrameStripModel
@@ -21,15 +20,14 @@ import java.io.File
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /** Two pages, as `PdfStillDecoder.frameSet` reports a two-page PDF: no primary, no clock. */
 private val twoPages = FrameStripModel(frames = (0 until 2).map { ImageFrame(it, FrameKind.Sequence) })
 
 /**
  * A PDF in the viewer (R111-119), at the level the user meets it: its pages are the frame
- * strip, and Edit says the format is not editable rather than opening the editor.
+ * strip, and it has no Edit while the PDF editor waits for 1.1.2 (`PDF_EDITING_ENABLED`).
  *
  * The strip is supplied as `PdfStillDecoder` reports it, so no page is drawn here; what a
  * real file reports is `PdfStillDecoderTest`'s job.
@@ -70,16 +68,12 @@ class PdfViewerUiTest {
         assertEquals(1, state.frameIndex)
     }
 
-    /** The viewer's Edit, as `MediaViewerScreen` wires it: the notice, and no editor. */
+    /** The viewer's Edit, as `MediaViewerScreen` wires it: none on a PDF, in the pill or the menu. */
     @Test
-    fun `Edit on a PDF raises the notice and opens no editor`() {
+    fun `a PDF offers no Edit while its editor is not shipped`() {
         val document = MediaItem.Document(File("scan.pdf"))
         val state = MediaViewerState(document.file.absolutePath)
-        var opened = false
-        val edit = viewerEditAction(false, document, state, twoPages) { opened = true }
 
-        assertNotNull(edit, "a PDF offers no Edit at all").invoke()
-        assertEquals(READONLY_MEDIA_EDIT_NOTICE, EditorNoticeStatus.message)
-        assertFalse(opened, "the editor opened on a PDF")
+        assertNull(viewerEditAction(false, document, state, twoPages) {}, "a PDF offers Edit")
     }
 }

@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **State** | Draft, prototype first |
-| **Order** | First audio ticket of 1.1.7. Before [R117-002](R117-002-encoded-export-keeps-every-track.md), which renders the track picked here, and [ME-244](ME-244-external-audio-tracks.md), whose external rows sit under this one |
-| **Depends on** | Nothing in 1.1.7. [ME-245](ME-245-export-edited-audio.md) comes after it and defaults to the track picked here |
-| **Feature** | [Woka 1.1.7](../release-1.1.7.md) |
+| **Order** | First audio ticket of 1.1.8. Before [R117-002](R117-002-encoded-export-keeps-every-track.md), which renders the track picked here, and [ME-244](ME-244-external-audio-tracks.md), whose external rows sit under this one |
+| **Depends on** | Nothing in 1.1.8. [ME-245](ME-245-export-edited-audio.md) comes after it and defaults to the track picked here |
+| **Feature** | [Woka 1.1.8](../release-1.1.8.md) |
 | **Related** | [Audio](../../video-editor/audio/audio.md), [Render](../../video-editor/render/render.md) |
 
 **Goal.** On a film with several audio tracks, the author picks one in the editor from a dropdown.

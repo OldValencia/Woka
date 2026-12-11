@@ -6,6 +6,7 @@ import com.woka.core.data.isReadOnlyMedia
 import com.woka.feature.editor.EditorNoticeStatus
 import com.woka.feature.editor.EditorTarget
 import com.woka.feature.editor.FrameClockStart
+import com.woka.feature.editor.PDF_EDITING_ENABLED
 import com.woka.feature.viewer.shell.frames.FrameStripModel
 import java.io.File
 
@@ -15,7 +16,8 @@ import java.io.File
  * The frame goes with the path: editing what is on screen means *this* picture,
  * and a strip stopped on frame 5 of an animation was handing over frame 0.
  *
- * A read-only format (PSD family) never reaches the editor: it raises the notice.
+ * A read-only format (PSD family) never reaches the editor: it raises the notice. A PDF has no
+ * Edit while [PDF_EDITING_ENABLED] is false.
  */
 internal fun viewerEditAction(
     isVideo: Boolean,
@@ -23,7 +25,7 @@ internal fun viewerEditAction(
     state: MediaViewerState,
     strip: FrameStripModel,
     onEdit: (EditorTarget) -> Unit
-): (() -> Unit)? = if (activeItem is MediaItem.Audio) null else editActionOf(isVideo) {
+): (() -> Unit)? = if (activeItem is MediaItem.Audio || (activeItem is MediaItem.Document && !PDF_EDITING_ENABLED)) null else editActionOf(isVideo) {
     val file = activeItem?.file ?: File(state.currentId)
     if (file.isReadOnlyMedia) {
         EditorNoticeStatus.show()

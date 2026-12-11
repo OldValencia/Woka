@@ -1,9 +1,10 @@
-# Woka 1.1.7
+# Woka 1.1.8
 
 ## Scope
 
 The video editor's audio, moved out of [1.1.0](../../implemented/release-1.1.0/release-1.1.0.md) by the author
-on 2026-12-05. The release covers:
+on 2026-12-05 as 1.1.7, and one version on since 2026-12-11, when 1.1.1 was split in two. The
+release covers:
 
 - choosing which of a film's tracks the editor plays, draws, edits and renders;
 - exporting one track to an audio file;
@@ -35,3 +36,4 @@ audio edges exist only once ME-244 ships (the author, 2026-12-04).
 | 2026-12-05 | Move the editor's audio work from 1.1.0 to 1.1.7 | The multi-track export showed how much audio work remains |
 | 2026-12-05 | Move ME-245 here too, after R117-001 | Its default track and its "as in a video export" promise rest on R117-001 |
 | 2026-12-05 | Sound edits and the export follow the track picked in the editor; a track nothing changes is copied; the encoded track's codec is a choice, best possible by default; subtitles are copied | The author, discussing R117-001 and R117-002 |
+| 2026-12-11 | 1.1.7 becomes 1.1.8; R117 tickets keep their numbers | 1.1.1's editor and tools became 1.1.2, and every later release moved one version on (the author) |

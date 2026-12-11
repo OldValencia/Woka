@@ -5,7 +5,7 @@ import kotlin.math.ceil
 
 /**
  * Where a document's bytes come from. A file on disk is the only source today; a PDF inside an
- * archive (1.1.2, the umbrella's "What later releases expect") becomes a second case here and a
+ * archive (1.1.3, the umbrella's "What later releases expect") becomes a second case here and a
  * request of its own in the worker, without a change to any caller that already holds a source.
  */
 sealed interface PdfSource {

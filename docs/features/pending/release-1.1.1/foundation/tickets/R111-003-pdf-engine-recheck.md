@@ -71,7 +71,7 @@ R111-101 lands.
 
 ## Printing path
 
-Printing is in 1.1.6 (`next_steps.md`), but the engine decides how a PDF reaches the printer, so this
+Printing is in 1.1.2 (`next_steps.md`; 1.1.6 when this was written), but the engine decides how a PDF reaches the printer, so this
 ticket checks that a path exists:
 - Windows: PDFium renders a page to a printer DC (`FPDF_RenderPage`), as Chrome prints, against Java's
   `PrinterJob` drawing a rendered bitmap;

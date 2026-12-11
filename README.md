@@ -81,7 +81,7 @@ A minimalist player for the music already on your disk: cover art and tags read 
 
 ## Supported Formats
 
-Woka is built to replace bloated third-party viewers with a single, lightning-fast local media player and viewer supporting **153 media formats** natively.
+Woka is built to replace bloated third-party viewers with a single, lightning-fast local media player and viewer supporting **154 media formats** natively.
 
 ### 🖼️ Images & Graphics (73 formats)
 
@@ -132,6 +132,14 @@ Played on the same FFmpeg engine, with embedded cover art, tags, seeking and spe
 | **Surround & Home Theater** | `.ac3`, `.a52`, `.eac3`, `.dts`, `.mlp`, `.aob` | Dolby Digital (Plus), DTS, Dolby TrueHD / MLP, DVD-Audio |
 | **Mobile & Voice** | `.amr`, `.3ga` | AMR voice recordings, 3GPP audio |
 | **Legacy** | `.voc`, `.vqf`, `.oma` | Creative Voice, TwinVQ, Sony ATRAC3+ |
+
+### 📄 Documents (1 format)
+
+Drawn by bundled **hayro** in a small worker process of its own, so a broken file never takes Woka down:
+
+| Category | Extensions | Features |
+| :--- | :--- | :--- |
+| **PDF** | `.pdf` | **Read-only**: pages as a scroll, 1–4 across, deep zoom; find, select and copy text; links and Contents; password-protected files; copy a page as a picture; night reading; presentation mode |
 
 ---
 

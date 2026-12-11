@@ -1,12 +1,14 @@
-# Woka 1.1.1 — the PDF editor
+# Woka 1.1.2 — the PDF editor
 
-A part of [Woka 1.1.1 — PDF](../release-1.1.1.md): the page list, the tools on a page, assembling,
-redaction, stamps, and revisions with signatures. Every ticket here writes through PDFBox and keeps
-an edit as an incremental update (the umbrella's architecture, "Keeping an edit").
+A part of [Woka 1.1.2 — the PDF editor and tools](../release-1.1.2.md): the page list, the tools on a
+page, assembling, redaction, stamps, and revisions with signatures. Every ticket here writes through
+PDFBox and keeps an edit as an incremental update
+([1.1.1's umbrella](../../release-1.1.1/release-1.1.1.md#architecture), "Keeping an edit").
 
-**No architecture of its own** yet; the umbrella holds it. **Before R111-104 is specified**, confirm
-that PDFBox 3 does each operation the editor needs (the author, 2026-12-10; the block in the
-[backlog](../tickets/backlog.md#the-editor-pdf-editor) lists them).
+**No architecture of its own** yet; the same umbrella holds it. **Before R111-104 is specified**,
+confirm that PDFBox 3 does each operation the editor needs (the author, 2026-12-10; the block in the
+[backlog](../tickets/backlog.md#the-editor-pdf-editor) lists them). While this part is unbuilt, a
+PDF has no Edit (`PDF_EDITING_ENABLED`, the author, 2026-12-11); R111-104 turns it on.
 
 ## Status
 

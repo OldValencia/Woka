@@ -5,6 +5,8 @@ Woka is a desktop media viewer and editor built with Compose Multiplatform. See
 
 ## Open work
 
+- [1.1.1 — the PDF reader](features/pending/release-1.1.1/release-1.1.1.md): opening and reading a PDF; the release ships the reader alone (the author, 2026-12-11)
+- [1.1.2 — the PDF editor and tools](features/pending/release-1.1.2/release-1.1.2.md): what 1.1.1 planned past reading, moved there on 2026-12-11; every later release one version on
 - [Video editor](features/pending/video-editor/video-editor.md)
 - [Video format coverage](features/pending/video-formats/tickets/backlog.md)
 - [Dolby Vision Profile 5](features/pending/dolby-vision-p5/dolby-vision-p5.md)
@@ -85,7 +87,7 @@ This phase describes the original Home screen, later replaced by the [sidebar](f
   - The video editor gets a chapter lane, an `Export` menu and `Export GIF…`; a GIF's speed is an edit.
   - Long GIFs stream in the viewer. The viewer, Settings and the video drop-ups follow the prototype.
   - The folder confirms Delete and queues cancellable copies; the viewer lets go of large media under the editor.
-  - Editor audio work moved to [1.1.7](features/pending/release-1.1.7/release-1.1.7.md).
+  - Editor audio work moved to [1.1.7, now 1.1.8](features/pending/release-1.1.8/release-1.1.8.md).
   - Thirteen tickets, RD-101…RD-701, plus RD-801/802 built from their backlog blocks.
 
 ### Phase 4: The Viewer (Preview & Carousel) — **verified**

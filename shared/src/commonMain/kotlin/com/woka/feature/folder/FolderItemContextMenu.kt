@@ -9,6 +9,7 @@ import com.woka.core.ui.components.DropdownItem
 import com.woka.core.ui.theme.Theme
 import com.woka.feature.editor.copyMedia
 import com.woka.core.utils.openDirectoryPicker
+import com.woka.feature.editor.PDF_EDITING_ENABLED
 import com.woka.feature.editor.VIDEO_EDITING_ENABLED
 import com.woka.feature.editor.core.EditorEngineFactory
 import com.woka.feature.editor.isEditable
@@ -82,8 +83,9 @@ internal fun FolderItemContextMenu(
 
     // Beside Rename/Copy/Delete, where §4.1 puts it. Greyed for anything the engine
     // factory refuses — video until ME-201, and every format Skia cannot encode — so
-    // the entry is honest rather than absent.
-    if (item !is MediaItem.Folder && item !is MediaItem.Audio && (item !is MediaItem.Video || VIDEO_EDITING_ENABLED)) {
+    // the entry is honest rather than absent. A PDF's is absent until its editor ships (1.1.2).
+    val hidden = (item is MediaItem.Video && !VIDEO_EDITING_ENABLED) || (item is MediaItem.Document && !PDF_EDITING_ENABLED)
+    if (item !is MediaItem.Folder && item !is MediaItem.Audio && !hidden) {
         val isReadOnly = item.file.isReadOnlyMedia
         DropdownItem("Edit", enabled = isEditable(engineFactory, target) || isReadOnly) {
             dismiss()

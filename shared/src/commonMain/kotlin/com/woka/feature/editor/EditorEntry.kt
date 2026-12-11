@@ -61,3 +61,10 @@ fun isEditable(factory: EditorEngineFactory, path: String): Boolean =
  * right-click; the factory answers for video either way, so the engine's tests keep running.
  */
 const val VIDEO_EDITING_ENABLED = true
+
+/**
+ * **A PDF's Edit, hidden while 1.1.1 ships the reader alone** (the author, 2026-12-11): the PDF
+ * editor moved to 1.1.2. False removes Edit from a PDF in the grid's menu, the viewer's pill and the
+ * viewer's right-click, where it only said that editing is not there yet.
+ */
+const val PDF_EDITING_ENABLED = false

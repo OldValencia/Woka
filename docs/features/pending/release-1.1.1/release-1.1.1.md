@@ -2,28 +2,19 @@
 
 ## Scope
 
-PDF becomes a format Woka opens, reads, edits and writes. Planned for 1.1.1 by the author on
-2026-11-23; the editor's tool set and the optimizer were added on 2026-12-10, and everything stays in
-this release (the author, 2026-12-10). The release covers:
+PDF becomes a format Woka opens and reads. Planned for 1.1.1 by the author on 2026-11-23, with an
+editor, tools and printing added on 2026-12-10. On 2026-12-11 the author released the reader alone
+as 1.1.1: the release had grown too large, and the editor, the tools, folder search and printing
+moved to [1.1.2](../release-1.1.2/release-1.1.2.md), every later release one version on. Until then
+a PDF has no Edit in the grid's menu, the viewer's pill or its right-click (`PDF_EDITING_ENABLED`).
+The release covers:
 
 - opening a PDF from the grid, Explorer, a drop or a file association, and reading it in the viewer;
 - finding, selecting and copying text, following links and the outline, opening protected files;
-- an editor with the image editor's tools that make sense on a page, plus page operations;
-- assembling a PDF from images, from other PDFs, or from picked pages;
-- exporting pages as images;
-- optimizing a PDF's size;
-- splitting a PDF, extracting its images and attachments;
-- copying a page, night reading, a presentation mode;
-- document info with a size breakdown, and editing metadata;
-- redaction, watermarks and a signature image;
-- cleaning scans, and turning photos of sheets into a PDF;
-- revisions and signature verification;
-- comparing two versions;
-- searching every PDF in a folder;
-- printing (moved from 1.1.6).
+- copying a page, night reading, a presentation mode.
 
-The author added the items from splitting onwards on 2026-12-10, all for 1.1.1. R111-003 researches
-them before any becomes a ticket ("research, then decide").
+This file keeps the architecture of both releases: 1.1.2's parts write through PDFBox as
+"Keeping an edit" below says.
 
 **Not in it:**
 - OCR or any AI API: a scan without a text layer offers no search or copy;
@@ -37,27 +28,19 @@ them before any becomes a ticket ("research, then decide").
 
 Split on 2026-12-10, when the first block was promoted: 4 tickets and 18 blocks were more than the
 fifteen per feature `tickets.md` sets. Each part keeps its own status table; this file keeps the
-architecture and the decisions, and no ticket rows. One [backlog](tickets/backlog.md) serves all
-three building parts, a section each.
+architecture and the decisions, and no ticket rows. The [backlog](tickets/backlog.md) holds the
+reader's one open block.
 
 | Part | What it owns | State |
 |---|---|---|
-| [`foundation/`](foundation/foundation.md) | The engine research (R111-001, R111-003), the prototype scenes (R111-002), two fixes (R111-004, R111-005) | R111-001, R111-004 done; R111-005 fixed on Linux; R111-002 and R111-003 in progress |
-| [`pdf-reader/`](pdf-reader/pdf-reader.md) | The worker that draws pages, the grid and the viewer, protected files, text, links and the outline, viewer extras, folder search, printing | 101–103, 119–125 and 127–131 done, checked by the author on Windows 2026-12-11; PDFium does not join the worker; 110, 117, 118 in the backlog; 126 moved to `next_steps.md` |
-| [`pdf-editor/`](pdf-editor/pdf-editor.md) | The page list and save, tools on a page, assembling, redaction, stamps, revisions and signatures | Backlog |
-| [`pdf-tools/`](pdf-tools/pdf-tools.md) | Pages to images, the optimizer, splitting and extracting, document info and metadata, clean scan, compare | Backlog |
+| [`foundation/`](foundation/foundation.md) | The engine research (R111-001, R111-003), the prototype scenes (R111-002), two fixes (R111-004, R111-005) | R111-001, R111-004, R111-005 done; R111-002 and R111-003 in progress, what is left of them serving 1.1.2 |
+| [`pdf-reader/`](pdf-reader/pdf-reader.md) | The worker that draws pages, the grid and the viewer, protected files, text, links and the outline, viewer extras | 101–103, 110, 119–125 and 127–133 done, checked by the author on Windows 2026-12-11; 117 and 118 moved to 1.1.2; 126 moved to `next_steps.md` |
+| [`pdf-editor/`](../release-1.1.2/pdf-editor/pdf-editor.md) | The page list and save, tools on a page, assembling, redaction, stamps, revisions and signatures | Moved to 1.1.2 (the author, 2026-12-11) |
+| [`pdf-tools/`](../release-1.1.2/pdf-tools/pdf-tools.md) | Pages to images, the optimizer, splitting and extracting, document info and metadata, clean scan, compare, folder search, printing | Moved to 1.1.2 (the author, 2026-12-11) |
 
-Order: `foundation/`, then the reader 101 → 122 → 119 → 120 → 121 → 102 → 103, then the editor
-104 → 105 → 106, then the tools 107 → 108. 106 and 107 need only 104's save path and 119's rendering;
-108 is independent of 105–107. R111-005 comes first: the build is red until it lands.
-
-Dependencies of 109–118:
-- 110 and 117 need 119 and 103;
-- 109, 111, 113 and 115 need 104;
-- 112 needs 103 and 104;
-- 114 needs 105 and 106;
-- 116 needs 103;
-- 118 needs 119 and the printing path from R111-003.
+Order: `foundation/`, then the reader 101 → 122 → 119 → 120 → 121 → 102 → 103, then the viewer
+extras 110 → 132 → 133. R111-005 comes first: the build is red until it lands. 1.1.2's order and
+dependencies are [its own](../release-1.1.2/release-1.1.2.md#parts).
 
 ## Architecture
 
@@ -100,7 +83,7 @@ author, 2026-12-10); the worker is where it would go, so it is isolated in the s
 ### The viewer
 
 A PDF is a kind of its own, `MediaKind.Document` (the author, 2026-12-10): a document of pages, not
-a many-frame image, so the reader's scroll, the 1.1.2 comic mode and later converted documents share
+a many-frame image, so the reader's scroll, the 1.1.3 comic mode and later converted documents share
 one stage. It keeps the image viewer's frame strip as the page strip. The main area is a
 **vertical continuous scroll**, as every PDF reader has it, with 1, 2, 3 or 4 pages side by side (the
 author, 2026-12-10: a book layout would surprise a user who expects a PDF reader). ←/→ go to the
@@ -163,20 +146,20 @@ seams have to carry:
 - **Drag and drop** (a requirement for every new format): a single PDF dropped from Explorer opens.
   Several files open nothing and show a notice; that is a known gap with no version, and opening
   them in turn, merging or assembling is decided later.
-- **1.1.2: PDF as a comic.** A comic mode over the 1.1.1 viewer: single pages or spreads, left to
+- **1.1.3: PDF as a comic.** A comic mode over the 1.1.1 viewer: single pages or spreads, left to
   right or right to left, navigation, the position kept. Pages come straight from the PDF, never
   converted to images on disk or to CBZ, and the document is untouched. The viewer's layout must
   leave room for a second reading mode.
-- **1.1.2: a PDF inside a ZIP/RAR.** Opened from the archive without extracting it to disk. The reading
+- **1.1.3: a PDF inside a ZIP/RAR.** Opened from the archive without extracting it to disk. The reading
   interface therefore takes a source, not only a `File`. The worker reads a path today; hayro holds
   a document's bytes in memory, so an archive entry is sent to it as bytes by a request added then.
-- **1.1.3: two files side by side**, for images, PDF, CBZ/CBR and video, mixed types included. It
+- **1.1.4: two files side by side**, for images, PDF, CBZ/CBR and video, mixed types included. It
   reuses R111-116's comparison.
-- **1.1.3: slideshow.** It reuses R111-133's presentation mode.
-- **1.1.3: contact sheet**, saved as an image or a PDF. It reuses R111-106's writer.
-- **1.1.4: "Continue"** lists unfinished films, comics and PDFs with their last position. R111-120
+- **1.1.4: slideshow.** It reuses R111-133's presentation mode.
+- **1.1.4: contact sheet**, saved as an image or a PDF. It reuses R111-106's writer.
+- **1.1.5: "Continue"** lists unfinished films, comics and PDFs with their last position. R111-120
   keeps the page and the position within it.
-- **1.1.6: printing images and contact sheets**, through R111-118's path. Checked without a physical
+- **1.1.7: printing images and contact sheets**, through R111-118's path. Checked without a physical
   printer, through "Microsoft Print to PDF". Check the resulting document's pages and their order,
   paper size, orientation, scale, margins and absence of clipping, the cancelled dialog and print
   errors. Record what a virtual printer cannot confirm: hardware margins, duplex, trays, colour,
@@ -239,3 +222,4 @@ seams have to carry:
 | 2026-12-10 | Deep zoom's tiles leave R111-120 for R111-123; R111-120 draws a page whole up to 4096 px | `tickets.md` §4a: the scroll is complete without them, and they replace only how a page is drawn |
 | 2026-12-10 | The worker parses a document again after 50 different pages drawn, not 50 renders | R111-123: a deep zoom draws one page in dozens of tiles, and renewing on those would drop the decoded fonts and images every two screens |
 | 2026-12-10 | Deep zoom's tiles stay 512 px with no overlap; a scan's tiles may differ from its whole render by single pixels | R111-123's Measured: the differences are spread over the tiles, not lined up on their edges, and do not show. The author chose R111-124's tiles drawn one to one at rest over an overlap |
+| 2026-12-11 | 1.1.1 ships the reader alone; `pdf-editor/` and `pdf-tools/`, folder search (R111-117) and printing (R111-118) move to 1.1.2, and every later release moves one version on. Tickets keep their `R111-` numbers. A PDF's Edit is hidden until the editor ships | The author: 1.1.1 had grown too large |
