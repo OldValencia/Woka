@@ -15,11 +15,27 @@ dropped files (R111-121, a ticket now). R111-123, deep zoom, was cut from R111-1
 
 ## The reader: [`pdf-reader/`](../pdf-reader/pdf-reader.md)
 
-### R111-103 — Find, select, copy, links, outline
+### R111-129 — Select and copy a PDF's text
 
-Search over the text layer with hits highlighted and next/previous; text selection by drag and
-copy to the clipboard; internal links scroll to their target, external ones open in the browser; the
-outline panel jumps to its entries. A page without a text layer says that search does not cover it.
+Cut from "Find, select, copy, links, outline" on 2026-12-11. A drag over a page selects its text
+(`.pdf-selected`); Ctrl+C copies it, and the menu offers Copy and Find "…" (`#viewer/pdf-select`).
+Built on R111-103's page text: the glyph boxes give the hit test, and the selection is drawn as
+find's hits are. Word spaces and line breaks are put in as find puts them; right-to-left order is
+left as the file draws it.
+
+### R111-130 — Follow a PDF's links
+
+Cut from the same block on 2026-12-11. A link annotation inside the document scrolls to its target;
+one to a URI opens in the browser after the hover shows where it goes. The worker reads `/Annots`
+through `hayro-syntax`'s objects (R111-003: 3966 links in the ISO spec, 51 of them URIs), and a
+request answers a page's links with their rectangles.
+
+### R111-131 — Contents: a PDF's outline
+
+Cut from the same block on 2026-12-11. The pill's Contents button opens the outline panel
+(`.pdf-contents-panel`, `#viewer/pdf-contents`); an entry jumps to its page, and the entry for the
+page in view is marked. The worker reads the outline through `hayro-syntax` (R111-003: 823 entries
+in the ISO spec); titles arrive as raw PDF strings, decoded by Woka.
 
 ### R111-110 — Viewer extras: copy a page, night reading, presentation
 

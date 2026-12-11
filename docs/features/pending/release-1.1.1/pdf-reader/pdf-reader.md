@@ -23,10 +23,13 @@ extras, searching a folder, and printing. The screens are R111-002's approved sc
 | [R111-102](tickets/R111-102-pdf-password.md) | A protected PDF asks for its password in the viewer | **done** 2026-12-11 on Linux: the form in the stage's place; a wrong password says so; the right one opens the pages and is kept in memory until Woka closes; nothing drawn from the file is written to disk. Its tile shows a lock since R111-127. The author, on Windows: their own protected PDF, the tax form, the cache folder, a restart |
 | [R111-127](tickets/R111-127-locked-pdf-tile.md) | A protected PDF's tile and chip show a lock | **done** 2026-12-11 on Linux: the tile draws a lock in the page's place, before and after the password; the grid and carousel chips read lock + `PDF`; no page of the file is drawn in the grid and its caption counts none. The author, on Windows: their own protected PDF in a folder |
 | [R111-128](tickets/R111-128-owner-restrictions.md) | Say when the owner restricted a PDF | **done** 2026-12-11 on Linux: the worker reads `/P` from the file's `/Encrypt` and answers it with `OPEN` (protocol 3); a notice over the pages names what the owner restricted and that Woka does not enforce it, until `OK`. `woka_pdf.exe` rebuilt with the cross build. The author, on Windows: the ISO spec, their own restricted PDF |
-| [R111-103](../tickets/backlog.md#r111-103--find-select-copy-links-outline) | Find, select and copy text; follow links and the outline | Backlog |
+| [R111-103](tickets/R111-103-pdf-find.md) | Find text in a PDF | Ticket written 2026-12-11; select, copy, links and the outline cut out as 129–131 |
+| [R111-129](../tickets/backlog.md#r111-129--select-and-copy-a-pdfs-text) | Select and copy a PDF's text | Backlog |
+| [R111-130](../tickets/backlog.md#r111-130--follow-a-pdfs-links) | Follow a PDF's links | Backlog |
+| [R111-131](../tickets/backlog.md#r111-131--contents-a-pdfs-outline) | Contents: a PDF's outline | Backlog |
 | [R111-110](../tickets/backlog.md#r111-110--viewer-extras-copy-a-page-night-reading-presentation) | Copy a page, night reading, presentation mode | Backlog |
 | [R111-117](../tickets/backlog.md#r111-117--search-every-pdf-in-a-folder) | Search the text of every PDF in a folder, on request | Backlog |
 | [R111-118](../tickets/backlog.md#r111-118--print-a-pdf) | Print a PDF through the system's print path | Backlog |
 | [R111-126](../tickets/backlog.md#r111-126--decide-how-several-files-open) | Decide how several files open: a set, a folder with no path | Backlog: a decision for the author |
 
-Order: 101 → 122 → 119 → 120 → 123 → 124 → 125 → 121, then 102 → 127 → 128 → 103; 110, 117 and 118 after 103; 126 when the author decides.
+Order: 101 → 122 → 119 → 120 → 123 → 124 → 125 → 121, then 102 → 127 → 128 → 103 → 129 → 130 → 131; 110, 117 and 118 after 131; 126 when the author decides.
