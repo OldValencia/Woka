@@ -31,6 +31,9 @@ const val FOLDER_GLYPH_TAG = "folder-glyph"
 /** The torn page a PDF draws when its page cannot be drawn (R111-119). */
 const val PAGE_GLYPH_TAG = "page-glyph"
 
+/** The lock a PDF that needs a password draws in its page's place (R111-127). */
+const val LOCK_GLYPH_TAG = "lock-glyph"
+
 /**
  * What a card shows under its caption: **one** cover, calm until hovered.
  *
@@ -83,12 +86,13 @@ fun FolderCardPreview(
             }
             isVideo -> VideoCover(file, dim = dimWatched && watch?.isStarted == true, calm = calm)
             file.mediaKind() == MediaKind.Audio -> AudioTrackCover(file, calm)
-            // Page 1 from its top, where the title is (R111-002); a torn page if it cannot be drawn.
+            // Page 1 from its top, where the title is (R111-002). Without it, the chip says why: a
+            // lock for a password, a torn page for damage, and nothing until it has answered.
             file.mediaKind() == MediaKind.Document -> StillCoverImage(
                 file,
                 colorFilter = calm,
                 alignment = Alignment.TopCenter,
-                unreadable = { TileGlyph(Icons.Static.FileTorn, PAGE_GLYPH_TAG) }
+                unreadable = { DocumentGlyph(chip) }
             )
             else -> StillCoverImage(file, colorFilter = calm)
         }
@@ -111,5 +115,15 @@ fun FolderCardPreview(
         }
         if (isVideo) PlayBadge(modifier = Modifier.align(Alignment.Center))
         chip?.let { TileChip(it, Modifier.align(Alignment.TopStart)) }
+    }
+}
+
+/** Why a PDF's tile has no page, as its [chip] says (R111-127). */
+@Composable
+private fun DocumentGlyph(chip: TileChipLabel?) {
+    when {
+        chip == null -> Unit
+        chip.glyph == Icons.Static.Lock -> TileGlyph(Icons.Static.Lock, LOCK_GLYPH_TAG)
+        else -> TileGlyph(Icons.Static.FileTorn, PAGE_GLYPH_TAG)
     }
 }

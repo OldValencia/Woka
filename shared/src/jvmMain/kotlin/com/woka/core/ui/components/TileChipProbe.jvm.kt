@@ -14,7 +14,7 @@ import java.io.File
 actual suspend fun tileChipOf(file: File): TileChipLabel? {
     val item = mediaItemOrNull(file) ?: return null
     return when (val chip = chipFor(item)) {
-        CarouselChip.Pdf -> TileChipLabel("PDF")
+        is CarouselChip.Pdf -> TileChipLabel("PDF", Icons.Static.Lock.takeIf { chip.locked })
         is CarouselChip.Animation -> TileChipLabel(chip.format)
         is CarouselChip.Frames -> TileChipLabel(chip.count.toString(), Icons.Static.FramesStack)
         is CarouselChip.Film -> chip.lengthMs.takeIf { it > 0 }?.let { TileChipLabel(formatTime(it)) }

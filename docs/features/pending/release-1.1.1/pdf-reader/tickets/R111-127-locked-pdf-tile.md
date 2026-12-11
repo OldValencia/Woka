@@ -78,3 +78,30 @@ file is not damaged: R111-102 opens it. The tile should say why there is no page
 - The author, on Windows: a protected PDF of their own in a folder shows the lock, before and after
   opening it in the viewer.
 - The pdf-reader status row says **done**, with the date.
+
+## Checked
+
+2026-12-11, on Linux:
+
+- **Tests.** `PdfDocumentCacheTest` 7/7 and `PdfTileUiTest` 4/4. The new tests:
+  - "a protected file stays protected once its password is given";
+  - "a protected PDF shows a lock and its chip says so";
+  - "opened by its password it still shows no page in the grid".
+
+  `CarouselChipTest`, `TileChipUiTest`, `CarouselBadgesUiTest` and `PdfPasswordUiTest` are green.
+- **Mutations.** Two mutations, both caught, then the code was restored:
+  - `isProtected` forgetting the kept password failed the cache test and the "opened by its
+    password" tile test;
+  - the tile never drawing the lock failed both protected tile tests.
+- **Build.** `:shared:build`: 2126 tests, 38 failed, 19 skipped.
+  - The failures are the environmental baseline, plus `AudioSessionWalkTest` and
+    `FolderSelectionTest`, which are flaky under load.
+  - Run alone, both pass: 1/1 and 8/8.
+- **Anti-FQN check:** clean. Every changed file is under 150 lines.
+- **By eye, against `Tax return 2025.pdf` in `#library/documents`:**
+  - the lock takes the page's place, and both chips read lock + `PDF`, as in the mockup;
+  - the glyph is drawn as the torn page is (R111-119), so the two read as one family;
+  - the mockup's caption says `PDF · locked · 310 KB`. Woka's says `PDF · 310 KB`: no page count,
+    as the ticket asks. A `locked` word in the caption was not in this ticket and was not added.
+- **Left to the author, on Windows:** a protected PDF of their own in a folder shows the lock,
+  before and after opening it in the viewer.

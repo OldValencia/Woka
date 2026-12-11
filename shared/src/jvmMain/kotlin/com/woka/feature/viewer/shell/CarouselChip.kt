@@ -25,6 +25,7 @@ import com.woka.core.ui.image.ImageBitmapCache
 import com.woka.core.ui.image.copiesAsFileOnly
 import com.woka.core.ui.theme.Theme
 import com.woka.feature.viewer.image.GifStillDecoder
+import com.woka.feature.viewer.image.PdfStillDecoder
 import com.woka.feature.viewer.video.engine.probe.containerLengthMs
 import com.woka.feature.viewer.video.formatTime
 import kotlinx.coroutines.withContext
@@ -44,8 +45,8 @@ internal sealed interface CarouselChip {
     data class Animation(val format: String) : CarouselChip
     data class Frames(val count: Int) : CarouselChip
 
-    /** A PDF, named by its format as R111-002's carousel names it. */
-    data object Pdf : CarouselChip
+    /** A PDF, named by its format as R111-002's carousel names it; [locked] adds the lock (R111-127). */
+    data class Pdf(val locked: Boolean) : CarouselChip
 }
 
 /**
@@ -70,7 +71,7 @@ private suspend fun probe(item: MediaItem): CarouselChip = when (item) {
     is MediaItem.Audio -> CarouselChip.Music
     is MediaItem.Video -> CarouselChip.Film(containerLengthMs(item.file))
     is MediaItem.Image -> if (item.file.copiesAsFileOnly) gifChip(item) else stillChip(item)
-    is MediaItem.Document -> CarouselChip.Pdf
+    is MediaItem.Document -> CarouselChip.Pdf(locked = PdfStillDecoder.isProtected(item.file))
     else -> CarouselChip.None
 }
 
@@ -98,13 +99,14 @@ internal fun MediaChip(chip: CarouselChip, modifier: Modifier = Modifier) {
     val glyph: DrawableResource? = when (chip) {
         CarouselChip.Music -> Icons.Static.MusicNote
         is CarouselChip.Film -> Icons.Static.PlayFill
+        is CarouselChip.Pdf -> Icons.Static.Lock.takeIf { chip.locked }
         else -> null
     }
     val text = when (chip) {
         is CarouselChip.Film -> formatTime(chip.lengthMs)
         is CarouselChip.Animation -> chip.format
         is CarouselChip.Frames -> chip.count.toString()
-        CarouselChip.Pdf -> "PDF"
+        is CarouselChip.Pdf -> "PDF"
         else -> null
     }
     if (glyph == null && text == null) return

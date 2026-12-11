@@ -76,6 +76,10 @@ class PdfDocumentCache(private val engine: PdfEngine, private val capacity: Int 
         return opened
     }
 
+    /** Whether [file] needs a password: one is kept for it, or an open without one asks (R111-127). */
+    suspend fun isProtected(file: File): Boolean =
+        unlocked(file) || open(file, PdfPriority.Cover) == PdfOpen.NeedsPassword
+
     /** Whether [file], as it is now, was opened by a password: what is drawn from it stays off the disk. */
     fun unlocked(file: File): Boolean = passwords.containsKey(keyOf(file))
 

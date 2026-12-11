@@ -93,4 +93,13 @@ class PdfDocumentCacheTest {
         assertFalse(cache.unlocked(locked), "an edited file asks again")
         assertEquals(PdfOpen.NeedsPassword, cache.open(locked, PdfPriority.Cover))
     }
+
+    @Test
+    fun `a protected file stays protected once its password is given`() = runBlocking {
+        val locked = engines.file("open-locked")
+        assertTrue(cache.isProtected(locked))
+        cache.unlock(locked, PDF_FIXTURE_PASSWORD)
+        assertTrue(cache.isProtected(locked))
+        assertFalse(cache.isProtected(engines.file("report")))
+    }
 }

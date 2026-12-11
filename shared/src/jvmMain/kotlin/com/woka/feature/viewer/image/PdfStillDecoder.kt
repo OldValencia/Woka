@@ -62,6 +62,9 @@ internal object PdfStillDecoder : StillDecoder, KoinComponent {
     /** Whether [file] was opened by a password (R111-102): its previews are not written to disk. */
     fun unlocked(file: File): Boolean = documents.unlocked(file)
 
+    /** Whether [file] needs a password (R111-127): the grid draws no page of it. */
+    suspend fun isProtected(file: File): Boolean = documents.isProtected(file)
+
     /** Page [frameIndex] drawn to fit [maxPx], never larger than its native size. */
     fun preview(file: File, frameIndex: Int, maxPx: Int): ImageBitmap =
         draw(file, frameIndex, maxPx, PdfPriority.Cover)
