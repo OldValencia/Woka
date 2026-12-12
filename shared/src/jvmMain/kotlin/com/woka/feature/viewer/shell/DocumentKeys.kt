@@ -19,10 +19,12 @@ private const val SEED_LENGTH = 128
  * selection (R111-129): Ctrl+C copies it, Ctrl+F finds it, Esc clears it. With nothing selected,
  * Ctrl+C copies the page (R111-110). A field with the keys keeps Ctrl+C and Esc for itself. F5
  * starts a presentation of a PDF's pages (R111-133). Alt+← goes back after a jump while the way back
- * is offered, and is left to change file when it is not (R111-134).
+ * is offered, and is left to change file when it is not (R111-134). Contents, while a row of it has
+ * the keyboard, takes its keys first (1.1.2).
  */
 internal fun documentKey(state: MediaViewerState, event: KeyEvent): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
+    if (!state.typing && state.contentsKey?.invoke(event) == true) return true
     val ctrl = event.isCtrlPressed || event.isMetaPressed
     val selected = state.selectedText.takeUnless { state.typing }
     when {

@@ -28,7 +28,7 @@ private class ShownScale(var scale: Float, var rows: PageRows)
  * What ties the stage to the viewer (R111-120): `frameIndex` is the row in view's first page,
  * written as the list scrolls and followed when someone else writes it (the strip, PageUp and
  * PageDown); a new scale or a new number across keeps the page in view; ↑/↓ scroll a line; the
- * rows beside the screen are drawn ahead, with `Nearby`.
+ * rows beside the screen are drawn ahead, with `Nearby`; `pagesShown` is every page on screen.
  */
 @Composable
 internal fun DocumentScrollEffects(
@@ -78,6 +78,11 @@ internal fun DocumentScrollEffects(
     LaunchedEffect(state.lineEvent.seq) {
         if (state.lineEvent.seq == lines) return@LaunchedEffect
         current.list.animateScrollBy(state.lineDirection * LINE_DP * density)
+    }
+    LaunchedEffect(view.visibleRows, view.rows) {
+        val shownRows = view.visibleRows
+        val pages = if (shownRows.isEmpty()) IntRange.EMPTY else view.rows.pagesIn(shownRows.first).first..view.rows.pagesIn(shownRows.last).last
+        state.pagesShown = pages
     }
     LaunchedEffect(view.visibleRows, view.scale, view.settled, view.rows) {
         val rows = view.rows

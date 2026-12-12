@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.unit.IntSize
 import com.woka.core.data.ScalePreset
 import com.woka.core.data.StillColorInfo
@@ -57,6 +58,10 @@ class MediaViewerState(initialId: String) {
     // once the shown PDF's outline is read and found to hold entries.
     var contents by mutableStateOf(false)
     var hasContents by mutableStateOf(false)
+    // The open panel's keys, ahead of the viewer's while a row has the keyboard (Contents keys, 1.1.2).
+    var contentsKey: ((KeyEvent) -> Boolean)? = null
+    // A PDF's pages with any part on screen: Contents marks a picked entry while its page is one.
+    var pagesShown by mutableStateOf(IntRange.EMPTY)
     // What find's bar should search for when it opens: a selection's text (R111-129).
     var findSeed by mutableStateOf<String?>(null)
     // A PDF's selected text, as it is copied (R111-129); [selectionCleared] asks the stage to drop it.

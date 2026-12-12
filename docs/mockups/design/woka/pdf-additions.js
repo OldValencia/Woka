@@ -4,8 +4,13 @@
      Alt+← goes back and closes it; a newer jump replaces it (one step, not a history); another file
      drops it. Alt+← with no notice changes file, as before.
    - Contents folding and keys: an entry with entries under it has a chevron that folds them. The panel
-     opens with every level unfolded but the first, except the branch holding the page in view. ↑ ↓ move,
-     → unfolds or steps in, ← folds or steps out, Enter goes to the entry, Home and End, Esc closes.
+     first opens with the top level only, and the branch holding the page in view unfolded. What the
+     reader unfolds or folds stays while the file is open; each opening unfolds the branch in view
+     again. The list does not unfold as the pages scroll: an entry for the page in view inside a
+     folded branch marks its shown parent. ↑ ↓ move, → unfolds or steps in, ← folds or steps out,
+     Enter goes to the entry, Home and End, Esc closes. A PDF's own open/closed flags are not read.
+     The entry picked is marked while its page is on screen, though the page in view (the first of
+     its row, two across) may hold an earlier one; then the page in view's entry again.
    - Selection across pages: a drag carries the selection over a page's edge, scrolling the view at
      the edge as it goes. Copy joins the pages' text with a line break; the menu is R111-129's.
    - Zoom in a presentation: the viewer's zoom pill in the presentation's bar, between the page and
@@ -47,15 +52,23 @@ function defaultUnfolded(outline){
   for(let i=current,level=outline[current][0];i>=0&&level>0;i--)if(outline[i][0]<level){open.add(i);level=outline[i][0];}
   return open;
 }
+/* The entry for the page in view, or the shown entry it is folded under. */
+function shownCurrent(outline,rows){
+  const picked=pdf.picked,onScreen=picked&&picked.page>=pdf.page&&picked.page<pdf.page+(pdf.across||1)+1;
+  if(picked&&!onScreen)pdf.picked=null;
+  let at=onScreen?picked.index:[...outline.keys()].reverse().find(i=>outline[i][2]<=pdf.page);
+  while(at!=null&&!rows.includes(at)){const level=outline[at][0];at=[...outline.keys()].slice(0,at).reverse().find(i=>outline[i][0]<level);}
+  return at;
+}
 renderContents=function(){
   const outline=PDF_DOCS[pdf.doc].outline||[],panel=$('#pdf-contents-panel');
   if(panel.hidden)return;
   pdf.unfolded??=defaultUnfolded(outline);
-  const current=[...outline.keys()].reverse().find(i=>outline[i][2]<=pdf.page);
+  const current=shownCurrent(outline,shownRows(outline));
   const row=index=>{
     const [level,title,page]=outline[index],kids=childrenOf(outline,index).length,open=pdf.unfolded.has(index);
     const fold=kids?`<span class="pdf-toc-fold" data-pdf-fold="${index}" aria-hidden="true">${icon(open?'chevronDown':'chevronRightSmall')}</span>`:'<span class="pdf-toc-fold"></span>';
-    return `<div class="pdf-toc-row level-${level} ${index===current?'current':''} ${index===pdf.tocFocus?'focused':''}" role="treeitem" aria-level="${level+1}" ${kids?`aria-expanded="${open}"`:''} data-pdf-jump="${page}" tabindex="-1">${fold}<span class="pdf-toc-title">${title}</span><span class="pdf-toc-page">${page}</span></div>`;
+    return `<div class="pdf-toc-row level-${level} ${index===current?'current':''} ${index===pdf.tocFocus?'focused':''}" role="treeitem" aria-level="${level+1}" ${kids?`aria-expanded="${open}"`:''} data-pdf-jump="${page}" data-pdf-entry="${index}" tabindex="-1">${fold}<span class="pdf-toc-title">${title}</span><span class="pdf-toc-page">${page}</span></div>`;
   };
   panel.innerHTML=`<div class="pdf-panel-heading"><b>Contents</b><button class="icon-button" data-pdf="contents" aria-label="Close Contents">×</button></div><div class="pdf-toc-list" role="tree" aria-label="Contents">`+
     (outline.length?shownRows(outline).map(row).join(''):'<p class="pdf-panel-empty">This PDF has no contents.</p>')+'</div>';
@@ -69,7 +82,7 @@ function tocKey(event){
     ArrowRight:()=>{if(kids.length&&!open){pdf.unfolded.add(index);return index;}return kids[0]??index;},
     ArrowLeft:()=>{if(kids.length&&open){pdf.unfolded.delete(index);return index;}return parent();}};
   if(moves[event.key]){pdf.tocFocus=moves[event.key]();renderContents();return true;}
-  if(event.key==='Enter'){jumpTo(outline[index][2]);return true;}
+  if(event.key==='Enter'){pdf.picked={index,page:outline[index][2]};jumpTo(outline[index][2]);return true;}
   if(event.key==='Escape'){pdf.contents=false;pdf.tocFocus=null;renderPdf();return true;}
   return false;
 }
@@ -86,7 +99,7 @@ function selectAcross(){
 }
 
 /* pdfDefaults (pdf.js) has none of these: a new document starts with no way back, Contents folded
-   as defaultUnfolded says, nothing focused in it, and a presentation at Fit. */
+   as defaultUnfolded says (kept while the file is open), nothing focused in it, and a presentation at Fit. */
 const additionsRenderPdf=renderPdf;
 renderPdf=function(){additionsRenderPdf();renderBack();};
 Object.assign(PDF_SCENES,{
@@ -101,9 +114,13 @@ function initPdfAdditions(){
     if(name==='back'){const page=pdf.back;pdf.back=null;scrollToPage(page);renderBack();}
     else if(name==='back-close'){pdf.back=null;renderBack();}
     else if(name==='contents'){
-      // Contents opens with the keyboard on the entry for the page in view.
+      // Contents opens with the branch in view unfolded, the reader's folds kept, and the keyboard on
+      // the entry for the page in view.
       const outline=PDF_DOCS[pdf.doc].outline||[];
-      pdf.unfolded=null;pdf.tocFocus=pdf.contents?null:[...outline.keys()].reverse().find(i=>outline[i][2]<=pdf.page)??0;
+      if(!pdf.contents){
+        pdf.unfolded=new Set([...(pdf.unfolded??[]),...defaultUnfolded(outline)]);
+        pdf.tocFocus=shownCurrent(outline,shownRows(outline))??0;
+      }else pdf.tocFocus=null;
       before(name,node);
     }
     else before(name,node);
@@ -112,7 +129,7 @@ function initPdfAdditions(){
     const fold=event.target.closest('[data-pdf-fold]');
     if(fold){const index=+fold.dataset.pdfFold;pdf.unfolded.has(index)?pdf.unfolded.delete(index):pdf.unfolded.add(index);pdf.tocFocus=index;renderContents();return;}
     const entry=event.target.closest('[data-pdf-jump]');
-    if(entry){pdf.tocFocus=null;jumpTo(+entry.dataset.pdfJump);return;}
+    if(entry){pdf.tocFocus=null;if(entry.dataset.pdfEntry!=null)pdf.picked={index:+entry.dataset.pdfEntry,page:+entry.dataset.pdfJump};jumpTo(+entry.dataset.pdfJump);return;}
     // The report's own contents page links to its sections, as a PDF's links do.
     const link=event.target.closest('#pdf-view .pdf-toc li');
     if(link){jumpTo(+link.lastElementChild.textContent);return;}

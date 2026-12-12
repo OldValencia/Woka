@@ -117,8 +117,8 @@ class PdfBackUiTest {
     fun `a Contents entry offers the way back too`() = onViewer(0) {
         val state = reading(PdfLinkFixtures(folder).outlined)
         runOnIdle { state.contents = true }
-        waitUntil(timeoutMillis = WORDS_READ_MS) { onAllNodesWithTag("${PDF_TOC_ROW_TAG}3").fetchSemanticsNodes().isNotEmpty() }
-        onNodeWithTag("${PDF_TOC_ROW_TAG}3").performClick()
+        waitUntil(timeoutMillis = WORDS_READ_MS) { onAllNodesWithTag("${PDF_TOC_ROW_TAG}2").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag("${PDF_TOC_ROW_TAG}2").performClick()
         waitUntil(timeoutMillis = WORDS_READ_MS) { onAllNodesWithTag(PDF_BACK_NOTICE_TAG).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag(PDF_BACK_GO_TAG).assertTextContains("Back to page 1", substring = true)
     }

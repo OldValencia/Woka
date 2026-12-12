@@ -79,11 +79,11 @@ class PdfContentsUiTest {
     @Test
     fun `Contents lists the outline in place of the strip, and its close brings the strip back`() = onViewer(0) {
         val state = contentsOf(PdfLinkFixtures(folder).outlined)
-        waitForRow(3)
+        waitForRow(2)
         assert(state.hasContents) { "an outline offers Contents" }
         onNodeWithText("Summary").assertIsDisplayed()
         onNodeWithText("Details").assertIsDisplayed()
-        onNodeWithText("Costs").assertIsDisplayed()
+        onNodeWithText("Costs").assertDoesNotExist()
         onAllNodesWithContentDescription("Frame 1").fetchSemanticsNodes().let { assert(it.isEmpty()) { "the strip stands aside" } }
         val panel = onNodeWithTag(PDF_CONTENTS_PANEL_TAG).fetchSemanticsNode().boundsInRoot
         waitUntil(timeoutMillis = WORDS_READ_MS) {
@@ -99,13 +99,14 @@ class PdfContentsUiTest {
     @Test
     fun `the entry for page 1 is current, and a click on another scrolls to it`() = onViewer(0) {
         contentsOf(PdfLinkFixtures(folder).outlined)
-        waitForRow(3)
+        waitForRow(2)
         onNodeWithTag("${PDF_TOC_ROW_TAG}1").assertIsSelected()
-        onNodeWithTag("${PDF_TOC_ROW_TAG}3").assertIsNotSelected()
-        onNodeWithTag("${PDF_TOC_ROW_TAG}3").performClick()
+        onNodeWithTag("${PDF_TOC_ROW_TAG}2").assertIsNotSelected()
+        onNodeWithTag("${PDF_TOC_ROW_TAG}2").performClick()
         waitUntil(timeoutMillis = WORDS_READ_MS) { onAllNodesWithText("Page 3 of 3").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag(PAGE_POSITION_TAG).assertTextEquals("Page 3 of 3")
-        waitUntil(timeoutMillis = WORDS_READ_MS) { runCatching { onNodeWithTag("${PDF_TOC_ROW_TAG}3").assertIsSelected() }.isSuccess }
+        // "Costs" is page 3's entry, folded under "Details": its shown parent is marked (1.1.2).
+        waitUntil(timeoutMillis = WORDS_READ_MS) { runCatching { onNodeWithTag("${PDF_TOC_ROW_TAG}2").assertIsSelected() }.isSuccess }
         onNodeWithTag("${PDF_TOC_ROW_TAG}1").assertIsNotSelected()
     }
 
@@ -113,7 +114,7 @@ class PdfContentsUiTest {
     fun `another file opens with Contents closed`() = onViewer(0) {
         val next = PdfFixtures(folder).words
         val state = contentsOf(PdfLinkFixtures(folder).outlined, next)
-        waitForRow(3)
+        waitForRow(2)
         runOnIdle { state.currentId = next.absolutePath }
         waitUntil(timeoutMillis = WORDS_READ_MS) { !state.contents }
     }

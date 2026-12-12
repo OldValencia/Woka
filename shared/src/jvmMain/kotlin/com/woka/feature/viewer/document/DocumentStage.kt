@@ -72,6 +72,7 @@ internal fun DocumentStage(
             state.findable = false
             state.contents = false
             state.hasContents = false
+            state.pagesShown = IntRange.EMPTY
         }
     }
     if (opening == DocumentOpening.Locked) {
@@ -111,7 +112,8 @@ internal fun DocumentStage(
                 state = state,
                 dependencies = dependencies,
                 marks = marks,
-                onSizeModeChange = onSizeModeChange
+                onSizeModeChange = onSizeModeChange,
+                modifier = Modifier.releasesContentsKeys(contents)
             )
         }
         if (pages.restrictions.isNotEmpty() && !noticed) {
@@ -122,9 +124,7 @@ internal fun DocumentStage(
         }
         if (state.finding) FindBar(marks.find, state, Modifier.align(Alignment.TopEnd))
         BackNoticeOf(marks.links, state, Modifier.align(Alignment.TopEnd))
-        if (state.contents) {
-            val current = contents.entries?.let { currentEntry(it, state.frameIndex) }
-            ContentsPanel(contents.entries, current, { marks.links.jumpTo(it, remembers = true) }) { state.contents = false }
-        }
+        PickedEntryEffect(contents, marks.links, state)
+        if (state.contents) ContentsOf(contents, state, marks.links)
     }
 }
