@@ -12,7 +12,7 @@ holds it ("The viewer").
 
 | Ticket | Outcome | State |
 |---|---|---|
-| [R111-134](tickets/R111-134-back-after-a-jump.md) | After a link or a Contents jump, a notice and Alt+← go back | Specified 2026-12-11; scene and the Alt+← question first |
+| [R111-134](tickets/R111-134-back-after-a-jump.md) | After a link or a Contents jump, a notice and Alt+← go back | Built 2026-12-12; the author's check open |
 | — | Contents: folding levels, the keyboard in the panel | Not yet a ticket |
 | — | Select text across pages | Not yet a ticket |
 | — | Zoom in a presentation: the viewer's zoom pill, presets and manual | Not yet a ticket |

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **State** | Specified 2026-12-11; the scene and the open question below come first |
+| **State** | Built 2026-12-12, `:shared:build` green; the author's check on Windows open |
 | **Order** | First reader ticket of 1.1.2. After its scene, `#viewer/pdf-back`, is drawn and approved |
 | **Depends on** | R111-130 (links), R111-131 (Contents), both shipped in 1.1.1 |
 | **Feature** | [Woka 1.1.2 — the reader's additions](../pdf-reader.md) |
@@ -13,14 +13,13 @@ notice styled as the find bar, and Alt+←.
 **Why now.** A reader who follows a footnote or a Contents entry loses where they were, and finds
 the place again by scrolling. R111-130 left it out ("a way back after a jump").
 
-## Open — the author decides before this is built
+## Decided (the author, 2026-12-12, on `#viewer/pdf-back`)
 
-- **Alt+← on a PDF already moves to the previous file** (`handleArrowKey`: on anything but a film,
-  ← and Alt+← change file). This ticket makes Alt+← go back while there is a place to return to, and
-  change file as before when there is none. The notice shows the key, so the change is visible, not
-  hidden (memory: no hidden actions); the author confirms it or names another key.
-- How long the notice stays: until used, closed with its ×, or replaced by the next jump (as written
-  below), or also gone after a timeout. The scene settles it.
+- **Alt+←** goes back while the notice is up, and changes file as before when it is not. The notice
+  shows the key, so the change is visible, not hidden (memory: no hidden actions).
+- **The notice stays** until it is used, closed with its ×, or replaced by the next jump. No timeout.
+- **Where:** top-right, under the page position (`.pdf-back`, 52 dp from the top), and under find's
+  bar while it is open (64 dp). The number is the page the position label showed before the jump.
 
 ## Shape
 
@@ -79,3 +78,16 @@ the place again by scrolling. R111-130 left it out ("a way back after a jump").
 - a link or a Contents jump offers the way back, by click and Alt+←; the presentation's exit does not;
 - Alt+← changes file as before when there is nothing to go back to;
 - `./gradlew.bat :shared:build` green; the anti-FQN check clean; every file ≤ 150 lines.
+
+## Built (2026-12-12)
+
+- As the steps say, with three differences. The notice names the page the position label showed
+  (`LinkBack(place, page)`), not the first page of the row at the top. `LinkJumpEffect` takes that
+  page. `BackNotice.kt` holds the wiring as `BackNoticeOf(links, state)` from the start, so
+  `DocumentStage.kt` grew by one line.
+- Tests: `DocumentLinksTest` (remembering, going back once); `PdfBackUiTest` (new, as
+  `PdfLinksUiTest` is at 131 lines): a link's notice and its click, Alt+← and the ×, a Contents
+  entry, and Alt+← changing file with no way back.
+- By hand, for the author: follow a link and a Contents entry; the notice under "Page N of M", its
+  click and Alt+← go back; × closes it and stays put; Alt+← with no notice changes file; with Find
+  open the notice sits under the bar.

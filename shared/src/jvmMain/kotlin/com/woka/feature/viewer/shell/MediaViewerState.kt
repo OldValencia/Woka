@@ -64,6 +64,9 @@ class MediaViewerState(initialId: String) {
     val selectionCleared = ViewerEvent()
     // Ctrl+C with nothing selected: the stage copies the page in the position label (R111-110).
     val pageCopy = ViewerEvent()
+    // A PDF's way back after a jump is offered (R111-134); Alt+← raises [goBack] while it is.
+    var canGoBack by mutableStateOf(false)
+    val goBack = ViewerEvent()
     // A PDF shown one page at a time on the whole screen (R111-133); ended when the file changes.
     var presenting by mutableStateOf(false)
     // How a PDF's link to a web page or a mail address is opened (R111-130); a test swaps it.
