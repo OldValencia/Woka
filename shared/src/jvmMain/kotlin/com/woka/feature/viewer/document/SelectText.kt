@@ -2,6 +2,7 @@ package com.woka.feature.viewer.document
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -10,22 +11,23 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
-import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
 
 /** The last press on text, to tell a double-click from two clicks. */
 private class LastTap(var page: Int = -1, var glyph: Int = -1, var atMs: Long = 0L)
 
 /**
  * Selection on page [page]'s sheet (R111-129), at [scale] px per point. A press on its text, then a
- * drag, selects from the glyph pressed to the glyph nearest the pointer; a double-click selects a
- * word; a right click with a selection opens its menu, and on another page that page's menu
- * (R111-110). A press off the text clears the selection
+ * drag, selects from the glyph pressed to the glyph nearest the pointer, on any page (`selectAcross`,
+ * 1.1.2, which follows the drag); a double-click selects a word; a right click on a page of the
+ * selection opens its menu, and on another page that page's menu (R111-110). The sheet's place is
+ * kept in [PageMarks.sheets] while it is on the stage. A press off the text clears the selection
  * and is left unconsumed, so the scroll's pan takes it. The pointer is an I-beam over text.
  *
  * Links (R111-130): the pointer is a hand over one, and its hint shows. A click on it follows it; a
@@ -38,7 +40,13 @@ internal fun Modifier.selectText(page: Int, scale: Float, marks: PageMarks): Mod
     val last = remember { LastTap() }
     val selection = marks.selection
     val links = marks.links
+    val placed = remember { StageViewport() }
+    DisposableEffect(page, marks) { onDispose { marks.sheets.forget(page, placed.coordinates) } }
     return this
+        .onPlaced {
+            placed.coordinates = it
+            marks.sheets.put(page, it)
+        }
         .onPointerEvent(PointerEventType.Move) { event ->
             val at = event.changes.first().position
             val link = links.cached(page)?.linkAt(at.x / scale, at.y / scale)
@@ -58,11 +66,11 @@ internal fun Modifier.selectText(page: Int, scale: Float, marks: PageMarks): Mod
                 val down = event.changes.first()
                 if (event.buttons.isSecondaryPressed) {
                     // On the selection's page its menu; on any other page the page's (R111-110).
-                    if (selection.page == page) {
+                    if (page in selection.pages) {
                         selection.pageMenu = null
-                        selection.menuAt = down.position
+                        selection.menu = PageMenuAt(page, down.position)
                     } else {
-                        selection.menuAt = null
+                        selection.menu = null
                         selection.pageMenu = PageMenuAt(page, down.position)
                     }
                     down.consume()
@@ -95,10 +103,7 @@ internal fun Modifier.selectText(page: Int, scale: Float, marks: PageMarks): Mod
                 last.glyph = glyph
                 last.atMs = now
                 selection.clear()
-                dragSelection(down.position, viewConfiguration.touchSlop) { at ->
-                    if (selection.page != page) selection.start(page, glyph)
-                    text.nearestGlyph(at.x / scale, at.y / scale)?.let { selection.moveTo(it) }
-                }
+                selection.pressed = PageGlyph(page, glyph)
             }
         }
 }
@@ -113,20 +118,5 @@ private suspend fun AwaitPointerEventScope.releasedInPlace(from: Offset, slop: F
         }
         if ((change.position - from).getDistance() > slop) return false
         change.consume()
-    }
-}
-
-/** Follows the pressed pointer until it lifts, calling [onMove] once it has moved past [slop]. */
-private suspend fun AwaitPointerEventScope.dragSelection(from: Offset, slop: Float, onMove: (Offset) -> Unit) {
-    var dragging = false
-    while (true) {
-        val event: PointerEvent = awaitPointerEvent()
-        val change = event.changes.first()
-        if (!change.pressed) return
-        if (!dragging && (change.position - from).getDistance() > slop) dragging = true
-        if (dragging) {
-            onMove(change.position)
-            change.consume()
-        }
     }
 }

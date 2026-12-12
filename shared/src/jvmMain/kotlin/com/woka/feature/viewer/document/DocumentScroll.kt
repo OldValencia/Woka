@@ -113,6 +113,7 @@ internal fun DocumentScroll(
             verticalArrangement = Arrangement.spacedBy(PAGE_GAP_DP.dp),
             modifier = Modifier
                 .documentZoom(view, state, onSizeModeChange)
+                .selectAcross(view, marks)
                 .pointerInput(list, sideways) {
                     detectDragGestures { change, drag ->
                         change.consume()

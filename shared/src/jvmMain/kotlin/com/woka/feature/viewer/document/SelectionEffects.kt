@@ -47,6 +47,10 @@ internal fun SelectionEffects(marks: PageMarks, state: MediaViewerState) {
         snapshotFlow { marks.selection.text(marks.texts) }.collect { state.selectedText = it }
     }
     LaunchedEffect(marks, state.selectionCleared.seq) { marks.selection.clear() }
+    // A selection over pages not on screen: their text, to copy it (1.1.2).
+    LaunchedEffect(marks, marks.selection.pages) {
+        for (page in marks.selection.pages) marks.texts.get(page)
+    }
     // Keyed on the count, so the file's first frame does not copy: a raise is a change after it.
     val copies = remember(marks) { state.pageCopy.seq }
     LaunchedEffect(marks, state.pageCopy.seq) {
