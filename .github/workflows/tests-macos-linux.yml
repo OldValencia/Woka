@@ -1,0 +1,96 @@
+name: Tests (macOS, Linux)
+
+on:
+  push:
+    branches: [ "master", "main" ]
+  workflow_dispatch:
+
+# The whole suite on the two platforms Woka does not ship yet (Ubuntu LTS x64, macOS arm64), in the
+# background: a red test never fails the run, it is listed in the run's summary and its report kept.
+# Their natives (libjxl, jxrlib, woka_dovi, woka_pdf) are not built here: `appResources` carries
+# only windows-x64, so the tests that need them are among those listed. Package Woka is untouched.
+jobs:
+  tests:
+    name: Tests (${{ matrix.os }})
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]') }}
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.os }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-24.04, macos-15 ]
+    runs-on: ${{ matrix.os }}
+    # A hung UI test would otherwise hold the runner for GitHub's six hours.
+    timeout-minutes: 120
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # Every test runs: a failure only marks the step, the job goes on to list them. Linux has no
+      # display, so the Compose UI tests get a virtual one. gradlew is not executable in git.
+      - name: Run the tests
+        id: tests
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a bash ./gradlew :shared:jvmTest --continue
+          else
+            bash ./gradlew :shared:jvmTest --continue
+          fi
+
+      - name: List the failed tests
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'EOF'
+          import glob, os
+          import xml.etree.ElementTree as ET
+          total = skipped = 0
+          failed = []
+          for path in sorted(glob.glob("shared/build/test-results/jvmTest/*.xml")):
+              suite = ET.parse(path).getroot()
+              for case in suite.iter("testcase"):
+                  total += 1
+                  if case.find("skipped") is not None:
+                      skipped += 1
+                  problem = case.find("failure")
+                  if problem is None:
+                      problem = case.find("error")
+                  if problem is not None:
+                      message = (problem.get("message") or problem.get("type") or "").strip()
+                      first = message.splitlines()[0][:200] if message else ""
+                      failed.append((case.get("classname"), case.get("name"), first))
+          lines = [f"## {os.environ['RUNNER_OS']}: {total} tests, {len(failed)} failed, {skipped} skipped", ""]
+          if not total:
+              lines.append("No test results: the build stopped before the tests ran. See the step's log.")
+          for classname, name, message in failed:
+              lines.append(f"- `{classname}` — {name}" + (f": {message}" if message else ""))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("\n".join(lines) + "\n")
+          if failed or not total:
+              print(f"::warning::{len(failed)} of {total} tests failed on {os.environ['RUNNER_OS']}")
+          EOF
+
+      - name: Upload the test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-${{ matrix.os }}
+          path: |
+            shared/build/reports/tests/jvmTest
+            shared/build/test-results/jvmTest
+          if-no-files-found: warn
