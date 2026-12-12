@@ -5,7 +5,6 @@ Woka is a desktop media viewer and editor built with Compose Multiplatform. See
 
 ## Open work
 
-- [1.1.2 — the reader's additions](features/pending/release-1.1.2/release-1.1.2.md): back after a jump, Contents folding and keys, selection across pages, presentation zoom, the Ctrl + wheel fix; split from the editor on 2026-12-12
 - [1.1.3 — the PDF editor and tools](features/pending/release-1.1.3/release-1.1.3.md): what 1.1.1 planned past reading, moved on 2026-12-11 and again on 2026-12-12; every later release one version on each time
 - [Video editor](features/pending/video-editor/video-editor.md)
 - [Video format coverage](features/pending/video-formats/tickets/backlog.md)
@@ -22,7 +21,8 @@ The phase summaries preserve the original plans and record the changes made as e
 The [1.0.9 release notes](features/implemented/viewer-editor-redesign/release-notes-1.0.9.md)
 cover the viewer and editor redesign; the [1.1.0 release notes](features/implemented/release-1.1.0/release-notes-1.1.0.md)
 cover chapters, GIF export and the folder's file operations; the
-[1.1.1 release notes](features/implemented/release-1.1.1/release-notes-1.1.1.md) cover the PDF reader.
+[1.1.1 release notes](features/implemented/release-1.1.1/release-notes-1.1.1.md) cover the PDF reader; the
+[1.1.2 release notes](features/implemented/release-1.1.2/release-notes-1.1.2.md) cover the reader's additions.
 
 ### Phase 1: Home Screen & Linked Folders (Foundation)
 
@@ -94,6 +94,10 @@ This phase describes the original Home screen, later replaced by the [sidebar](f
   - PDF opens and reads: hayro draws pages in a worker process of its own; a scroll of pages, 1–4 across, deep zoom.
   - Find, select and copy, links and Contents, protected files, copy a page, night reading, presentation.
   - The editor, the tools, folder search and printing moved to 1.1.2, now [1.1.3](features/pending/release-1.1.3/release-1.1.3.md); a PDF's Edit is hidden until then.
+- **Release 1.1.2 (done 2026-12-12):** [`features/implemented/release-1.1.2/`](features/implemented/release-1.1.2/release-1.1.2.md).
+  - A way back after a link or Contents jump; Contents folded, with keys; selection across pages, by line, Shift+click and Ctrl+A.
+  - Zoom in a presentation; the Ctrl + wheel jerk on a PDF's page fixed.
+  - Five tickets, R111-134…R111-138, and the fix without one.
 
 ### Phase 4: The Viewer (Preview & Carousel) — **verified**
 Verified end to end in the [viewer verification pass](features/implemented/media-viewer/viewer-verification-pass.md).

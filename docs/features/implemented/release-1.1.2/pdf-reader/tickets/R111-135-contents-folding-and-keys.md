@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **State** | Built 2026-12-12; the author's check on Windows open |
+| **State** | Done 2026-12-12; checked by the author |
 | **Order** | Second reader ticket of 1.1.2, after R111-134 |
 | **Depends on** | R111-131 (Contents), shipped in 1.1.1 |
 | **Scene** | `#viewer/pdf-contents-keys` |

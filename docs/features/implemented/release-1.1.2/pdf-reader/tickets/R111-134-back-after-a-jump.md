@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **State** | Built 2026-12-12, `:shared:build` green; the author's check on Windows open |
+| **State** | Done 2026-12-12; checked by the author |
 | **Order** | First reader ticket of 1.1.2. After its scene, `#viewer/pdf-back`, is drawn and approved |
 | **Depends on** | R111-130 (links), R111-131 (Contents), both shipped in 1.1.1 |
 | **Feature** | [Woka 1.1.2 — the reader's additions](../pdf-reader.md) |

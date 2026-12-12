@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **State** | Built 2026-12-12; the author's check on Windows open |
+| **State** | Done 2026-12-12; checked by the author |
 | **Order** | Fifth and last reader ticket of 1.1.2, after R111-137 |
 | **Depends on** | R111-133 (presentation) |
 | **Scene** | `#viewer/pdf-present-zoom` |

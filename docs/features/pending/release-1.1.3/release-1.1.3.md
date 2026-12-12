@@ -5,7 +5,7 @@
 What 1.1.1 planned past reading a PDF. The author released the reader alone as 1.1.1 on 2026-12-11,
 because the release had grown too large, and moved the rest to 1.1.2. On 2026-12-12 the author split
 1.1.2 in turn: the reader's additions and the zoom fix ship first as
-[1.1.2](../release-1.1.2/release-1.1.2.md), and the editor and the tools are this release. Every
+[1.1.2](../../implemented/release-1.1.2/release-1.1.2.md), and the editor and the tools are this release. Every
 later release moved one version on each time. The release covers:
 
 - an editor with the image editor's tools that make sense on a page, plus page operations;

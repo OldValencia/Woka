@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **State** | Built 2026-12-12; the author's check on Windows open |
+| **State** | Done 2026-12-12; checked by the author |
 | **Order** | Fourth reader ticket of 1.1.2, after R111-136 |
 | **Depends on** | R111-136 (selection across pages) |
 | **Scene** | `#viewer/pdf-select-pages` (described in its notes) |

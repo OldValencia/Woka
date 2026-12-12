@@ -2,7 +2,7 @@
 
 **Shipped 2026-12-11.** Every reader ticket is done; R111-002 and R111-003 closed for 1.1.1, their rest
 carried by 1.1.3 (1.1.2 until 2026-12-12). [Release notes](release-notes-1.1.1.md). The native MSI checked by the author
-2026-12-11: PDF, opening, the native image; Ctrl + wheel zoom jerking, found then, goes to [1.1.2](../../pending/release-1.1.2/release-1.1.2.md).
+2026-12-11: PDF, opening, the native image; Ctrl + wheel zoom jerking, found then, goes to [1.1.2](../release-1.1.2/release-1.1.2.md).
 
 ## Scope
 
@@ -10,7 +10,7 @@ PDF becomes a format Woka opens and reads. Planned for 1.1.1 by the author on 20
 editor, tools and printing added on 2026-12-10. On 2026-12-11 the author released the reader alone
 as 1.1.1: the release had grown too large, and the editor, the tools, folder search and printing
 moved to 1.1.2, every later release one version on. On 2026-12-12 the author split 1.1.2: the
-reader's additions stay [1.1.2](../../pending/release-1.1.2/release-1.1.2.md), the editor and the tools are
+reader's additions stay [1.1.2](../release-1.1.2/release-1.1.2.md), the editor and the tools are
 [1.1.3](../../pending/release-1.1.3/release-1.1.3.md), every later release one version on again. Until then
 a PDF has no Edit in the grid's menu, the viewer's pill or its right-click (`PDF_EDITING_ENABLED`).
 The release covers:
