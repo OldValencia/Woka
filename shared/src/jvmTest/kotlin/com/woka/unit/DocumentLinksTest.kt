@@ -3,6 +3,7 @@ package com.woka.unit
 import com.woka.core.pdf.PdfLink
 import com.woka.core.pdf.PdfLinkTarget
 import com.woka.feature.viewer.document.DocumentLinks
+import com.woka.feature.viewer.document.LinkBack
 import com.woka.feature.viewer.document.hintOf
 import com.woka.feature.viewer.document.isWebLink
 import com.woka.feature.viewer.document.linkAt
@@ -58,5 +59,29 @@ class DocumentLinksTest {
         assertTrue(first !== links.jump, "the same link followed again scrolls again")
         links.follow(web)
         assertEquals(listOf("https://example.com/woka"), opened)
+    }
+
+    @Test
+    fun `a link or a Contents jump remembers, the presentation's way out does not (R111-134)`() {
+        val links = DocumentLinks(read = { null }, browse = {})
+        links.follow(toPage3)
+        assertTrue(links.jump?.remembers == true)
+        links.jumpTo(PdfLinkTarget.Place(1, null), remembers = true)
+        assertTrue(links.jump?.remembers == true)
+        links.jumpTo(PdfLinkTarget.Place(1, null))
+        assertFalse(links.jump?.remembers == true)
+    }
+
+    @Test
+    fun `going back jumps to where the jump left from, once`() {
+        val links = DocumentLinks(read = { null }, browse = {})
+        links.goBack()
+        assertNull(links.jump, "nothing to go back to")
+        val from = PdfLinkTarget.Place(4, 120f)
+        links.back = LinkBack(from, 5)
+        links.goBack()
+        assertEquals(from, links.jump?.target)
+        assertFalse(links.jump?.remembers == true, "going back is not a jump to come back from")
+        assertNull(links.back)
     }
 }

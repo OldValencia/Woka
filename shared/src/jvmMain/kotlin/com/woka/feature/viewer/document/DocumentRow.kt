@@ -38,7 +38,7 @@ private val SHEET_SHAPE = RoundedCornerShape(2.dp)
 
 /** A page's whole bitmap and the scale it was drawn at, px per point. */
 @Immutable
-private class PageBitmap(val bitmap: ImageBitmap, val scale: Float)
+internal class PageBitmap(val bitmap: ImageBitmap, val scale: Float)
 
 /** One row's pages, centred, 16 dp apart (`.pdf-pages`). */
 @Composable

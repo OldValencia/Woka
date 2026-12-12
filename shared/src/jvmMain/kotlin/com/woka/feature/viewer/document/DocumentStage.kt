@@ -45,7 +45,7 @@ const val DOCUMENT_STAGE_TAG = "document-stage"
  * A file that does not open draws nothing, and a protected one its password form (R111-102). What
  * the owner restricted is said over the pages until `OK` (R111-128). Find's bar is top-right while
  * it is open (R111-103). A drag over a page's text selects it (R111-129). Contents lists the outline on
- * the left while it is open (R111-131).
+ * the left while it is open (R111-131). After a jump, the way back is under the position (R111-134).
  */
 @Composable
 internal fun DocumentStage(
@@ -72,6 +72,7 @@ internal fun DocumentStage(
             state.findable = false
             state.contents = false
             state.hasContents = false
+            state.pagesShown = IntRange.EMPTY
         }
     }
     if (opening == DocumentOpening.Locked) {
@@ -90,7 +91,7 @@ internal fun DocumentStage(
         state.hasContents = !contents.entries.isNullOrEmpty()
     }
     FindSearchEffect(marks.find, marks.texts, sizes.size, state)
-    SelectionEffects(marks, state)
+    SelectionEffects(marks, state, sizes.size)
     var opened by remember(file) { mutableStateOf<ReadingPosition?>(null) }
     LaunchedEffect(file, sizes) {
         val stored = dependencies.settings.settings.value.readingPositions[file.absolutePath]
@@ -111,7 +112,8 @@ internal fun DocumentStage(
                 state = state,
                 dependencies = dependencies,
                 marks = marks,
-                onSizeModeChange = onSizeModeChange
+                onSizeModeChange = onSizeModeChange,
+                modifier = Modifier.releasesContentsKeys(contents)
             )
         }
         if (pages.restrictions.isNotEmpty() && !noticed) {
@@ -121,9 +123,8 @@ internal fun DocumentStage(
             RestrictionNotice(pages.restrictions, { noticed = true }, Modifier.align(Alignment.TopCenter).padding(start = beside, top = below))
         }
         if (state.finding) FindBar(marks.find, state, Modifier.align(Alignment.TopEnd))
-        if (state.contents) {
-            val current = contents.entries?.let { currentEntry(it, state.frameIndex) }
-            ContentsPanel(contents.entries, current, { marks.links.jumpTo(it) }) { state.contents = false }
-        }
+        BackNoticeOf(marks.links, state, Modifier.align(Alignment.TopEnd))
+        PickedEntryEffect(contents, marks.links, state)
+        if (state.contents) ContentsOf(contents, state, marks.links)
     }
 }

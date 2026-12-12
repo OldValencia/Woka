@@ -2,6 +2,8 @@ package com.woka.feature.viewer.shell.zoom
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,9 +60,13 @@ fun SizeControl(
      * toward it and Reset returns to it. Null in the editor, whose Reset stays Fit
      * through [onOffsetReset] and whose track pulls nowhere.
      */
-    opening: SizeMode? = null
+    opening: SizeMode? = null,
+    /** Told when the menu opens and shuts: a presentation keeps its controls up meanwhile (1.1.2). */
+    onMenuOpen: (Boolean) -> Unit = {}
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(menuOpen) { onMenuOpen(menuOpen) }
+    DisposableEffect(Unit) { onDispose { onMenuOpen(false) } }
     var anchorHeight by remember { mutableStateOf(0) }
     val gapPx = with(LocalDensity.current) { 6.dp.roundToPx() }
 

@@ -23,8 +23,15 @@ private const val LONGEST_HINT = 80
 @Immutable
 data class LinkHover(val page: Int, val link: PdfLink, val at: Offset)
 
-/** A place to scroll to: each click is a new one, so the same link followed twice scrolls twice. */
-class LinkJump(val target: PdfLinkTarget.Place)
+/**
+ * A place to scroll to: each click is a new one, so the same link followed twice scrolls twice. One
+ * that [remembers] keeps where the view was before it, for [DocumentLinks.back] (R111-134).
+ */
+class LinkJump(val target: PdfLinkTarget.Place, val remembers: Boolean = false)
+
+/** Where a jump left from: [place] to scroll back to, and [page], counted from 1, to name it by. */
+@Immutable
+data class LinkBack(val place: PdfLinkTarget.Place, val page: Int)
 
 /**
  * One open PDF's links (R111-130), read through [read] when a sheet is first shown and kept as
@@ -47,6 +54,9 @@ class DocumentLinks(private val read: suspend (Int) -> List<PdfLink>?, private v
     var jump by mutableStateOf<LinkJump?>(null)
         private set
 
+    /** Where the last remembering jump left from, while the way back is offered; one step, no history. */
+    var back by mutableStateOf<LinkBack?>(null)
+
     /** Page [page]'s links, read now if they are not kept; null when they cannot be read. */
     suspend fun get(page: Int): List<PdfLink>? {
         kept[page]?.let { return it }
@@ -62,14 +72,24 @@ class DocumentLinks(private val read: suspend (Int) -> List<PdfLink>?, private v
     fun follow(link: PdfLink) {
         hover = null
         when (val target = link.target) {
-            is PdfLinkTarget.Place -> jumpTo(target)
+            is PdfLinkTarget.Place -> jumpTo(target, remembers = true)
             is PdfLinkTarget.Uri -> browse(target.uri)
         }
     }
 
-    /** Scrolls to [place]: a link's, or a Contents entry's (R111-131). */
-    fun jumpTo(place: PdfLinkTarget.Place) {
-        jump = LinkJump(place)
+    /**
+     * Scrolls to [place]: a link's, or a Contents entry's (R111-131), which [remembers] where the view
+     * was; the presentation's way out does not, it is not a jump.
+     */
+    fun jumpTo(place: PdfLinkTarget.Place, remembers: Boolean = false) {
+        jump = LinkJump(place, remembers)
+    }
+
+    /** Back to where the last remembering jump left from, and the way back is no longer offered. */
+    fun goBack() {
+        val from = back ?: return
+        back = null
+        jump = LinkJump(from.place)
     }
 }
 

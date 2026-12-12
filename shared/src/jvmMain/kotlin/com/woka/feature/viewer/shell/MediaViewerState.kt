@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.unit.IntSize
 import com.woka.core.data.ScalePreset
 import com.woka.core.data.StillColorInfo
@@ -57,13 +58,24 @@ class MediaViewerState(initialId: String) {
     // once the shown PDF's outline is read and found to hold entries.
     var contents by mutableStateOf(false)
     var hasContents by mutableStateOf(false)
+    // The open panel's keys, ahead of the viewer's while a row has the keyboard (Contents keys, 1.1.2).
+    var contentsKey: ((KeyEvent) -> Boolean)? = null
+    // A PDF's pages with any part on screen: Contents marks a picked entry while its page is one.
+    var pagesShown by mutableStateOf(IntRange.EMPTY)
     // What find's bar should search for when it opens: a selection's text (R111-129).
     var findSeed by mutableStateOf<String?>(null)
-    // A PDF's selected text, as it is copied (R111-129); [selectionCleared] asks the stage to drop it.
+    // A PDF's selected text (R111-129), or its start while its pages are not all read (1.1.2): null
+    // with none. [selectionCleared] asks the stage to drop it.
     var selectedText by mutableStateOf<String?>(null)
     val selectionCleared = ViewerEvent()
     // Ctrl+C with nothing selected: the stage copies the page in the position label (R111-110).
     val pageCopy = ViewerEvent()
+    // Ctrl+A on a PDF's pages, and Copy of the selection, read page by page however long (1.1.2).
+    val selectAll = ViewerEvent()
+    val selectionCopy = ViewerEvent()
+    // A PDF's way back after a jump is offered (R111-134); Alt+← raises [goBack] while it is.
+    var canGoBack by mutableStateOf(false)
+    val goBack = ViewerEvent()
     // A PDF shown one page at a time on the whole screen (R111-133); ended when the file changes.
     var presenting by mutableStateOf(false)
     // How a PDF's link to a web page or a mail address is opened (R111-130); a test swaps it.

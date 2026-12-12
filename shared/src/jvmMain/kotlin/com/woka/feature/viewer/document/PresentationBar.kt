@@ -52,7 +52,8 @@ private val BAR_FILL = Color(0xE62C2C2E)
 private val BAR_EDGE = Color.White.copy(alpha = 0.12f)
 
 /**
- * The presentation's controls (`.pdf-present-bar`, R111-133): ‹, "4 / 24", ›, a divider and Exit.
+ * The presentation's controls (`.pdf-present-bar`, R111-133): ‹, "4 / 24", ›, the zoom pill (1.1.2),
+ * a divider and Exit.
  * ‹ is dim on the first page and › on the last. Faded out and gone while not [visible]; [onHeld]
  * says whether the pointer is on them.
  */
@@ -65,6 +66,7 @@ internal fun PresentationBar(
     onPage: (Int) -> Unit,
     onExit: () -> Unit,
     onHeld: (Boolean) -> Unit,
+    zoom: PresentationZoom,
     modifier: Modifier = Modifier
 ) {
     val shown by animateFloatAsState(if (visible) 1f else 0f, tween(300))
@@ -89,6 +91,7 @@ internal fun PresentationBar(
             style = TextStyle(color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center, fontFeatureSettings = "tnum")
         )
         BarArrow(Icons.Static.ChevronRightMac, "Next page", page < count - 1, PDF_PRESENT_NEXT_TAG) { onPage(page + 1) }
+        PresentationZoomPill(zoom)
         Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(18.dp).background(Color.White.copy(alpha = 0.2f)))
         ViewerTooltip("Exit presentation (Esc)") {
             Row(

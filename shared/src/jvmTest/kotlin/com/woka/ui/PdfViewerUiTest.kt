@@ -27,7 +27,7 @@ private val twoPages = FrameStripModel(frames = (0 until 2).map { ImageFrame(it,
 
 /**
  * A PDF in the viewer (R111-119), at the level the user meets it: its pages are the frame
- * strip, and it has no Edit while the PDF editor waits for 1.1.2 (`PDF_EDITING_ENABLED`).
+ * strip, and it has no Edit while the PDF editor waits for 1.1.3 (`PDF_EDITING_ENABLED`).
  *
  * The strip is supplied as `PdfStillDecoder` reports it, so no page is drawn here; what a
  * real file reports is `PdfStillDecoderTest`'s job.

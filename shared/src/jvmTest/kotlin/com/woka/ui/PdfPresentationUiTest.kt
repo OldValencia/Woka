@@ -32,13 +32,14 @@ import com.woka.feature.viewer.document.PDF_PRESENT_EXIT_TAG
 import com.woka.feature.viewer.document.PDF_PRESENT_NEXT_TAG
 import com.woka.feature.viewer.document.PDF_PRESENT_TAG
 import com.woka.feature.viewer.document.PageBitmaps
-import com.woka.feature.viewer.document.PagePictures
 import com.woka.feature.viewer.document.PresentationContent
+import com.woka.feature.viewer.document.PresentationZoom
 import com.woka.feature.viewer.shell.MediaViewerState
 import com.woka.feature.viewer.shell.documentKey
 import com.woka.support.LONG_PAGES
 import com.woka.support.PdfFixtures
 import com.woka.support.onViewer
+import com.woka.support.presentationMarks
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.koin.core.context.GlobalContext
@@ -72,8 +73,9 @@ class PdfPresentationUiTest {
         val bitmaps: PageBitmaps = GlobalContext.get().get()
         val sizes = (runBlocking { bitmaps.opening(fixtures.long) } as DocumentOpening.Pages).sizes
         page = start
+        val marks = presentationMarks()
         setContent {
-            PresentationContent(fixtures.long, sizes, page, false, bitmaps, PagePictures { null }, onPage = { page = it }, onExit = { exited = page })
+            PresentationContent(fixtures.long, sizes, page, bitmaps, marks, PresentationZoom(), onPage = { page = it }, onExit = { exited = page })
         }
         waitForIdle()
     }

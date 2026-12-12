@@ -97,10 +97,9 @@ private fun MenuRow(label: String, key: String?, onClick: () -> Unit) {
 @Composable
 internal fun SelectionMenuOn(page: Int, marks: PageMarks) {
     val selection = marks.selection
-    val at = selection.menuAt?.takeIf { selection.page == page } ?: return
-    val text = selection.text(marks.texts) ?: return
-    val on = selection.page ?: return
-    SelectionMenu(at, text, marks.onCopy, marks.onFind, { marks.onCopyPage(on) }) { selection.menuAt = null }
+    val menu = selection.menu?.takeIf { it.page == page } ?: return
+    val text = selection.text(marks.texts) ?: selection.preview(marks.texts) ?: return
+    SelectionMenu(menu.at, text, marks.onCopy, marks.onFind, { marks.onCopyPage(page) }) { selection.menu = null }
 }
 
 /** A page's menu, on page [page]'s sheet while it is open there. */

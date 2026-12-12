@@ -23,7 +23,7 @@ worker is **one process with threads**, not a pool of processes; a PDF becomes `
 **The API** (`core/pdf/`), with no Compose type in it and nothing about the worker:
 
 - `PdfEngine.open(source, password, priority)` → `Opened(document)` | `NeedsPassword` | `Failed`.
-  `PdfSource` is sealed: `OnDisk(file)` now; bytes (a PDF inside an archive, 1.1.3) are a new case
+  `PdfSource` is sealed: `OnDisk(file)` now; bytes (a PDF inside an archive, 1.1.4) are a new case
   and a new request then.
 - `PdfDocument.pages` (points, rotation applied) and `render(region, priority)` → `Drawn(pixels)` |
   `Failed`. `PdfPixels` is width, height and premultiplied RGBA bytes; `core/ui/image` turns it into

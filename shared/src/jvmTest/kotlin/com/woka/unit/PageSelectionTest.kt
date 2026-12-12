@@ -5,6 +5,7 @@ import com.woka.feature.viewer.document.PageRect
 import com.woka.feature.viewer.document.SearchablePage
 import com.woka.feature.viewer.document.findLabel
 import com.woka.feature.viewer.document.glyphAt
+import com.woka.feature.viewer.document.lineAt
 import com.woka.feature.viewer.document.nearestGlyph
 import com.woka.feature.viewer.document.selectionRects
 import com.woka.feature.viewer.document.textOf
@@ -84,5 +85,13 @@ class PageSelectionTest {
         assertEquals("Find “Revenue”", findLabel("Revenue"))
         assertEquals("Find “Net sales, rose”", findLabel("Net sales,\nrose"))
         assertEquals("Find “The quick brown fox…”", findLabel("The quick brown fox jumps over the lazy dog"))
+    }
+
+    @Test
+    fun `a triple-click's line is the glyphs on it, the end spaces left out (1_1_2)`() {
+        assertEquals(0..9, page.lineAt(6), "Net sales,")
+        assertEquals(10..16, page.lineAt(10), "rose 4%")
+        val spaced = SearchablePage(listOf(PdfGlyph(" ", 0f, 0f, 10f, 20f)) + run("ab", x = 10f) + listOf(PdfGlyph(" ", 30f, 0f, 40f, 20f)) + run("c", line = 1))
+        assertEquals(1..2, spaced.lineAt(1), "the spaces at either end are not the line's")
     }
 }

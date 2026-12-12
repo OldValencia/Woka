@@ -24,9 +24,11 @@ import kotlin.math.roundToInt
 /**
  * Where a Ctrl + wheel asked the zoom to hold still, in the stage's px; read once by the effect
  * that keeps the view in place when the scale changes. Null keeps the top edge and the middle.
+ * [left] is the sideways scroll that change still owes, paid by [holdSideways] in its layout.
  */
 internal class ZoomAnchor {
     var point: Offset? = null
+    var left: Int? = null
 }
 
 /** One composition's view of the stage, for its effects and its gestures. */

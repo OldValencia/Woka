@@ -1,15 +1,14 @@
 package com.woka.feature.viewer.document
 
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import com.woka.core.pdf.PdfPriority
 import com.woka.feature.viewer.shell.MediaViewerState
@@ -29,7 +28,7 @@ private class ShownScale(var scale: Float, var rows: PageRows)
  * What ties the stage to the viewer (R111-120): `frameIndex` is the row in view's first page,
  * written as the list scrolls and followed when someone else writes it (the strip, PageUp and
  * PageDown); a new scale or a new number across keeps the page in view; ↑/↓ scroll a line; the
- * rows beside the screen are drawn ahead, with `Nearby`.
+ * rows beside the screen are drawn ahead, with `Nearby`; `pagesShown` is every page on screen.
  */
 @Composable
 internal fun DocumentScrollEffects(
@@ -37,7 +36,9 @@ internal fun DocumentScrollEffects(
     view: DocumentView,
     state: MediaViewerState,
     dependencies: DocumentDependencies,
-    density: Float
+    density: Float,
+    /** The space before the first page across, in px: it does not scale. */
+    insetStartPx: Float
 ) {
     val current by rememberUpdatedState(view)
     val slackPx = (ROW_IN_VIEW_SLACK_DP * density).roundToInt()
@@ -63,31 +64,25 @@ internal fun DocumentScrollEffects(
         val inView = current.list.rowInView(slackPx) ?: return@LaunchedEffect
         if (inView != target) current.list.scrollToItem(target)
     }
-    LaunchedEffect(view.scale) {
+    // A new scale holds the point asked for in the layout that draws it (holdSideways, across).
+    SideEffect {
         val before = shown.scale
+        if (before == view.scale) return@SideEffect
         shown.scale = view.scale
-        if (before == view.scale || before <= 0f || shown.rows !== view.rows) return@LaunchedEffect
-        val ratio = view.scale / before
+        if (before <= 0f || shown.rows !== view.rows) return@SideEffect
         val point = view.anchor.point ?: Offset(view.container.width / 2f, 0f)
         view.anchor.point = null
-        val index = view.list.firstVisibleItemIndex
-        val offset = view.list.firstVisibleItemScrollOffset
-        val across = view.sideways.value
-        withFrameNanos { }
-        val top = (offset + point.y) * ratio - point.y
-        if (top >= 0f) {
-            view.list.scrollToItem(index, top.roundToInt())
-        } else {
-            view.list.scrollToItem(index)
-            view.list.scrollBy(top)
-        }
-        val left = ((across + point.x) * ratio - point.x).roundToInt()
-        view.sideways.scrollTo(left.coerceIn(0, view.sideways.maxValue))
+        view.anchor.left = holdZoomAnchor(view, before, point, PAGE_GAP_DP * density, insetStartPx)
     }
     val lines = remember(file) { state.lineEvent.seq }
     LaunchedEffect(state.lineEvent.seq) {
         if (state.lineEvent.seq == lines) return@LaunchedEffect
         current.list.animateScrollBy(state.lineDirection * LINE_DP * density)
+    }
+    LaunchedEffect(view.visibleRows, view.rows) {
+        val shownRows = view.visibleRows
+        val pages = if (shownRows.isEmpty()) IntRange.EMPTY else view.rows.pagesIn(shownRows.first).first..view.rows.pagesIn(shownRows.last).last
+        state.pagesShown = pages
     }
     LaunchedEffect(view.visibleRows, view.scale, view.settled, view.rows) {
         val rows = view.rows

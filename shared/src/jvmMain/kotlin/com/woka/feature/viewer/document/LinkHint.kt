@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
+import com.woka.core.pdf.PdfLinkTarget
 import com.woka.core.ui.theme.Theme
 import kotlin.math.roundToInt
 
@@ -56,15 +57,23 @@ internal fun LinkHint(page: Int, links: DocumentLinks) {
 
 /**
  * Scrolls to where a followed link points: the target page's row at the top of the stage, and the
- * destination's height at the top when it gives one. Sideways stays where it is.
+ * destination's height at the top when it gives one. Sideways stays where it is. A jump that
+ * remembers first keeps the row at the top and how far into it, named by [pageInView] (R111-134).
  */
 @Composable
-internal fun LinkJumpEffect(links: DocumentLinks, view: DocumentView) {
+internal fun LinkJumpEffect(links: DocumentLinks, view: DocumentView, pageInView: Int) {
     val current by rememberUpdatedState(view)
+    val page by rememberUpdatedState(pageInView)
     LaunchedEffect(links.jump) {
-        val target = links.jump?.target ?: return@LaunchedEffect
+        val jump = links.jump ?: return@LaunchedEffect
+        val target = jump.target
         val shown = current
         if (target.page !in shown.rows.pages.indices) return@LaunchedEffect
+        if (jump.remembers) {
+            val row = shown.list.firstVisibleItemIndex
+            val into = shown.list.firstVisibleItemScrollOffset / shown.scale
+            links.back = LinkBack(PdfLinkTarget.Place(shown.rows.pagesIn(row).first, into), page + 1)
+        }
         val top = (target.top ?: 0f) * shown.scale
         shown.list.scrollToItem(shown.rows.rowOf(target.page), top.roundToInt().coerceAtLeast(0))
     }

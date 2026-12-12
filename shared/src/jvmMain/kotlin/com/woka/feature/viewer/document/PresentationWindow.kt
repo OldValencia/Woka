@@ -38,7 +38,7 @@ internal fun PresentationOf(
 ) {
     if (!state.presenting) return
     val night = dependencies.settings.settings.collectAsState().value.pdfNightReading
-    PresentationWindow(file, sizes, state.frameIndex, night, dependencies.bitmaps, marks.pictures) { page ->
+    PresentationWindow(file, sizes, state.frameIndex, dependencies.bitmaps, marks.copy(night = night)) { page ->
         state.presenting = false
         marks.links.jumpTo(PdfLinkTarget.Place(page, null))
     }
@@ -46,20 +46,21 @@ internal fun PresentationOf(
 
 /**
  * A presentation of [file] (R111-133): a window of its own over the whole screen, from page [start].
- * The turning keys go through [presentationMove]; Esc, Exit and closing the window call [onExit]
- * with the page on screen. The display stays on while it is up, as for a film.
+ * The turning keys go through [presentationMove], the zoom's through [presentationZoomKey] (1.1.2);
+ * Esc, Exit and closing the window call [onExit] with the page on screen. While the zoom's menu is
+ * open its field and its Esc have the keys. The display stays on while it is up, as for a film.
  */
 @Composable
 internal fun PresentationWindow(
     file: File,
     sizes: List<PdfPageSize>,
     start: Int,
-    night: Boolean,
     bitmaps: PageBitmaps,
-    pictures: PagePictures,
+    marks: PageMarks,
     onExit: (Int) -> Unit
 ) {
     var page by remember(file) { mutableStateOf(start.coerceIn(0, sizes.lastIndex)) }
+    val zoom = remember(file) { PresentationZoom() }
     Window(
         onCloseRequest = { onExit(page) },
         undecorated = true,
@@ -67,7 +68,9 @@ internal fun PresentationWindow(
         state = rememberWindowState(placement = WindowPlacement.Fullscreen),
         title = file.name,
         icon = appWindowIcon(),
-        onPreviewKeyEvent = { presentationKey(it, page, sizes.size, { to -> page = to }) { onExit(page) } }
+        onPreviewKeyEvent = {
+            !zoom.menuOpen && (presentationZoomKey(it, zoom) || presentationKey(it, page, sizes.size, { to -> page = to }) { onExit(page) })
+        }
     ) {
         // Created while the main window is active: without this it never gets the keys.
         LaunchedEffect(Unit) {
@@ -75,7 +78,7 @@ internal fun PresentationWindow(
             window.requestFocus()
         }
         KeepAwakeWhile(AwakeLevel.Display, file) { true }
-        PresentationContent(file, sizes, page, night, bitmaps, pictures, onPage = { page = it }, onExit = { onExit(page) })
+        PresentationContent(file, sizes, page, bitmaps, marks, zoom, onPage = { page = it }, onExit = { onExit(page) })
     }
 }
 
