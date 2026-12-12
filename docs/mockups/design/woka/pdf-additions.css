@@ -1,0 +1,34 @@
+/* 1.1.2, the reader's additions (pdf-additions.js, pdf-present-zoom.js). */
+
+/* Back after a jump: the find bar's surface, under the page position (or under Find when it is open). */
+.pdf-back{position:absolute;z-index:6;top:52px;right:16px;display:flex;align-items:center;gap:2px;padding:4px;border-radius:12px;background:var(--glass);border:1px solid var(--border);backdrop-filter:blur(20px);box-shadow:0 6px 22px var(--black-7p1)}
+.pdf-back.under-find{top:64px}
+.pdf-back-go{display:flex;align-items:center;gap:8px;min-height:28px;padding:0 10px 0 6px;border-radius:8px;background:none;font-size:13px;color:var(--text-primary)}
+.pdf-back-go:hover{background:var(--surface-hover)}
+.pdf-back-go svg{width:14px;height:14px;color:var(--accent)}
+.pdf-back kbd{padding:1px 6px;border-radius:5px;border:1px solid var(--border);font:11px var(--font-text);color:var(--text-secondary)}
+.pdf-back .icon-button{width:28px;min-height:28px;height:28px;padding:0;color:var(--text-secondary)}
+
+/* Contents that fold: a chevron column before the title; the keyboard's row has a ring. */
+.pdf-toc-row{align-items:center;cursor:pointer}
+.pdf-toc-row.level-1{padding-left:10px}
+.pdf-toc-row.level-1 .pdf-toc-fold{margin-left:16px}
+.pdf-toc-fold{flex:none;display:grid;place-items:center;width:16px;height:16px;margin:0 -6px 0 -4px;border-radius:4px;color:var(--text-tertiary)}
+.pdf-toc-fold:not(:empty):hover{background:var(--surface-hover);color:var(--text-primary)}
+.pdf-toc-fold svg{width:12px;height:12px}
+.pdf-toc-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdf-toc-row.focused{box-shadow:inset 0 0 0 2px var(--accent)}
+.pdf-view .pdf-toc li{cursor:pointer}
+.pdf-view .pdf-toc li:hover span:first-child{text-decoration:underline}
+
+/* Zoom in a presentation: the viewer's pill in the bar; a page larger than the screen scrolls. */
+.pdf-present-size{display:flex;align-items:center;gap:4px;min-height:28px;padding:0 8px;border-radius:8px;background:none;color:var(--white);font-size:13px;font-variant-numeric:tabular-nums}
+.pdf-present-size:hover{background:rgba(255,255,255,.12)}
+.pdf-present-size .down-chevron{opacity:.6}
+.pdf-present .pdf-present-page{height:auto;max-width:none}
+.pdf-present.zoomed{display:block;overflow:auto;scrollbar-width:none}
+.pdf-present.zoomed .pdf-present-page{margin:0 auto}
+.pdf-present.zoomed .pdf-present-bar{position:fixed}
+.pdf-present.zoomed:not(.idle){cursor:grab}
+.pdf-present.zoomed.dragging{cursor:grabbing}
+.chrome-popover.over-present{z-index:45}

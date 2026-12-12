@@ -104,7 +104,7 @@ internal fun DocumentScroll(
         val rowsWidth = rows.widestRowPt * scale + rows.gapsPx(density) + insetsWidth
         val listWidth = max(constraints.maxWidth.toFloat(), rowsWidth) / density
 
-        DocumentScrollEffects(file, view, state, dependencies, density)
+        DocumentScrollEffects(file, view, state, dependencies, density, insetStart.value * density)
         FindRevealEffect(marks.find, view, constraints.maxWidth, (insetStart.value * density).roundToInt(), insetsWidth, density)
         LinkJumpEffect(marks.links, view)
         LazyColumn(
@@ -120,6 +120,7 @@ internal fun DocumentScroll(
                         sideways.dispatchRawDelta(-drag.x)
                     }
                 }
+                .holdSideways(view)
                 .horizontalScroll(sideways)
                 .width(listWidth.dp)
                 .fillMaxHeight()
