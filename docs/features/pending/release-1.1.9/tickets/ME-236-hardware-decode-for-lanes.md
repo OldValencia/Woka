@@ -4,7 +4,7 @@
 |---|---|
 | **State** | Specified, editor benchmark before enabling |
 | **Depends on** | [ME-232 lane pool and handoff](../../video-editor/playback/tickets/ME-232-joins-without-a-stall.md), [EK-002 CUDA playback](../../../implemented/eight-k-playback/tickets/EK-002-viewer-integration.md) |
-| **Feature** | [Woka 1.1.8](../release-1.1.8.md) |
+| **Feature** | [Woka 1.1.9](../release-1.1.9.md) |
 
 **Goal.** Reduce how long an editor playback lane takes to prepare video after a long-GOP seek while another lane is playing. Keep frame timing, HDR and Dolby Vision behavior consistent with the software path.
 

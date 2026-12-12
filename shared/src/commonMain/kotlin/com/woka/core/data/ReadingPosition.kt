@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 /**
  * Where a PDF was left (R111-120): the first page of the row in view, how far into that row the
  * top edge was as a fraction of the row's height, and how many pages a row held. [pages] is the
- * document's page count, which 1.1.5's "Continue" needs to show progress.
+ * document's page count, which 1.1.6's "Continue" needs to show progress.
  *
  * Keyed by absolute path in `WokaSettings.readingPositions`, as `watchRecords` is, so a folder's
  * unlink sweeps them and its undo brings them back.

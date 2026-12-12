@@ -4,7 +4,7 @@
 
 ## Scope
 
-The release tickets cover saved GIF timing, viewer resource release during editing, GIF export, the viewer and Settings redesign, chapter editing, and the folder's file operations. Editor lane acceleration, external audio tracks, optional timeline snapping, the editor's audio track choice and exporting one audio track (ME-245) moved to [1.1.7](../../pending/release-1.1.8/release-1.1.8.md) (the author, 2026-12-05).
+The release tickets cover saved GIF timing, viewer resource release during editing, GIF export, the viewer and Settings redesign, chapter editing, and the folder's file operations. Editor lane acceleration, external audio tracks, optional timeline snapping, the editor's audio track choice and exporting one audio track (ME-245) moved to [1.1.7](../../pending/release-1.1.9/release-1.1.9.md) (the author, 2026-12-05).
 
 ## Status
 

@@ -1,8 +1,9 @@
 # Woka 1.1.2 — the reader's additions
 
-A part of [Woka 1.1.2 — the PDF editor and tools](../release-1.1.2.md): what 1.1.1's reader left
+The part of [Woka 1.1.2 — the reader's additions](../release-1.1.2.md): what 1.1.1's reader left
 out and the author added on 2026-12-11 — a way back after a jump, Contents folding and keys,
-selecting text across pages, and zoom in a presentation. Each needs its scene in `woka.html` approved before it is built.
+selecting text across pages, and zoom in a presentation — and the Ctrl + wheel zoom fix. Each
+addition needs its scene in `woka.html` approved before it is built.
 
 **No architecture of its own**; [1.1.1's umbrella](../../../implemented/release-1.1.1/release-1.1.1.md#architecture)
 holds it ("The viewer").

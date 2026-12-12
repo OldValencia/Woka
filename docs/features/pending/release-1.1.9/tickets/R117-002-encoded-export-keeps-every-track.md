@@ -5,7 +5,7 @@
 | **State** | Draft, prototype and encoder research first |
 | **Order** | After [R117-001](R117-001-pick-the-edited-audio-track.md) |
 | **Depends on** | R117-001 (the edited track). `CopyMuxer` and `copySpan` from [R110-004](../../../implemented/release-1.1.0/tickets/R110-004-chapter-lane.md), which already copy every track on the copy path |
-| **Feature** | [Woka 1.1.8](../release-1.1.8.md) |
+| **Feature** | [Woka 1.1.9](../release-1.1.9.md) |
 | **Related** | [Render](../../video-editor/render/render.md) §3.2 |
 
 **Goal.** An encoded export writes the picked track with its edits, every other audio and

@@ -1,6 +1,6 @@
-# Woka 1.1.2 — the PDF editor
+# Woka 1.1.3 — the PDF editor
 
-A part of [Woka 1.1.2 — the PDF editor and tools](../release-1.1.2.md): the page list, the tools on a
+A part of [Woka 1.1.3 — the PDF editor and tools](../release-1.1.3.md): the page list, the tools on a
 page, assembling, redaction, stamps, and revisions with signatures. Every ticket here writes through
 PDFBox and keeps an edit as an incremental update
 ([1.1.1's umbrella](../../../implemented/release-1.1.1/release-1.1.1.md#architecture), "Keeping an edit").

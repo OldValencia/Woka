@@ -9,7 +9,7 @@
 **Goal.** Show a PDF one page at a time on the whole screen, as `#viewer/pdf-present` draws it:
 the pill's Present button or F5 starts it, and Esc or its Exit button leaves on the page shown.
 
-**Why now.** Showing a PDF to a room is what a viewer is asked for after reading it, and the 1.1.4
+**Why now.** Showing a PDF to a room is what a viewer is asked for after reading it, and the 1.1.5
 slideshow reuses this mode (`release-1.1.1.md`).
 
 ## Shape

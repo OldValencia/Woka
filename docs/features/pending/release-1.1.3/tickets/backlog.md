@@ -1,14 +1,15 @@
-# Woka 1.1.2 — backlog
+# Woka 1.1.3 — backlog
 
-**The single backlog for the two parts** of [Woka 1.1.2](../release-1.1.2.md): one section per part,
+**The single backlog for the two parts** of [Woka 1.1.3](../release-1.1.3.md): one section per part,
 in build order. Each block says what it is for and what shape it takes, and **names no files**: those
 are written when a block is promoted into its own ticket, against the tree as it is then
 (`docs/conventions/tickets.md`). A promoted ticket leaves this file for its part's `tickets/`, and its
 row appears in that part's status table. Nothing here records state.
 
 The blocks came from 1.1.1's backlog on 2026-12-11, when the author released the reader alone as
-1.1.1. They keep their `R111-` numbers. Folder search (R111-117) and printing (R111-118) were the
-reader's; they join the tools.
+1.1.1, and were 1.1.2's until 2026-12-12, when the author split that release. They keep their
+`R111-` numbers. Folder search (R111-117) and printing (R111-118) were the reader's; they join the
+tools.
 
 ---
 
@@ -83,10 +84,10 @@ and a cache bounded in size.
 
 ### R111-118 — Print a PDF
 
-Moved from 1.1.6 (now 1.1.7) by the author 2026-12-10. The user picks the printer, pages, copies, paper size,
+Moved from 1.1.6 (now 1.1.8) by the author 2026-12-10. The user picks the printer, pages, copies, paper size,
 orientation and scale (fit or actual size), and previews the placement. Printing goes through the
 system's print path, picked after R111-003. It is checked on "Microsoft Print to PDF", and the limits
-of a virtual printer are recorded (`next_steps.md` 1.1.7). 1.1.7 prints images and contact sheets
+of a virtual printer are recorded (`next_steps.md` 1.1.8). 1.1.8 prints images and contact sheets
 through the same path.
 
 
@@ -140,4 +141,4 @@ Added by the author 2026-12-10.
 
 Added by the author 2026-12-10. Two PDFs side by side, scrolled together. The changed words are
 highlighted in both (a text diff over the text layers), with next and previous change. Pages without
-a text layer are compared as images. The 1.1.4 side-by-side comparison reuses it.
+a text layer are compared as images. The 1.1.5 side-by-side comparison reuses it.

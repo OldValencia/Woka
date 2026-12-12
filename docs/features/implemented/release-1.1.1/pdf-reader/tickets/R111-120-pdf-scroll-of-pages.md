@@ -90,7 +90,7 @@ reading.
 
 **The position is remembered per file.** It is stored as the row in view's first page, how far into
 that row the top edge is (a fraction of the row's height), `across`, and the page count, which
-1.1.5's "Continue" needs to show progress.
+1.1.6's "Continue" needs to show progress.
 - `WokaSettings.readingPositions: Map<String, ReadingPosition>`, keyed by absolute path as
   `watchRecords` is.
 - Swept by a folder's unlink and restored by its undo.

@@ -83,7 +83,7 @@ internal fun FolderItemContextMenu(
 
     // Beside Rename/Copy/Delete, where §4.1 puts it. Greyed for anything the engine
     // factory refuses — video until ME-201, and every format Skia cannot encode — so
-    // the entry is honest rather than absent. A PDF's is absent until its editor ships (1.1.2).
+    // the entry is honest rather than absent. A PDF's is absent until its editor ships (1.1.3).
     val hidden = (item is MediaItem.Video && !VIDEO_EDITING_ENABLED) || (item is MediaItem.Document && !PDF_EDITING_ENABLED)
     if (item !is MediaItem.Folder && item !is MediaItem.Audio && !hidden) {
         val isReadOnly = item.file.isReadOnlyMedia

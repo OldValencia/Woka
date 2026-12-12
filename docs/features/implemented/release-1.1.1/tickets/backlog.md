@@ -2,7 +2,7 @@
 
 **The backlog of the reader**, the one part of [Woka 1.1.1](../release-1.1.1.md) with open blocks.
 The editor's and the tools' blocks, folder search and printing moved to
-[1.1.2's backlog](../../../pending/release-1.1.2/tickets/backlog.md) with their parts (the author, 2026-12-11). Each block says what it is for and what shape it takes, and **names no files**: those
+1.1.2's backlog, now [1.1.3's](../../../pending/release-1.1.3/tickets/backlog.md), with their parts (the author, 2026-12-11, 2026-12-12). Each block says what it is for and what shape it takes, and **names no files**: those
 are written when a block is promoted into its own ticket, against the tree as it is then
 (`docs/conventions/tickets.md`). A promoted ticket leaves this file for its part's `tickets/`, and its
 row appears in that part's status table. Nothing here records state.
@@ -40,4 +40,4 @@ To decide with it:
 - whether a set lives until it is closed or has a place in the sidebar;
 - whether `Woka.exe a.jpg b.jpg`, which Explorer's "Open with" sends for several files, opens the
   same way (`docs/launch.md` names one path today);
-- comparing two pictures side by side is 1.1.4's mode, which R111-116 reuses, and is not this.
+- comparing two pictures side by side is 1.1.5's mode, which R111-116 reuses, and is not this.

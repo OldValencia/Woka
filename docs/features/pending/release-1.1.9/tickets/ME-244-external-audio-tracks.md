@@ -4,7 +4,7 @@
 |---|---|
 | **State** | Specified, playback and export parity first |
 | **Depends on** | [ME-233 audio across joins](../../video-editor/playback/tickets/ME-233-sound-across-a-join.md), [ME-241 source audio row](../../video-editor/audio/audio.md#36-the-waveform-is-a-peak-file-computed-once) |
-| **Feature** | [Woka 1.1.8](../release-1.1.8.md) |
+| **Feature** | [Woka 1.1.9](../release-1.1.9.md) |
 
 **Goal.** Add one or more audio files on their own rows under the video strip and mix them with the movie's existing sound. The source audio row is the first audio track. Users work with audio on the rows below the picture strip.
 

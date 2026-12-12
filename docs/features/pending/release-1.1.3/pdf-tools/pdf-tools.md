@@ -1,6 +1,6 @@
-# Woka 1.1.2 — the PDF tools
+# Woka 1.1.3 — the PDF tools
 
-A part of [Woka 1.1.2 — the PDF editor and tools](../release-1.1.2.md): what is taken out of a PDF
+A part of [Woka 1.1.3 — the PDF editor and tools](../release-1.1.3.md): what is taken out of a PDF
 or made from it without the editor's page list — pages as images, the optimizer, splitting and
 extracting, document info and metadata, cleaning scans, comparing two versions — and, since
 2026-12-11, searching every PDF in a folder and printing, which were the reader's.

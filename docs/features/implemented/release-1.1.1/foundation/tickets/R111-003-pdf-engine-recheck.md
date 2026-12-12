@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **State** | Done for 1.1.1: the reader's engine chosen (hayro in a worker, 2026-12-10). The OS engines, application timings, printing and the editor's tools are carried by [1.1.2](../../../../pending/release-1.1.2/release-1.1.2.md) (the author, 2026-12-11) |
+| **State** | Done for 1.1.1: the reader's engine chosen (hayro in a worker, 2026-12-10). The OS engines, application timings, printing and the editor's tools are carried by 1.1.2, now [1.1.3](../../../../pending/release-1.1.3/release-1.1.3.md) (the author, 2026-12-11, 2026-12-12) |
 | **Order** | After [R111-001](R111-001-pdf-engine-spike.md); before R111-101 promotes into a ticket |
 | **Depends on** | R111-001 (the probe and its numbers) |
 | **Feature** | [Woka 1.1.1 — foundation](../foundation.md) |
@@ -71,7 +71,7 @@ R111-101 lands.
 
 ## Printing path
 
-Printing is in 1.1.2 (`next_steps.md`; 1.1.6 when this was written), but the engine decides how a PDF reaches the printer, so this
+Printing is in 1.1.3 (`next_steps.md`; 1.1.6 when this was written), but the engine decides how a PDF reaches the printer, so this
 ticket checks that a path exists:
 - Windows: PDFium renders a page to a printer DC (`FPDF_RenderPage`), as Chrome prints, against Java's
   `PrinterJob` drawing a rendered bitmap;
