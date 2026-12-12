@@ -13,6 +13,8 @@
      its row, two across) may hold an earlier one; then the page in view's entry again.
    - Selection across pages: a drag carries the selection over a page's edge, scrolling the view at
      the edge as it goes. Copy joins the pages' text with a line break; the menu is R111-129's.
+     A triple-click selects the line (a PDF holds no paragraphs), Shift+click selects from the
+     selection's start or the last click to there, on any page, and Ctrl+A selects every page.
    - Zoom in a presentation: the viewer's zoom pill in the presentation's bar, between the page and
      Exit, with its menu (Fit, Fill, Actual, the slider and the percentage). Fit is the default and
      shows the whole page. Ctrl + wheel and Ctrl + = / − / 0 zoom too. A page larger than the screen

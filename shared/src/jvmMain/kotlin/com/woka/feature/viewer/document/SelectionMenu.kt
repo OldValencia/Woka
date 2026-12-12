@@ -98,7 +98,7 @@ private fun MenuRow(label: String, key: String?, onClick: () -> Unit) {
 internal fun SelectionMenuOn(page: Int, marks: PageMarks) {
     val selection = marks.selection
     val menu = selection.menu?.takeIf { it.page == page } ?: return
-    val text = selection.text(marks.texts) ?: return
+    val text = selection.text(marks.texts) ?: selection.preview(marks.texts) ?: return
     SelectionMenu(menu.at, text, marks.onCopy, marks.onFind, { marks.onCopyPage(page) }) { selection.menu = null }
 }
 

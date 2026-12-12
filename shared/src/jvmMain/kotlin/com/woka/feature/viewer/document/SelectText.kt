@@ -14,18 +14,21 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
 
-/** The last press on text, to tell a double-click from two clicks. */
-private class LastTap(var page: Int = -1, var glyph: Int = -1, var atMs: Long = 0L)
+/** The last press on text, to tell a double- or a triple-click from single ones; [count] in a row. */
+private class LastTap(var page: Int = -1, var glyph: Int = -1, var atMs: Long = 0L, var count: Int = 0)
 
 /**
  * Selection on page [page]'s sheet (R111-129), at [scale] px per point. A press on its text, then a
  * drag, selects from the glyph pressed to the glyph nearest the pointer, on any page (`selectAcross`,
- * 1.1.2, which follows the drag); a double-click selects a word; a right click on a page of the
+ * 1.1.2, which follows the drag); a double-click selects a word, a triple-click its line, and a
+ * Shift+click selects from the selection's start, or the last click, to there (1.1.2); a right
+ * click on a page of the
  * selection opens its menu, and on another page that page's menu (R111-110). The sheet's place is
  * kept in [PageMarks.sheets] while it is on the stage. A press off the text clears the selection
  * and is left unconsumed, so the scroll's pan takes it. The pointer is an I-beam over text.
@@ -78,8 +81,16 @@ internal fun Modifier.selectText(page: Int, scale: Float, marks: PageMarks): Mod
                 }
                 val x = down.position.x / scale
                 val y = down.position.y / scale
-                val link = links.cached(page)?.linkAt(x, y)
                 val text = marks.texts.cached(page)
+                // Shift+click, on text or off it, a link's too: from the start to the glyph nearest.
+                val from = selection.anchor ?: selection.caret
+                val nearest = text?.nearestGlyph(x, y)
+                if (event.keyboardModifiers.isShiftPressed && from != null && nearest != null) {
+                    down.consume()
+                    selection.extend(from, PageGlyph(page, nearest))
+                    return@awaitEachGesture
+                }
+                val link = links.cached(page)?.linkAt(x, y)
                 val glyph = text?.glyphAt(x, y)
                 if (link != null) {
                     down.consume()
@@ -89,21 +100,28 @@ internal fun Modifier.selectText(page: Int, scale: Float, marks: PageMarks): Mod
                     }
                 }
                 if (text == null || glyph == null) {
-                    if (link == null) selection.clear()
+                    if (link == null) {
+                        selection.clear()
+                        selection.caret = null
+                    }
                     return@awaitEachGesture
                 }
                 down.consume()
                 val now = down.uptimeMillis
-                if (last.page == page && last.glyph == glyph && now - last.atMs < viewConfiguration.doubleTapTimeoutMillis) {
-                    selection.select(page, text.wordAt(glyph))
-                    last.page = -1
-                    return@awaitEachGesture
-                }
+                val again = last.page == page && last.glyph == glyph && now - last.atMs < viewConfiguration.doubleTapTimeoutMillis
+                last.count = if (again) last.count % 3 + 1 else 1
                 last.page = page
                 last.glyph = glyph
                 last.atMs = now
-                selection.clear()
-                selection.pressed = PageGlyph(page, glyph)
+                when (last.count) {
+                    2 -> selection.select(page, text.wordAt(glyph))
+                    3 -> selection.select(page, text.lineAt(glyph))
+                    else -> {
+                        selection.clear()
+                        selection.caret = PageGlyph(page, glyph)
+                        selection.pressed = PageGlyph(page, glyph)
+                    }
+                }
             }
         }
 }

@@ -91,7 +91,7 @@ internal fun DocumentStage(
         state.hasContents = !contents.entries.isNullOrEmpty()
     }
     FindSearchEffect(marks.find, marks.texts, sizes.size, state)
-    SelectionEffects(marks, state)
+    SelectionEffects(marks, state, sizes.size)
     var opened by remember(file) { mutableStateOf<ReadingPosition?>(null) }
     LaunchedEffect(file, sizes) {
         val stored = dependencies.settings.settings.value.readingPositions[file.absolutePath]

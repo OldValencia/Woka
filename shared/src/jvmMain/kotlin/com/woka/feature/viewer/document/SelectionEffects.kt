@@ -29,27 +29,34 @@ internal fun rememberPageMarks(
         texts = texts,
         selection = selection,
         links = DocumentLinks(read = { bitmaps.links(file, it) }, browse = { state.browse(it) }),
-        onCopy = { selection.text(texts)?.let { copyTextToClipboard(it) } },
-        onFind = { state.openFind(selection.text(texts)) },
+        onCopy = { state.selectionCopy.raise() },
+        onFind = { state.openFind(selection.text(texts) ?: selection.preview(texts)) },
         onCopyPage = { copyPage(documents, file, it) },
         pictures = PagePictures { readPictures(documents, file, it) }
     )
 }
 
 /**
- * The selection and the viewer (R111-129): its text is published for Ctrl+C and Ctrl+F; Esc's
+ * The selection and the viewer (R111-129): its text is published for Ctrl+F's seed and to tell
+ * there is one, all of it once its pages are read and its start until then; Esc's
  * [MediaViewerState.selectionCleared] and opening find drop it; leaving the file forgets it. Ctrl+C
  * with nothing selected, [MediaViewerState.pageCopy], copies the page in the position label (R111-110).
+ * Ctrl+A selects all [pageCount] pages; Copy reads each page of the selection, kept or not (1.1.2).
  */
 @Composable
-internal fun SelectionEffects(marks: PageMarks, state: MediaViewerState) {
+internal fun SelectionEffects(marks: PageMarks, state: MediaViewerState, pageCount: Int) {
     LaunchedEffect(marks) {
-        snapshotFlow { marks.selection.text(marks.texts) }.collect { state.selectedText = it }
+        snapshotFlow { marks.selection.text(marks.texts) ?: marks.selection.preview(marks.texts) }
+            .collect { state.selectedText = it }
     }
     LaunchedEffect(marks, state.selectionCleared.seq) { marks.selection.clear() }
-    // A selection over pages not on screen: their text, to copy it (1.1.2).
-    LaunchedEffect(marks, marks.selection.pages) {
-        for (page in marks.selection.pages) marks.texts.get(page)
+    val alls = remember(marks) { state.selectAll.seq }
+    LaunchedEffect(marks, state.selectAll.seq) {
+        if (state.selectAll.seq != alls) marks.selection.extend(PageGlyph(0, 0), PageGlyph(pageCount - 1, Int.MAX_VALUE))
+    }
+    val copied = remember(marks) { state.selectionCopy.seq }
+    LaunchedEffect(marks, state.selectionCopy.seq) {
+        if (state.selectionCopy.seq != copied) marks.selection.fullText(marks.texts)?.let { copyTextToClipboard(it) }
     }
     // Keyed on the count, so the file's first frame does not copy: a raise is a change after it.
     val copies = remember(marks) { state.pageCopy.seq }

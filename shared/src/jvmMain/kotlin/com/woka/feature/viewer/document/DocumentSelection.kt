@@ -45,6 +45,9 @@ class DocumentSelection {
     /** A press on text that becomes a selection once it drags; the stage follows it (`selectAcross`). */
     var pressed: PageGlyph? = null
 
+    /** The last click on text: where a Shift+click selects from with nothing selected (1.1.2). */
+    var caret: PageGlyph? = null
+
     /** Where the right click opened the selection's menu; null while it is shut. */
     var menu by mutableStateOf<PageMenuAt?>(null)
 
@@ -67,7 +70,8 @@ class DocumentSelection {
         val last = maxOf(a, f)
         if (page !in first.page..last.page || count == 0) return null
         val from = if (page == first.page) first.glyph else 0
-        val to = if (page == last.page) last.glyph else count - 1
+        // Select all ends at the last page's end, its glyphs not counted yet: past them, the last.
+        val to = if (page == last.page) min(last.glyph, count - 1) else count - 1
         return from..to
     }
 
@@ -79,6 +83,13 @@ class DocumentSelection {
 
     fun moveTo(page: Int, glyph: Int) {
         focus = PageGlyph(page, glyph)
+    }
+
+    /** From [from] to [to], as a Shift+click and select all make it. */
+    fun extend(from: PageGlyph, to: PageGlyph) {
+        anchor = from
+        focus = to
+        menu = null
     }
 
     fun select(page: Int, glyphs: IntRange) {
@@ -93,8 +104,8 @@ class DocumentSelection {
     }
 
     /**
-     * The selected text as it is copied: each page's, joined by a line break (1.1.2). Null with
-     * nothing selected, or while a page of it is not read.
+     * The selected text, as it is copied, while every page of it is read: each page's, joined by a
+     * line break (1.1.2). Null with nothing selected, or while a page of it is not read.
      */
     fun text(texts: PageTexts): String? {
         val parts = pages.map { page ->

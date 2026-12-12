@@ -48,6 +48,23 @@ fun SearchablePage.wordAt(glyph: Int): IntRange {
     return inWord.min()..inWord.max()
 }
 
+/**
+ * The line [glyph] is on (a triple-click, 1.1.2): the glyphs either side of it, in drawing order,
+ * on its line, the spaces between them taken in and not those at the ends. A line, not a
+ * paragraph: a PDF holds no paragraphs, and guessing them from gaps fails in columns and tables.
+ */
+fun SearchablePage.lineAt(glyph: Int): IntRange {
+    val on = glyphs[glyph]
+    val inLine = { index: Int -> !glyphs[index].drawn() || sameLine(glyphs[index], on) }
+    var first = glyph
+    var last = glyph
+    while (first > 0 && inLine(first - 1)) first--
+    while (last < glyphs.lastIndex && inLine(last + 1)) last++
+    while (first < glyph && !glyphs[first].drawn()) first++
+    while (last > glyph && !glyphs[last].drawn()) last--
+    return first..last
+}
+
 /** The selection over [range] as a rectangle per line, in the page's points. */
 fun SearchablePage.selectionRects(range: IntRange): List<PageRect> = rectsOf(range.filter { glyphs[it].drawn() })
 
